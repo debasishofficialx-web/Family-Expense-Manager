@@ -3,1036 +3,819 @@ import './style.css';
 import { Capacitor } from '@capacitor/core';
 import { initializeDatabase, getDatabase } from './database.js';
 
-const app = document.querySelector('#app');
+const $ = (id) => document.getElementById(id);
 
+let db = null;
 let currentPage = 'home';
-let databaseReady = false;
-let transactionFilter = 'all';
-let transactionSearch = '';
+let currentEntryType = 'expense';
+let editingTransactionId = null;
+let editingAccountId = null;
 
-const money = value =>
-  '₹ ' + (Number(value || 0) / 100).toLocaleString('bn-IN', {
+const money = (value) =>
+  '₹ ' + (Number(value || 0) / 100).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 
-const today = () => {
-  const date = new Date();
-  const offset = date.getTimezoneOffset();
-  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+const rupeesToPaise = (value) => {
+  const number = Number(String(value || '').replace(/,/g, '').trim());
+  if (!Number.isFinite(number) || number < 0) return null;
+  return Math.round(number * 100);
 };
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, character => ({
+const escapeHTML = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  })[character]);
+  })[char]);
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const formatDate = (value) => {
+  if (!value) return '';
+  const d = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return escapeHTML(value);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+};
+
+const accountTypeLabel = (type) => ({
+  cash: 'নগদ',
+  bank: 'ব্যাংক',
+  upi: 'UPI',
+  other: 'অন্যান্য'
+}[type] || 'অন্যান্য');
+
+async function run(sql, params = []) {
+  return db.run(sql, params);
 }
 
-/*
-  সংশোধন:
-  এখানে BEGIN TRANSACTION / COMMIT / ROLLBACK নেই।
-  প্রতিটি SQL অপারেশন আলাদাভাবে সম্পন্ন হবে।
-*/
-async function inDatabaseTransaction(work) {
-  const db = getDatabase();
-  return await work(db);
+async function query(sql, params = []) {
+  const result = await db.query(sql, params);
+  return result.values || [];
 }
 
-function signedAmount(type, amount) {
-  return type === 'income' ? Number(amount) : -Number(amount);
+async function one(sql, params = []) {
+  const rows = await query(sql, params);
+  return rows[0] || null;
 }
 
-function shell(content) {
+function setPage(title, content, showBack = false) {
+  currentPage = title;
+  const app = $('app');
+  if (!app) return;
+
   app.innerHTML = `
-    <header class="topbar">
-      <button class="icon-btn" id="menuBtn" aria-label="মেনু">☰</button>
-      <div class="brand">
-        <strong>পারিবারিক খরচ ব্যবস্থাপক</strong>
-        <small>পরিবারের আর্থিক ডায়েরি</small>
-      </div>
-      <button class="icon-btn" id="headerMoreBtn" aria-label="আরও">♧</button>
-    </header>
+    <div class="app-shell">
+      <header class="app-header">
+        <button class="icon-button" id="backButton" aria-label="ফিরে যান">
+          ${showBack ? '‹' : '☰'}
+        </button>
+        <div class="header-title">${escapeHTML(title)}</div>
+        <div class="header-space"></div>
+      </header>
 
-    <main class="container" id="pageContent">${content}</main>
+      <main class="container" id="pageContent">
+        ${content}
+      </main>
 
-    <nav class="bottom-nav">
-      <button data-page="home">⌂<small>হোম</small></button>
-      <button data-page="transactions">⇄<small>লেনদেন</small></button>
-      <button data-page="reports">▥<small>রিপোর্ট</small></button>
-      <button data-page="shopping">🛒<small>বাজার</small></button>
-      <button data-page="more">•••<small>আরও</small></button>
-    </nav>
+      <nav class="bottom-nav">
+        <button data-nav="home" class="${title === 'হোম' ? 'active' : ''}">
+          <span>⌂</span><small>হোম</small>
+        </button>
+        <button data-nav="transactions" class="${title === 'লেনদেন' ? 'active' : ''}">
+          <span>⇄</span><small>লেনদেন</small>
+        </button>
+        <button data-nav="reports">
+          <span>▥</span><small>রিপোর্ট</small>
+        </button>
+        <button data-nav="budget">
+          <span>◎</span><small>বাজেট</small>
+        </button>
+        <button data-nav="more" class="${title === 'আরও' ? 'active' : ''}">
+          <span>☷</span><small>আরও</small>
+        </button>
+      </nav>
+    </div>
   `;
 
-  const pageContent = document.querySelector('#pageContent');
-  if (pageContent) pageContent.scrollTop = 0;
-
-  document.querySelectorAll('.bottom-nav [data-page]').forEach(button => {
-    if (button.dataset.page === currentPage) button.classList.add('active');
-    button.addEventListener('click', () => openPage(button.dataset.page));
+  $('backButton')?.addEventListener('click', () => {
+    if (showBack) homePage();
+    else morePage();
   });
 
-  document.querySelector('#menuBtn').addEventListener('click', morePage);
-  document.querySelector('#headerMoreBtn').addEventListener('click', morePage);
+  document.querySelectorAll('[data-nav]').forEach((button) => {
+    button.addEventListener('click', () => openPage(button.dataset.nav));
+  });
 }
 
-function homePage() {
-  currentPage = 'home';
+async function getActiveAccounts() {
+  return query('SELECT * FROM accounts WHERE is_active = 1 ORDER BY id');
+}
 
-  shell(`
-    <section class="welcome">
-      <div>
-        <small>স্বাগতম</small>
-        <h2>আপনার পরিবার ❤️</h2>
-      </div>
-      <div class="avatar">👨‍👩‍👧</div>
-    </section>
+async function getAllAccounts() {
+  return query('SELECT * FROM accounts ORDER BY is_active DESC, id DESC');
+}
 
+async function getAccountTotal() {
+  const row = await one(
+    'SELECT COALESCE(SUM(current_balance_paise), 0) AS total FROM accounts WHERE is_active = 1'
+  );
+  return Number(row?.total || 0);
+}
+
+async function updateAccountBalance(accountId, difference) {
+  if (!accountId || !difference) return;
+  await run(
+    'UPDATE accounts SET current_balance_paise = current_balance_paise + ? WHERE id = ?',
+    [difference, accountId]
+  );
+}
+
+async function homePage() {
+  const balance = await getAccountTotal();
+
+  const month = today().slice(0, 7);
+  const income = await one(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total
+     FROM transactions
+     WHERE transaction_type='income' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`,
+    [month]
+  );
+
+  const expense = await one(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total
+     FROM transactions
+     WHERE transaction_type='expense' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`,
+    [month]
+  );
+
+  const accounts = await getActiveAccounts();
+  const recent = await query(
+    `SELECT t.*, a.name AS account_name, c.name AS category_name
+     FROM transactions t
+     LEFT JOIN accounts a ON a.id=t.account_id
+     LEFT JOIN categories c ON c.id=t.category_id
+     WHERE t.is_deleted=0
+     ORDER BY t.transaction_date DESC, t.id DESC LIMIT 5`
+  );
+
+  setPage('হোম', `
     <section class="balance-card">
-      <span>মোট ব্যালেন্স</span>
-      <h1 id="totalBalance">₹ ০.০০</h1>
-      <div class="balance-footer">
-        <span id="databaseStatus">ডেটাবেস প্রস্তুত হচ্ছে...</span>
-        <span>ভারতীয় টাকা (₹)</span>
+      <div class="small-light">পরিবারের মোট ব্যালেন্স</div>
+      <h1>${money(balance)}</h1>
+      <div class="balance-caption">সক্রিয় অ্যাকাউন্টগুলির মোট টাকা</div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-heading">
+        <h3>আমার অ্যাকাউন্ট</h3>
+        <button class="text-button" data-action="accounts">সব দেখুন</button>
+      </div>
+      <div class="account-mini-grid">
+        ${accounts.map(a => `
+          <div class="account-mini-card">
+            <div class="account-icon">▣</div>
+            <div class="account-name">${escapeHTML(a.name)}</div>
+            <strong>${money(a.current_balance_paise)}</strong>
+          </div>
+        `).join('') || '<p class="empty-message">কোনো অ্যাকাউন্ট নেই।</p>'}
       </div>
     </section>
 
-    <section class="summary-grid">
-      <div class="summary-card income">
-        <span>মোট আয়</span>
-        <h2 id="totalIncome">₹ ০.০০</h2>
-        <small>এই মাসে</small>
+    <div class="summary-grid">
+      <div class="summary-card income-card">
+        <span>এই মাসের আয়</span>
+        <strong>${money(income?.total)}</strong>
       </div>
-      <div class="summary-card expense">
-        <span>মোট ব্যয়</span>
-        <h2 id="totalExpense">₹ ০.০০</h2>
-        <small>এই মাসে</small>
+      <div class="summary-card expense-card">
+        <span>এই মাসের ব্যয়</span>
+        <strong>${money(expense?.total)}</strong>
+      </div>
+    </div>
+
+    <section class="section-block">
+      <h3>দ্রুত কাজ</h3>
+      <div class="quick-grid">
+        <button data-action="income"><span>＋</span>আয় যোগ</button>
+        <button data-action="expense"><span>−</span>ব্যয় যোগ</button>
+        <button data-action="accounts"><span>▣</span>অ্যাকাউন্ট</button>
+        <button data-action="transactions"><span>⇄</span>লেনদেন</button>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
-      <div class="action-grid">
-        <button class="action-btn" data-entry="income">
-          <span class="action-icon blue">＋</span><span>আয় এন্ট্রি</span>
-        </button>
-        <button class="action-btn" data-entry="expense">
-          <span class="action-icon orange">−</span><span>ব্যয় এন্ট্রি</span>
-        </button>
-        <button class="action-btn" data-page="transfer">
-          <span class="action-icon purple">⇄</span><span>ফান্ড ট্রান্সফার</span>
-        </button>
-        <button class="action-btn" data-page="shopping">
-          <span class="action-icon green">🛒</span><span>বাজারের তালিকা</span>
-        </button>
-        <button class="action-btn" data-page="budget">
-          <span class="action-icon blue">▤</span><span>বাজেট</span>
-        </button>
-        <button class="action-btn" data-page="reports">
-          <span class="action-icon purple">▥</span><span>রিপোর্ট</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="section">
+    <section class="section-block">
       <div class="section-heading">
         <h3>সাম্প্রতিক লেনদেন</h3>
-        <button class="text-action" data-page="transactions">সব দেখুন</button>
+        <button class="text-button" data-action="transactions">সব দেখুন</button>
       </div>
-      <div id="recentTransactions" class="empty-state">
-        <div>📒</div><strong>লেনদেন লোড হচ্ছে...</strong>
-      </div>
+      ${recent.map(transactionCard).join('') || '<p class="empty-message">এখনও কোনো লেনদেন নেই।</p>'}
     </section>
   `);
 
-  document.querySelectorAll('[data-entry]').forEach(button => {
-    button.addEventListener('click', () => openEntry(button.dataset.entry));
-  });
-
-  document.querySelectorAll(
-    '[data-page="transfer"], [data-page="shopping"], [data-page="budget"], [data-page="reports"]'
-  ).forEach(button => {
-    button.addEventListener('click', () => openPage(button.dataset.page));
-  });
-
-  loadDashboard();
+  bindActions();
 }
 
-async function loadDashboard() {
-  if (!databaseReady) return;
+function transactionCard(t) {
+  const isIncome = t.transaction_type === 'income';
+  return `
+    <div class="transaction-card">
+      <div class="transaction-icon ${isIncome ? 'income-icon' : 'expense-icon'}">
+        ${isIncome ? '＋' : '−'}
+      </div>
+      <div class="transaction-info">
+        <strong>${escapeHTML(t.title || t.category_name || (isIncome ? 'আয়' : 'ব্যয়'))}</strong>
+        <small>${escapeHTML(t.category_name || 'অন্যান্য')} · ${formatDate(t.transaction_date)}</small>
+        <small>${escapeHTML(t.account_name || '')}</small>
+      </div>
+      <strong class="${isIncome ? 'income-text' : 'expense-text'}">
+        ${isIncome ? '+' : '−'}${money(t.amount_paise)}
+      </strong>
+      <button class="more-button" data-edit-transaction="${t.id}">⋮</button>
+    </div>
+  `;
+}
 
-  try {
-    const db = getDatabase();
+function bindActions() {
+  document.querySelectorAll('[data-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      if (action === 'income' || action === 'expense') openEntry(action);
+      else openPage(action);
+    });
+  });
 
-    const balance = await db.query(
-      'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
-    );
+  document.querySelectorAll('[data-edit-transaction]').forEach(button => {
+    button.addEventListener('click', () => editTransaction(Number(button.dataset.editTransaction)));
+  });
+}
 
-    const month = today().slice(0, 7);
+async function openEntry(type, transaction = null) {
+  currentEntryType = type;
+  editingTransactionId = transaction?.id || null;
 
-    const income = await db.query(
-      `SELECT COALESCE(SUM(amount_paise),0) AS total
-       FROM transactions
-       WHERE transaction_type='income'
-       AND is_deleted=0
-       AND substr(transaction_date,1,7)=?`,
-      [month]
-    );
+  const accounts = await getActiveAccounts();
+  const categories = await query(
+    'SELECT * FROM categories WHERE category_type = ? AND is_active = 1 ORDER BY name',
+    [type]
+  );
 
-    const expense = await db.query(
-      `SELECT COALESCE(SUM(amount_paise),0) AS total
-       FROM transactions
-       WHERE transaction_type='expense'
-       AND is_deleted=0
-       AND substr(transaction_date,1,7)=?`,
-      [month]
-    );
+  const title = transaction
+    ? 'লেনদেন সম্পাদনা'
+    : type === 'income' ? 'আয় এন্ট্রি' : 'ব্যয় এন্ট্রি';
 
-    const setText = (selector, value) => {
-      const element = document.querySelector(selector);
-      if (element) element.textContent = value;
-    };
+  setPage(title, `
+    <form id="entryForm" class="form-card">
+      <div class="type-switch">
+        <button type="button" data-entry-type="income" class="${type === 'income' ? 'selected' : ''}">আয়</button>
+        <button type="button" data-entry-type="expense" class="${type === 'expense' ? 'selected' : ''}">ব্যয়</button>
+      </div>
 
-    setText('#totalBalance', money(balance.values?.[0]?.total));
-    setText('#totalIncome', money(income.values?.[0]?.total));
-    setText('#totalExpense', money(expense.values?.[0]?.total));
-    setText('#databaseStatus', '✓ অফলাইন ডেটাবেস চালু');
+      <label>পরিমাণ (₹)</label>
+      <input id="entryAmount" type="number" min="0.01" step="0.01"
+        placeholder="যেমন 1250.00" required
+        value="${transaction ? (Number(transaction.amount_paise) / 100).toFixed(2) : ''}">
 
-    const recent = await db.query(
-      `SELECT title, transaction_type, amount_paise, transaction_date
-       FROM transactions
-       WHERE is_deleted=0
-       ORDER BY transaction_date DESC, id DESC
-       LIMIT 5`
-    );
+      <label>${type === 'income' ? 'আয়ের খাত' : 'ব্যয়ের খাত'}</label>
+      <select id="entryCategory">
+        <option value="">খাত নির্বাচন করুন</option>
+        ${categories.map(c => `
+          <option value="${c.id}" ${Number(transaction?.category_id) === Number(c.id) ? 'selected' : ''}>
+            ${escapeHTML(c.name)}
+          </option>
+        `).join('')}
+      </select>
 
-    const container = document.querySelector('#recentTransactions');
-    if (!container) return;
+      <label>অ্যাকাউন্ট</label>
+      <select id="entryAccount" required>
+        ${accounts.map(a => `
+          <option value="${a.id}" ${Number(transaction?.account_id) === Number(a.id) ? 'selected' : ''}>
+            ${escapeHTML(a.name)} (${money(a.current_balance_paise)})
+          </option>
+        `).join('')}
+      </select>
 
-    if (!recent.values?.length) {
-      container.innerHTML = `
-        <div>📒</div>
-        <strong>এখনও কোনো লেনদেন নেই</strong>
-        <small>আপনার প্রথম আয় অথবা ব্যয় যোগ করুন।</small>`;
-    } else {
-      container.innerHTML = recent.values.map(item => `
-        <div class="transaction-row">
-          <strong>${escapeHTML(item.title || 'লেনদেন')}</strong>
-          <span class="${item.transaction_type}">
-            ${item.transaction_type === 'income' ? '+' : '−'}
-            ${money(item.amount_paise)}
-          </span>
-          <small>${escapeHTML(item.transaction_date)}</small>
-        </div>
-      `).join('');
-    }
-  } catch (error) {
-    console.error(error);
-    const status = document.querySelector('#databaseStatus');
-    if (status) status.textContent = 'হিসাব লোড করা যায়নি';
+      <label>বিবরণ</label>
+      <input id="entryTitle" type="text" placeholder="বিবরণের নাম"
+        value="${escapeHTML(transaction?.title || '')}">
+
+      <label>তারিখ</label>
+      <input id="entryDate" type="date" value="${transaction?.transaction_date || today()}" required>
+
+      <label>নোট (ঐচ্ছিক)</label>
+      <textarea id="entryNote" rows="3" placeholder="কোনো অতিরিক্ত তথ্য">${escapeHTML(transaction?.note || '')}</textarea>
+
+      <button class="primary-button" type="submit">সংরক্ষণ</button>
+      <button class="secondary-button" type="button" id="cancelEntry">বাতিল</button>
+    </form>
+  `, true);
+
+  document.querySelectorAll('[data-entry-type]').forEach(button => {
+    button.addEventListener('click', () => openEntry(button.dataset.entryType));
+  });
+
+  $('cancelEntry')?.addEventListener('click', homePage);
+
+  $('entryForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await saveEntry();
+  });
+}
+
+async function saveEntry() {
+  const amount = rupeesToPaise($('entryAmount')?.value);
+  const accountId = Number($('entryAccount')?.value);
+  const categoryId = $('entryCategory')?.value
+    ? Number($('entryCategory').value)
+    : null;
+  const title = $('entryTitle')?.value.trim() || '';
+  const note = $('entryNote')?.value.trim() || '';
+  const date = $('entryDate')?.value || today();
+
+  if (amount === null || amount <= 0) {
+    alert('সঠিক পরিমাণ লিখুন।');
+    return;
   }
-}
-
-/* আয় ও ব্যয় এন্ট্রি */
-
-async function openEntry(type) {
-  if (!databaseReady) {
-    alert('ডেটাবেস এখনও প্রস্তুত হয়নি।');
+  if (!accountId) {
+    alert('একটি অ্যাকাউন্ট নির্বাচন করুন।');
     return;
   }
 
-  const isIncome = type === 'income';
-  const db = getDatabase();
+  const account = await one('SELECT * FROM accounts WHERE id=? AND is_active=1', [accountId]);
+  if (!account) {
+    alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+    return;
+  }
 
   try {
-    const [categoryResult, accountResult] = await Promise.all([
-      db.query(
-        'SELECT id, name FROM categories WHERE category_type=? AND is_active=1 ORDER BY name',
-        [type]
-      ),
-      db.query(
-        'SELECT id, name FROM accounts WHERE is_active=1 ORDER BY id'
-      )
-    ]);
+    if (editingTransactionId) {
+      const old = await one('SELECT * FROM transactions WHERE id=?', [editingTransactionId]);
+      if (!old) throw new Error('লেনদেনটি পাওয়া যায়নি।');
 
-    const categories = categoryResult.values || [];
-    const accounts = accountResult.values || [];
+      const oldEffect = old.transaction_type === 'income'
+        ? Number(old.amount_paise)
+        : -Number(old.amount_paise);
 
-    currentPage = type;
+      const newEffect = currentEntryType === 'income' ? amount : -amount;
 
-    shell(`
-      <section class="section">
-        <div class="section-heading">
-          <h3>${isIncome ? 'নতুন আয় এন্ট্রি' : 'নতুন ব্যয় এন্ট্রি'}</h3>
-          <button class="back-btn" id="backTransactions">ফিরে যান</button>
-        </div>
+      await updateAccountBalance(old.account_id, -oldEffect);
+      await updateAccountBalance(accountId, newEffect);
 
-        <form id="entryForm" class="entry-form">
-          <label>বিবরণ</label>
-          <input name="title" required maxlength="100"
-            placeholder="${isIncome ? 'যেমন: মাসিক বেতন' : 'যেমন: বাজার খরচ'}">
+      await run(
+        `UPDATE transactions
+         SET transaction_type=?, amount_paise=?, account_id=?, category_id=?,
+             title=?, note=?, transaction_date=?, updated_at=CURRENT_TIMESTAMP
+         WHERE id=?`,
+        [
+          currentEntryType, amount, accountId, categoryId,
+          title, note, date, editingTransactionId
+        ]
+      );
+    } else {
+      const effect = currentEntryType === 'income' ? amount : -amount;
 
-          <label>টাকার পরিমাণ (₹)</label>
-          <input name="amount" type="number" min="0.01" step="0.01"
-            required placeholder="যেমন: 500">
+      await run(
+        `INSERT INTO transactions
+         (transaction_type, amount_paise, account_id, category_id, title, note, transaction_date, is_deleted, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        [currentEntryType, amount, accountId, categoryId, title, note, date]
+      );
 
-          <label>ক্যাটাগরি</label>
-          <select name="category" required>
-            <option value="">ক্যাটাগরি নির্বাচন করুন</option>
-            ${categories.map(c =>
-              `<option value="${c.id}">${escapeHTML(c.name)}</option>`
-            ).join('')}
-          </select>
+      await updateAccountBalance(accountId, effect);
+    }
 
-          <label>কোন অ্যাকাউন্টে ${isIncome ? 'জমা' : 'খরচ'} হবে?</label>
-          <select name="account" required>
-            <option value="">অ্যাকাউন্ট নির্বাচন করুন</option>
-            ${accounts.map(a =>
-              `<option value="${a.id}">${escapeHTML(a.name)}</option>`
-            ).join('')}
-          </select>
+    alert('সফলভাবে সংরক্ষণ হয়েছে।');
+    await homePage();
+  } catch (error) {
+    alert('সংরক্ষণ করা যায়নি: ' + error.message);
+  }
+}
 
-          <label>তারিখ</label>
-          <input name="date" type="date" value="${today()}" required>
+async function transactionsPage() {
+  const rows = await query(
+    `SELECT t.*, a.name AS account_name, c.name AS category_name
+     FROM transactions t
+     LEFT JOIN accounts a ON a.id=t.account_id
+     LEFT JOIN categories c ON c.id=t.category_id
+     WHERE t.is_deleted=0
+     ORDER BY t.transaction_date DESC, t.id DESC`
+  );
 
-          <label>নোট (ঐচ্ছিক)</label>
-          <textarea name="note" rows="3" placeholder="প্রয়োজনে কিছু লিখুন"></textarea>
+  setPage('লেনদেন', `
+    <div class="page-actions">
+      <button class="primary-button" data-action="income">＋ আয় যোগ</button>
+      <button class="secondary-button" data-action="expense">＋ ব্যয় যোগ</button>
+    </div>
+    <div class="search-box">
+      <input id="transactionSearch" placeholder="লেনদেন খুঁজুন...">
+    </div>
+    <div id="transactionList">
+      ${rows.map(transactionCard).join('') || '<p class="empty-message">কোনো লেনদেন পাওয়া যায়নি।</p>'}
+    </div>
+  `);
 
-          <button class="save-btn" type="submit">
-            ${isIncome ? 'আয় সংরক্ষণ করুন' : 'ব্যয় সংরক্ষণ করুন'}
-          </button>
-        </form>
-      </section>
-    `);
+  bindActions();
 
-    document.querySelector('#backTransactions').addEventListener(
-      'click',
-      homePage
+  $('transactionSearch')?.addEventListener('input', (event) => {
+    const term = event.target.value.toLowerCase();
+    document.querySelectorAll('#transactionList .transaction-card').forEach(card => {
+      card.style.display = card.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+  });
+
+  document.querySelectorAll('[data-edit-transaction]').forEach(button => {
+    button.addEventListener('click', () => showTransactionOptions(Number(button.dataset.editTransaction)));
+  });
+}
+
+async function showTransactionOptions(id) {
+  const action = prompt('১ লিখুন সম্পাদনা করতে, ২ লিখুন Recycle Bin-এ পাঠাতে।');
+  if (action === '1') await editTransaction(id);
+  if (action === '2') await deleteTransaction(id);
+}
+
+async function editTransaction(id) {
+  const transaction = await one('SELECT * FROM transactions WHERE id=? AND is_deleted=0', [id]);
+  if (!transaction) return alert('লেনদেন পাওয়া যায়নি।');
+  await openEntry(transaction.transaction_type, transaction);
+}
+
+async function deleteTransaction(id) {
+  const transaction = await one('SELECT * FROM transactions WHERE id=? AND is_deleted=0', [id]);
+  if (!transaction) return;
+
+  if (!confirm('এই লেনদেন Recycle Bin-এ পাঠাবেন?')) return;
+
+  try {
+    const effect = transaction.transaction_type === 'income'
+      ? -Number(transaction.amount_paise)
+      : Number(transaction.amount_paise);
+
+    await updateAccountBalance(transaction.account_id, effect);
+
+    await run(
+      `INSERT INTO recycle_bin
+       (transaction_id, transaction_type, amount_paise, account_id, category_id,
+        title, note, transaction_date, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+      [
+        transaction.id, transaction.transaction_type, transaction.amount_paise,
+        transaction.account_id, transaction.category_id, transaction.title,
+        transaction.note, transaction.transaction_date
+      ]
     );
 
-    document.querySelector('#entryForm').addEventListener('submit', async event => {
-      event.preventDefault();
+    await run('UPDATE transactions SET is_deleted=1 WHERE id=?', [id]);
+    alert('Recycle Bin-এ পাঠানো হয়েছে।');
+    await transactionsPage();
+  } catch (error) {
+    alert('লেনদেন সরানো যায়নি: ' + error.message);
+  }
+}
 
-      const form = event.currentTarget;
-      const data = new FormData(form);
+async function recycleBinPage() {
+  const rows = await query(
+    'SELECT * FROM recycle_bin ORDER BY deleted_at DESC, id DESC'
+  );
 
-      const amount = Number(data.get('amount'));
-      const amountPaise = Math.round(amount * 100);
-      const accountId = Number(data.get('account'));
-      const categoryId = Number(data.get('category'));
+  setPage('Recycle Bin', `
+    <div class="section-block">
+      <h3>মুছে ফেলা লেনদেন</h3>
+      ${rows.map(row => `
+        <div class="transaction-card">
+          <div class="transaction-info">
+            <strong>${escapeHTML(row.title || 'লেনদেন')}</strong>
+            <small>${escapeHTML(row.transaction_type || '')} · ${formatDate(row.transaction_date)}</small>
+            <strong>${money(row.amount_paise)}</strong>
+          </div>
+          <button class="small-button" data-restore="${row.id}">ফিরিয়ে আনুন</button>
+          <button class="small-button danger-button" data-permanent="${row.id}">স্থায়ীভাবে মুছুন</button>
+        </div>
+      `).join('') || '<p class="empty-message">Recycle Bin খালি।</p>'}
+    </div>
+  `, true);
 
-      if (!Number.isFinite(amount) || amountPaise <= 0 || !accountId || !categoryId) {
-        alert('সব তথ্য সঠিকভাবে পূরণ করুন।');
+  document.querySelectorAll('[data-restore]').forEach(button => {
+    button.addEventListener('click', () => restoreTransaction(Number(button.dataset.restore)));
+  });
+
+  document.querySelectorAll('[data-permanent]').forEach(button => {
+    button.addEventListener('click', () => permanentlyDeleteTransaction(Number(button.dataset.permanent)));
+  });
+}
+
+async function restoreTransaction(id) {
+  const row = await one('SELECT * FROM recycle_bin WHERE id=?', [id]);
+  if (!row) return;
+
+  try {
+    await run('UPDATE transactions SET is_deleted=0 WHERE id=?', [row.transaction_id]);
+
+    const effect = row.transaction_type === 'income'
+      ? Number(row.amount_paise)
+      : -Number(row.amount_paise);
+
+    await updateAccountBalance(row.account_id, effect);
+    await run('DELETE FROM recycle_bin WHERE id=?', [id]);
+
+    alert('লেনদেন ফিরিয়ে আনা হয়েছে।');
+    await recycleBinPage();
+  } catch (error) {
+    alert('Restore করা যায়নি: ' + error.message);
+  }
+}
+
+async function permanentlyDeleteTransaction(id) {
+  if (!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?')) return;
+
+  const row = await one('SELECT * FROM recycle_bin WHERE id=?', [id]);
+  if (!row) return;
+
+  try {
+    await run('DELETE FROM transactions WHERE id=?', [row.transaction_id]);
+    await run('DELETE FROM recycle_bin WHERE id=?', [id]);
+    alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+    await recycleBinPage();
+  } catch (error) {
+    alert('মুছে ফেলা যায়নি: ' + error.message);
+  }
+}
+
+/* ---------------- ACCOUNT MANAGEMENT ---------------- */
+
+async function accountsPage() {
+  const accounts = await getAllAccounts();
+  const activeTotal = await getAccountTotal();
+
+  setPage('অ্যাকাউন্ট', `
+    <section class="balance-card">
+      <div class="small-light">সক্রিয় অ্যাকাউন্টের মোট ব্যালেন্স</div>
+      <h1>${money(activeTotal)}</h1>
+    </section>
+
+    <div class="page-actions">
+      <button class="primary-button" id="addAccountButton">＋ নতুন অ্যাকাউন্ট</button>
+    </div>
+
+    <section class="section-block">
+      <h3>সব অ্যাকাউন্ট</h3>
+      ${accounts.map(account => `
+        <div class="account-row ${Number(account.is_active) ? '' : 'inactive-account'}">
+          <div class="account-row-icon">▣</div>
+          <div class="account-row-info">
+            <strong>${escapeHTML(account.name)}</strong>
+            <small>${accountTypeLabel(account.account_type)}</small>
+            <small>${Number(account.is_active) ? 'সক্রিয়' : 'নিষ্ক্রিয়'}</small>
+            <strong>${money(account.current_balance_paise)}</strong>
+          </div>
+          <div class="account-row-actions">
+            <button class="small-button" data-edit-account="${account.id}">সম্পাদনা</button>
+            <button class="small-button ${Number(account.is_active) ? 'danger-button' : ''}"
+              data-toggle-account="${account.id}" data-status="${Number(account.is_active)}">
+              ${Number(account.is_active) ? 'নিষ্ক্রিয়' : 'সক্রিয় করুন'}
+            </button>
+          </div>
+        </div>
+      `).join('') || '<p class="empty-message">এখনও কোনো অ্যাকাউন্ট তৈরি হয়নি।</p>'}
+    </section>
+    <p class="helper-text">যে অ্যাকাউন্টে পুরোনো লেনদেন রয়েছে, সেটি মুছে ফেলা হয় না। প্রয়োজনে নিষ্ক্রিয় করা যায়।</p>
+  `, true);
+
+  $('addAccountButton')?.addEventListener('click', () => openAccountForm());
+
+  document.querySelectorAll('[data-edit-account]').forEach(button => {
+    button.addEventListener('click', () => editAccount(Number(button.dataset.editAccount)));
+  });
+
+  document.querySelectorAll('[data-toggle-account]').forEach(button => {
+    button.addEventListener('click', () => toggleAccountStatus(
+      Number(button.dataset.toggleAccount),
+      Number(button.dataset.status)
+    ));
+  });
+}
+
+async function openAccountForm(account = null) {
+  editingAccountId = account?.id || null;
+
+  setPage(account ? 'অ্যাকাউন্ট সম্পাদনা' : 'নতুন অ্যাকাউন্ট', `
+    <form id="accountForm" class="form-card">
+      <label>অ্যাকাউন্টের নাম</label>
+      <input id="accountName" type="text" maxlength="60"
+        placeholder="যেমন: নগদ, SBI ব্যাংক, PhonePe"
+        value="${escapeHTML(account?.name || '')}" required>
+
+      <label>অ্যাকাউন্টের ধরন</label>
+      <select id="accountType" required>
+        <option value="cash" ${account?.account_type === 'cash' ? 'selected' : ''}>নগদ</option>
+        <option value="bank" ${account?.account_type === 'bank' ? 'selected' : ''}>ব্যাংক</option>
+        <option value="upi" ${account?.account_type === 'upi' ? 'selected' : ''}>UPI</option>
+        <option value="other" ${account?.account_type === 'other' ? 'selected' : ''}>অন্যান্য</option>
+      </select>
+
+      ${account ? `
+        <div class="info-card">
+          <span>বর্তমান ব্যালেন্স</span>
+          <strong>${money(account.current_balance_paise)}</strong>
+          <small>সম্পাদনার সময় ব্যালেন্স পরিবর্তন হবে না।</small>
+        </div>
+      ` : `
+        <label>প্রাথমিক ব্যালেন্স (₹)</label>
+        <input id="openingBalance" type="number" min="0" step="0.01" value="0.00" required>
+        <small class="helper-text">এই অ্যাকাউন্টে বর্তমানে যত টাকা আছে, তা লিখুন।</small>
+      `}
+
+      <button class="primary-button" type="submit">সংরক্ষণ</button>
+      <button class="secondary-button" type="button" id="cancelAccount">বাতিল</button>
+    </form>
+  `, true);
+
+  $('cancelAccount')?.addEventListener('click', accountsPage);
+  $('accountForm')?.addEventListener('submit', saveAccount);
+}
+
+async function saveAccount(event) {
+  event.preventDefault();
+
+  const name = $('accountName')?.value.trim();
+  const type = $('accountType')?.value;
+
+  if (!name) {
+    alert('অ্যাকাউন্টের নাম লিখুন।');
+    return;
+  }
+
+  const duplicate = await one(
+    'SELECT id FROM accounts WHERE lower(name)=lower(?) AND id != ?',
+    [name, editingAccountId || 0]
+  );
+
+  if (duplicate) {
+    alert('এই নামে একটি অ্যাকাউন্ট আগে থেকেই রয়েছে।');
+    return;
+  }
+
+  try {
+    if (editingAccountId) {
+      await run(
+        'UPDATE accounts SET name=?, account_type=? WHERE id=?',
+        [name, type, editingAccountId]
+      );
+      alert('অ্যাকাউন্ট আপডেট হয়েছে।');
+    } else {
+      const openingBalance = rupeesToPaise($('openingBalance')?.value);
+      if (openingBalance === null) {
+        alert('সঠিক প্রাথমিক ব্যালেন্স লিখুন।');
         return;
       }
 
-      const button = form.querySelector('.save-btn');
-      button.disabled = true;
-      button.textContent = 'সংরক্ষণ হচ্ছে...';
+      await run(
+        `INSERT INTO accounts
+         (name, account_type, opening_balance_paise, current_balance_paise, is_active, created_at)
+         VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP)`,
+        [name, type, openingBalance, openingBalance]
+      );
 
-      try {
-        const account = await db.query(
-          'SELECT id FROM accounts WHERE id=? AND is_active=1',
-          [accountId]
-        );
+      alert('নতুন অ্যাকাউন্ট তৈরি হয়েছে।');
+    }
 
-        if (!account.values?.length) {
-          throw new Error('অ্যাকাউন্ট পাওয়া যায়নি।');
-        }
+    editingAccountId = null;
+    await accountsPage();
+  } catch (error) {
+    alert('অ্যাকাউন্ট সংরক্ষণ করা যায়নি: ' + error.message);
+  }
+}
 
-        const category = await db.query(
-          'SELECT id FROM categories WHERE id=? AND category_type=? AND is_active=1',
-          [categoryId, type]
-        );
+async function editAccount(id) {
+  const account = await one('SELECT * FROM accounts WHERE id=?', [id]);
+  if (!account) return alert('অ্যাকাউন্ট পাওয়া যায়নি।');
+  await openAccountForm(account);
+}
 
-        if (!category.values?.length) {
-          throw new Error('সঠিক ক্যাটাগরি নির্বাচন করুন।');
-        }
+async function toggleAccountStatus(id, currentStatus) {
+  const newStatus = currentStatus ? 0 : 1;
+  const message = currentStatus
+    ? 'এই অ্যাকাউন্ট নিষ্ক্রিয় করবেন? পুরোনো লেনদেন থাকবে।'
+    : 'এই অ্যাকাউন্ট আবার সক্রিয় করবেন?';
 
-        await inDatabaseTransaction(async database => {
-          await database.run(
-            `INSERT INTO transactions
-            (transaction_type, amount_paise, account_id, category_id, title, note, transaction_date)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [
-              type,
-              amountPaise,
-              accountId,
-              categoryId,
-              String(data.get('title')).trim(),
-              String(data.get('note') || '').trim(),
-              String(data.get('date'))
-            ]
-          );
+  if (!confirm(message)) return;
 
-          await database.run(
-            `UPDATE accounts
-             SET current_balance_paise=current_balance_paise+?
-             WHERE id=?`,
-            [signedAmount(type, amountPaise), accountId]
-          );
-        });
-
-        alert('লেনদেন সফলভাবে সংরক্ষিত হয়েছে।');
-        homePage();
-      } catch (error) {
-        console.error(error);
-        alert(error.message || 'লেনদেন সংরক্ষণ করা যায়নি।');
-        button.disabled = false;
-        button.textContent = isIncome ? 'আয় সংরক্ষণ করুন' : 'ব্যয় সংরক্ষণ করুন';
+  try {
+    if (newStatus === 0) {
+      const activeCount = await one('SELECT COUNT(*) AS total FROM accounts WHERE is_active=1');
+      if (Number(activeCount?.total || 0) <= 1) {
+        alert('অন্তত একটি অ্যাকাউন্ট সক্রিয় রাখতে হবে।');
+        return;
       }
-    });
+    }
+
+    await run('UPDATE accounts SET is_active=? WHERE id=?', [newStatus, id]);
+    await accountsPage();
   } catch (error) {
-    console.error(error);
-    alert(error.message || 'এন্ট্রি ফর্ম খোলা যায়নি।');
+    alert('অ্যাকাউন্টের অবস্থা পরিবর্তন করা যায়নি: ' + error.message);
   }
 }
 
-/* লেনদেন তালিকা */
-
-async function transactionsPage() {
-  currentPage = 'transactions';
-
-  shell(`
-    <section class="section">
-      <div class="section-heading">
-        <h3>সকল লেনদেন</h3>
-        <button class="back-btn" id="newExpenseBtn">＋ নতুন এন্ট্রি</button>
-      </div>
-
-      <input class="search-input" id="transactionSearch" type="search"
-        placeholder="বিবরণ বা নোট দিয়ে খুঁজুন..."
-        value="${escapeHTML(transactionSearch)}">
-
-      <div class="filter-row" id="transactionFilters">
-        <button data-filter="all" class="${transactionFilter === 'all' ? 'selected' : ''}">সব</button>
-        <button data-filter="income" class="${transactionFilter === 'income' ? 'selected' : ''}">আয়</button>
-        <button data-filter="expense" class="${transactionFilter === 'expense' ? 'selected' : ''}">ব্যয়</button>
-      </div>
-
-      <div id="transactionList" class="transaction-list">
-        <div class="empty-state"><strong>লেনদেন লোড হচ্ছে...</strong></div>
-      </div>
-    </section>
-  `);
-
-  document.querySelector('#newExpenseBtn').addEventListener(
-    'click',
-    showEntryChooser
-  );
-
-  document.querySelector('#transactionSearch').addEventListener('input', event => {
-    transactionSearch = event.target.value;
-    renderTransactions();
-  });
-
-  document.querySelectorAll('[data-filter]').forEach(button => {
-    button.addEventListener('click', () => {
-      transactionFilter = button.dataset.filter;
-
-      document.querySelectorAll('[data-filter]').forEach(item => {
-        item.classList.toggle(
-          'selected',
-          item.dataset.filter === transactionFilter
-        );
-      });
-
-      renderTransactions();
-    });
-  });
-
-  await renderTransactions();
-}
-
-function showEntryChooser() {
-  const choice = confirm(
-    'আয় এন্ট্রি করতে OK চাপুন। ব্যয় এন্ট্রি করতে Cancel চাপুন।'
-  );
-
-  openEntry(choice ? 'income' : 'expense');
-}
-
-async function renderTransactions() {
-  if (!databaseReady) return;
-
-  const container = document.querySelector('#transactionList');
-  if (!container) return;
-
-  try {
-    const db = getDatabase();
-    const clauses = ['t.is_deleted=0'];
-    const values = [];
-
-    if (transactionFilter !== 'all') {
-      clauses.push('t.transaction_type=?');
-      values.push(transactionFilter);
-    }
-
-    if (transactionSearch.trim()) {
-      clauses.push('(t.title LIKE ? OR t.note LIKE ? OR c.name LIKE ?)');
-      const term = `%${transactionSearch.trim()}%`;
-      values.push(term, term, term);
-    }
-
-    const result = await db.query(
-      `SELECT t.id, t.transaction_type, t.amount_paise,
-              t.account_id, t.category_id, t.title, t.note,
-              t.transaction_date, a.name AS account_name,
-              c.name AS category_name
-       FROM transactions t
-       LEFT JOIN accounts a ON a.id=t.account_id
-       LEFT JOIN categories c ON c.id=t.category_id
-       WHERE ${clauses.join(' AND ')}
-       ORDER BY t.transaction_date DESC, t.id DESC`,
-      values
-    );
-
-    if (!container.isConnected) return;
-
-    if (!result.values?.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div>📒</div>
-          <strong>কোনো লেনদেন পাওয়া যায়নি</strong>
-          <small>সার্চ পরিবর্তন করুন অথবা নতুন লেনদেন যোগ করুন।</small>
-        </div>`;
-      return;
-    }
-
-    container.innerHTML = result.values.map(item => `
-      <article class="transaction-card">
-        <div class="transaction-card-main">
-          <div class="transaction-card-icon ${item.transaction_type}">
-            ${item.transaction_type === 'income' ? '＋' : '−'}
-          </div>
-
-          <div class="transaction-card-info">
-            <strong>${escapeHTML(item.title || 'লেনদেন')}</strong>
-            <small>${escapeHTML(item.category_name || 'ক্যাটাগরি নেই')} · ${escapeHTML(item.account_name || 'অ্যাকাউন্ট নেই')}</small>
-            <small>${escapeHTML(item.transaction_date)}</small>
-          </div>
-
-          <strong class="transaction-amount ${item.transaction_type}">
-            ${item.transaction_type === 'income' ? '+' : '−'}${money(item.amount_paise)}
-          </strong>
-        </div>
-
-        ${item.note ? `<p class="transaction-note">${escapeHTML(item.note)}</p>` : ''}
-
-        <div class="transaction-actions">
-          <button data-edit-transaction="${item.id}">✎ সম্পাদনা</button>
-          <button class="danger-action" data-delete-transaction="${item.id}">♲ মুছুন</button>
-        </div>
-      </article>
-    `).join('');
-
-    container.querySelectorAll('[data-edit-transaction]').forEach(button => {
-      button.addEventListener('click', () =>
-        editTransaction(Number(button.dataset.editTransaction))
-      );
-    });
-
-    container.querySelectorAll('[data-delete-transaction]').forEach(button => {
-      button.addEventListener('click', () =>
-        deleteTransaction(Number(button.dataset.deleteTransaction))
-      );
-    });
-  } catch (error) {
-    console.error(error);
-    container.innerHTML = `
-      <div class="empty-state">
-        <strong>লেনদেন লোড করা যায়নি।</strong>
-      </div>`;
-  }
-}
-
-/* লেনদেন সম্পাদনা */
-
-async function editTransaction(id) {
-  const db = getDatabase();
-
-  const result = await db.query(
-    `SELECT id, transaction_type, amount_paise, account_id,
-            category_id, title, note, transaction_date
-     FROM transactions
-     WHERE id=? AND is_deleted=0`,
-    [id]
-  );
-
-  const item = result.values?.[0];
-
-  if (!item) {
-    alert('লেনদেনটি পাওয়া যায়নি।');
-    return;
-  }
-
-  const [categoriesResult, accountsResult] = await Promise.all([
-    db.query(
-      'SELECT id, name FROM categories WHERE category_type=? AND is_active=1 ORDER BY name',
-      [item.transaction_type]
-    ),
-    db.query(
-      'SELECT id, name FROM accounts WHERE is_active=1 ORDER BY id'
-    )
-  ]);
-
-  currentPage = 'edit-transaction';
-
-  shell(`
-    <section class="section">
-      <div class="section-heading">
-        <h3>লেনদেন সম্পাদনা</h3>
-        <button class="back-btn" id="cancelEdit">ফিরে যান</button>
-      </div>
-
-      <form id="editTransactionForm" class="entry-form">
-        <label>ধরন</label>
-        <input value="${item.transaction_type === 'income' ? 'আয়' : 'ব্যয়'}" disabled>
-
-        <label>বিবরণ</label>
-        <input name="title" required maxlength="100"
-          value="${escapeHTML(item.title || '')}">
-
-        <label>টাকার পরিমাণ (₹)</label>
-        <input name="amount" type="number" min="0.01" step="0.01"
-          required value="${(Number(item.amount_paise) / 100).toFixed(2)}">
-
-        <label>ক্যাটাগরি</label>
-        <select name="category" required>
-          ${(categoriesResult.values || []).map(c =>
-            `<option value="${c.id}" ${Number(c.id) === Number(item.category_id) ? 'selected' : ''}>${escapeHTML(c.name)}</option>`
-          ).join('')}
-        </select>
-
-        <label>অ্যাকাউন্ট</label>
-        <select name="account" required>
-          ${(accountsResult.values || []).map(a =>
-            `<option value="${a.id}" ${Number(a.id) === Number(item.account_id) ? 'selected' : ''}>${escapeHTML(a.name)}</option>`
-          ).join('')}
-        </select>
-
-        <label>তারিখ</label>
-        <input name="date" type="date" required
-          value="${escapeHTML(item.transaction_date)}">
-
-        <label>নোট (ঐচ্ছিক)</label>
-        <textarea name="note" rows="3">${escapeHTML(item.note || '')}</textarea>
-
-        <button class="save-btn" type="submit">পরিবর্তন সংরক্ষণ করুন</button>
-      </form>
-    </section>
-  `);
-
-  document.querySelector('#cancelEdit').addEventListener(
-    'click',
-    transactionsPage
-  );
-
-  document.querySelector('#editTransactionForm').addEventListener('submit', async event => {
-    event.preventDefault();
-
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const amountPaise = Math.round(Number(data.get('amount')) * 100);
-    const newAccountId = Number(data.get('account'));
-    const newCategoryId = Number(data.get('category'));
-
-    if (!Number.isFinite(amountPaise) || amountPaise <= 0 || !newAccountId || !newCategoryId) {
-      alert('সঠিক তথ্য দিন।');
-      return;
-    }
-
-    const button = form.querySelector('.save-btn');
-    button.disabled = true;
-
-    try {
-      const accountCheck = await db.query(
-        'SELECT id FROM accounts WHERE id=? AND is_active=1',
-        [newAccountId]
-      );
-
-      const categoryCheck = await db.query(
-        'SELECT id FROM categories WHERE id=? AND category_type=? AND is_active=1',
-        [newCategoryId, item.transaction_type]
-      );
-
-      if (!accountCheck.values?.length || !categoryCheck.values?.length) {
-        throw new Error('সঠিক অ্যাকাউন্ট ও ক্যাটাগরি নির্বাচন করুন।');
-      }
-
-      await inDatabaseTransaction(async database => {
-        const oldEffect = signedAmount(item.transaction_type, item.amount_paise);
-        const newEffect = signedAmount(item.transaction_type, amountPaise);
-
-        await database.run(
-          'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?',
-          [oldEffect, item.account_id]
-        );
-
-        await database.run(
-          'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
-          [newEffect, newAccountId]
-        );
-
-        await database.run(
-          `UPDATE transactions
-           SET amount_paise=?, account_id=?, category_id=?,
-               title=?, note=?, transaction_date=?,
-               updated_at=CURRENT_TIMESTAMP
-           WHERE id=? AND is_deleted=0`,
-          [
-            amountPaise,
-            newAccountId,
-            newCategoryId,
-            String(data.get('title')).trim(),
-            String(data.get('note') || '').trim(),
-            String(data.get('date')),
-            id
-          ]
-        );
-      });
-
-      alert('লেনদেন সফলভাবে আপডেট হয়েছে।');
-      transactionsPage();
-    } catch (error) {
-      console.error(error);
-      alert(error.message || 'পরিবর্তন সংরক্ষণ করা যায়নি।');
-      button.disabled = false;
-      button.textContent = 'পরিবর্তন সংরক্ষণ করুন';
-    }
-  });
-}
-
-/* Recycle Bin-এ পাঠানো */
-
-async function deleteTransaction(id) {
-  if (!confirm('এই লেনদেনটি Recycle Bin-এ পাঠাবেন?')) return;
-
-  try {
-    const db = getDatabase();
-
-    const result = await db.query(
-      'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
-      [id]
-    );
-
-    const item = result.values?.[0];
-    if (!item) throw new Error('লেনদেনটি পাওয়া যায়নি।');
-
-    await db.run(
-      `INSERT INTO recycle_bin
-       (original_table, original_id, record_data)
-       VALUES (?, ?, ?)`,
-      ['transactions', id, JSON.stringify(item)]
-    );
-
-    await db.run(
-      'UPDATE transactions SET is_deleted=1, updated_at=CURRENT_TIMESTAMP WHERE id=?',
-      [id]
-    );
-
-    await db.run(
-      'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?',
-      [signedAmount(item.transaction_type, item.amount_paise), item.account_id]
-    );
-
-    alert('লেনদেন Recycle Bin-এ পাঠানো হয়েছে।');
-    await renderTransactions();
-    await loadDashboard();
-  } catch (error) {
-    console.error(error);
-    alert(error.message || 'লেনদেন মুছতে সমস্যা হয়েছে।');
-  }
-}
-
-/* Recycle Bin */
-
-async function recycleBinPage() {
-  currentPage = 'recycle';
-
-  shell(`
-    <section class="section">
-      <div class="section-heading">
-        <h3>রিসাইকেল বিন</h3>
-        <button class="back-btn" id="backMore">ফিরে যান</button>
-      </div>
-
-      <p class="helper-text">
-        মুছে ফেলা লেনদেন এখানে থাকবে। Restore করলে আগের হিসাব ফিরবে।
-      </p>
-
-      <div id="recycleList" class="transaction-list">
-        <div class="empty-state"><strong>লোড হচ্ছে...</strong></div>
-      </div>
-    </section>
-  `);
-
-  document.querySelector('#backMore').addEventListener('click', morePage);
-
-  const container = document.querySelector('#recycleList');
-
-  try {
-    const result = await getDatabase().query(
-      `SELECT id, original_id, record_data, deleted_at
-       FROM recycle_bin
-       WHERE original_table='transactions'
-       ORDER BY id DESC`
-    );
-
-    if (!result.values?.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div>🗑️</div>
-          <strong>রিসাইকেল বিন খালি</strong>
-        </div>`;
-      return;
-    }
-
-    container.innerHTML = result.values.map(row => {
-      let item = {};
-
-      try {
-        item = JSON.parse(row.record_data);
-      } catch (error) {
-        console.error(error);
-      }
-
-      return `
-        <article class="transaction-card">
-          <div class="transaction-card-main">
-            <div class="transaction-card-icon ${item.transaction_type === 'income' ? 'income' : 'expense'}">♲</div>
-
-            <div class="transaction-card-info">
-              <strong>${escapeHTML(item.title || 'লেনদেন')}</strong>
-              <small>${escapeHTML(item.transaction_date || '')}</small>
-              <small>মুছে ফেলা: ${escapeHTML(row.deleted_at || '')}</small>
-            </div>
-
-            <strong class="transaction-amount ${item.transaction_type === 'income' ? 'income' : 'expense'}">
-              ${money(item.amount_paise)}
-            </strong>
-          </div>
-
-          <div class="transaction-actions">
-            <button data-restore="${row.id}">↶ Restore</button>
-            <button class="danger-action" data-permanent-delete="${row.id}">স্থায়ীভাবে মুছুন</button>
-          </div>
-        </article>`;
-    }).join('');
-
-    container.querySelectorAll('[data-restore]').forEach(button => {
-      button.addEventListener('click', () =>
-        restoreTransaction(Number(button.dataset.restore))
-      );
-    });
-
-    container.querySelectorAll('[data-permanent-delete]').forEach(button => {
-      button.addEventListener('click', () =>
-        permanentlyDeleteTransaction(Number(button.dataset.permanentDelete))
-      );
-    });
-  } catch (error) {
-    console.error(error);
-    container.innerHTML = `
-      <div class="empty-state"><strong>Recycle Bin লোড করা যায়নি।</strong></div>`;
-  }
-}
-
-async function restoreTransaction(recycleId) {
-  if (!confirm('এই লেনদেনটি Restore করবেন?')) return;
-
-  try {
-    const db = getDatabase();
-
-    const result = await db.query(
-      `SELECT id, original_id, record_data
-       FROM recycle_bin
-       WHERE id=? AND original_table='transactions'`,
-      [recycleId]
-    );
-
-    const row = result.values?.[0];
-    if (!row) throw new Error('রেকর্ডটি পাওয়া যায়নি।');
-
-    const item = JSON.parse(row.record_data);
-
-    const account = await db.query(
-      'SELECT id FROM accounts WHERE id=?',
-      [item.account_id]
-    );
-
-    if (!account.values?.length) {
-      throw new Error('মূল অ্যাকাউন্টটি আর নেই। Restore করা যায়নি।');
-    }
-
-    await db.run(
-      `UPDATE transactions
-       SET is_deleted=0, updated_at=CURRENT_TIMESTAMP
-       WHERE id=?`,
-      [row.original_id]
-    );
-
-    await db.run(
-      'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
-      [signedAmount(item.transaction_type, item.amount_paise), item.account_id]
-    );
-
-    await db.run('DELETE FROM recycle_bin WHERE id=?', [recycleId]);
-
-    alert('লেনদেন Restore হয়েছে।');
-    recycleBinPage();
-    await loadDashboard();
-  } catch (error) {
-    console.error(error);
-    alert(error.message || 'Restore করা যায়নি।');
-  }
-}
-
-async function permanentlyDeleteTransaction(recycleId) {
-  if (!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন? এটি আর ফিরিয়ে আনা যাবে না।')) {
-    return;
-  }
-
-  try {
-    const db = getDatabase();
-
-    const result = await db.query(
-      `SELECT original_id FROM recycle_bin
-       WHERE id=? AND original_table='transactions'`,
-      [recycleId]
-    );
-
-    const row = result.values?.[0];
-    if (!row) throw new Error('রেকর্ডটি পাওয়া যায়নি।');
-
-    await db.run(
-      'DELETE FROM transactions WHERE id=? AND is_deleted=1',
-      [row.original_id]
-    );
-
-    await db.run('DELETE FROM recycle_bin WHERE id=?', [recycleId]);
-
-    alert('লেনদেন স্থায়ীভাবে মুছে ফেলা হয়েছে।');
-    recycleBinPage();
-  } catch (error) {
-    console.error(error);
-    alert(error.message || 'স্থায়ীভাবে মুছতে সমস্যা হয়েছে।');
-  }
-}
-
-/* আরও */
+/* ---------------- MORE / NAVIGATION ---------------- */
 
 function morePage() {
-  currentPage = 'more';
-
-  shell(`
-    <section class="section">
-      <div class="section-heading"><h3>আরও</h3></div>
-
-      <div class="more-list">
-        <button data-more="recycle">🗑️ <span>রিসাইকেল বিন</span><b>›</b></button>
-        <button data-more="accounts">🏦 <span>অ্যাকাউন্ট</span><b>›</b></button>
-        <button data-more="categories">▦ <span>লেনদেন ক্যাটাগরি</span><b>›</b></button>
-        <button data-more="settings">⚙️ <span>অ্যাপ সেটিংস</span><b>›</b></button>
+  setPage('আরও', `
+    <section class="profile-card">
+      <div class="profile-avatar">👨‍👩‍👧</div>
+      <div>
+        <strong>পারিবারিক খরচ ব্যবস্থাপক</strong>
+        <small>পরিবারের আয়-ব্যয়ের হিসাব</small>
       </div>
     </section>
+
+    <div class="menu-list">
+      <button data-more="accounts"><span>▣</span> অ্যাকাউন্ট ম্যানেজমেন্ট <b>›</b></button>
+      <button data-more="recycle"><span>♲</span> রিসাইকেল বিন <b>›</b></button>
+      <button data-more="categories"><span>▦</span> লেনদেনের খাত <b>›</b></button>
+      <button data-more="settings"><span>⚙</span> অ্যাপ সেটিংস <b>›</b></button>
+      <button data-more="about"><span>ⓘ</span> অ্যাপ সম্পর্কে <b>›</b></button>
+    </div>
   `);
 
-  document.querySelector('[data-more="recycle"]').addEventListener(
-    'click',
-    recycleBinPage
-  );
-
-  document.querySelectorAll(
-    '[data-more]:not([data-more="recycle"])'
-  ).forEach(button => {
+  document.querySelectorAll('[data-more]').forEach(button => {
     button.addEventListener('click', () => {
-      alert('এই বিভাগটি পরবর্তী ধাপে তৈরি হবে।');
+      const value = button.dataset.more;
+      if (value === 'accounts') accountsPage();
+      else if (value === 'recycle') recycleBinPage();
+      else if (value === 'about') aboutPage();
+      else alert('এই বিভাগটি পরবর্তী ধাপে তৈরি করা হবে।');
     });
   });
 }
 
-/* পেজ নেভিগেশন */
-
-function openPage(page) {
-  if (page === 'home') return homePage();
-  if (page === 'transactions') return transactionsPage();
-  if (page === 'more') return morePage();
-  if (page === 'recycle') return recycleBinPage();
-  if (page === 'income' || page === 'expense') return openEntry(page);
-
-  alert('এই বিভাগটি পরবর্তী ধাপে তৈরি হবে।');
+function aboutPage() {
+  setPage('অ্যাপ সম্পর্কে', `
+    <section class="form-card">
+      <h2>পারিবারিক খরচ ব্যবস্থাপক</h2>
+      <p>পরিবারের আয়, ব্যয় ও অ্যাকাউন্টের হিসাব রাখার জন্য তৈরি একটি অফলাইন অ্যাপ।</p>
+      <p><strong>ডেটা সংরক্ষণ:</strong> আপনার ডিভাইসের স্থানীয় ডেটাবেসে।</p>
+      <p><strong>ইন্টারনেট:</strong> দৈনন্দিন হিসাব ব্যবহারের জন্য প্রয়োজন নেই।</p>
+      <hr>
+      <h3>Developer</h3>
+      <p>নাম, ঠিকানা ও ফোন নম্বর পরবর্তী ধাপে যুক্ত করা হবে।</p>
+    </section>
+  `, true);
 }
 
-/* অ্যাপ চালু */
+function openPage(page) {
+  if (page === 'home') homePage();
+  else if (page === 'transactions') transactionsPage();
+  else if (page === 'more') morePage();
+  else if (page === 'accounts') accountsPage();
+  else if (page === 'recycle') recycleBinPage();
+  else if (page === 'income') openEntry('income');
+  else if (page === 'expense') openEntry('expense');
+  else if (page === 'reports' || page === 'budget') {
+    alert('এই বিভাগটি পরবর্তী ধাপে তৈরি করা হবে।');
+  }
+}
+
+/* ---------------- APP START ---------------- */
 
 async function startApp() {
-  homePage();
-
-  if (!Capacitor.isNativePlatform()) {
-    const status = document.querySelector('#databaseStatus');
-    if (status) status.textContent = 'Android অ্যাপে ডেটাবেস চালু হবে';
-    return;
-  }
-
   try {
+    if (!Capacitor.isNativePlatform()) {
+      console.warn('অ্যাপটি Android ডিভাইসে চালালে SQLite ডেটাবেস ব্যবহার হবে।');
+    }
+
     await initializeDatabase();
-    databaseReady = true;
+    db = getDatabase();
 
-    const db = getDatabase();
-
-    const accounts = await db.query(
-      'SELECT COUNT(*) AS total FROM accounts'
-    );
-
-    if (Number(accounts.values?.[0]?.total || 0) === 0) {
-      await db.run(
+    const accountCount = await one('SELECT COUNT(*) AS total FROM accounts');
+    if (Number(accountCount?.total || 0) === 0) {
+      await run(
         `INSERT INTO accounts
-         (name, account_type, opening_balance_paise, current_balance_paise)
-         VALUES (?, ?, ?, ?)`,
-        ['নগদ', 'cash', 0, 0]
+         (name, account_type, opening_balance_paise, current_balance_paise, is_active, created_at)
+         VALUES ('নগদ', 'cash', 0, 0, 1, CURRENT_TIMESTAMP)`
       );
     }
 
-    const categories = await db.query(
-      'SELECT COUNT(*) AS total FROM categories'
-    );
-
-    if (Number(categories.values?.[0]?.total || 0) === 0) {
-      const defaults = [
-        ['বেতন', 'income', '💼'],
-        ['অন্যান্য আয়', 'income', '💰'],
-        ['বাজার', 'expense', '🛒'],
-        ['বাড়ি ভাড়া', 'expense', '🏠'],
-        ['বিদ্যুৎ বিল', 'expense', '💡'],
-        ['চিকিৎসা', 'expense', '🏥'],
-        ['যাতায়াত', 'expense', '🚌'],
-        ['শিক্ষা', 'expense', '📚'],
-        ['অন্যান্য ব্যয়', 'expense', '📦']
-      ];
-
-      for (const category of defaults) {
-        await db.run(
-          `INSERT INTO categories (name, category_type, icon)
-           VALUES (?, ?, ?)`,
-          category
-        );
-      }
-    }
-
-    await loadDashboard();
-
+    homePage();
+    console.log('✓ অফলাইন ডেটাবেস চালু');
   } catch (error) {
-    console.error('App startup error:', error);
-
-    const status = document.querySelector('#databaseStatus');
-    if (status) status.textContent = 'ডেটাবেস চালু হয়নি';
-
-    alert('ডেটাবেস চালু করতে সমস্যা হয়েছে। অ্যাপের লগ পরীক্ষা করুন।');
+    console.error(error);
+    const app = $('app');
+    if (app) {
+      app.innerHTML = `
+        <div class="error-screen">
+          <h2>ডেটাবেস চালু করা যায়নি</h2>
+          <p>${escapeHTML(error.message)}</p>
+          <button onclick="location.reload()">আবার চেষ্টা করুন</button>
+        </div>
+      `;
+    }
   }
 }
 
