@@ -861,6 +861,66 @@ function installPremiumTheme() {
       .home-info-grid { gap:6px; }
     }
 
+
+    /* FINAL HOME LAYOUT: fixed dashboard; only opened inner pages scroll */
+    #app {
+      position:fixed!important; inset:0!important;
+      height:100dvh!important; min-height:0!important;
+      display:flex!important; flex-direction:column!important;
+      overflow:hidden!important; padding-top:env(safe-area-inset-top,0px)!important;
+      padding-bottom:env(safe-area-inset-bottom,0px)!important;
+    }
+    .topbar { flex:0 0 auto!important; }
+    #pageContent.page-scroll {
+      flex:1 1 auto!important; min-height:0!important;
+      overflow-x:hidden!important; overflow-y:auto!important;
+      -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+      padding-bottom:24px!important;
+    }
+    #pageContent.home-fixed {
+      flex:1 1 auto!important; min-height:0!important; height:0!important;
+      overflow:hidden!important; display:flex!important; flex-direction:column!important;
+      justify-content:space-between!important; gap:clamp(3px,0.75vh,8px)!important;
+      padding:clamp(5px,1vh,10px) 12px!important;
+    }
+    .bottom-nav { flex:0 0 auto!important; position:relative!important; }
+    #pageContent.home-fixed .welcome { flex:0 0 auto; min-height:clamp(54px,9vh,82px); margin:0!important; padding:7px 10px!important; }
+    #pageContent.home-fixed .welcome h2 { font-size:clamp(14px,3.8vw,20px)!important; }
+    #pageContent.home-fixed .welcome p { margin:2px 0 0!important; font-size:clamp(9px,2.5vw,12px)!important; }
+    #pageContent.home-fixed .avatar { width:clamp(36px,10vw,52px)!important; height:clamp(36px,10vw,52px)!important; }
+    #pageContent.home-fixed .home-search { flex:0 0 auto; margin:0!important; min-height:38px; padding:3px 7px!important; }
+    #pageContent.home-fixed .balance-card { flex:0 0 auto; min-height:clamp(82px,13vh,126px)!important; margin:0!important; padding:10px 12px!important; }
+    #pageContent.home-fixed .balance-card h1 { font-size:clamp(21px,6vw,34px)!important; margin:3px 0!important; }
+    #pageContent.home-fixed .account-grid { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important; }
+    #pageContent.home-fixed .account-tile { min-width:0; min-height:clamp(54px,9vh,82px)!important; padding:6px 4px!important; }
+    #pageContent.home-fixed .account-tile .tile-icon { font-size:clamp(17px,5vw,27px)!important; }
+    #pageContent.home-fixed .account-tile strong, #pageContent.home-fixed .account-tile b { font-size:clamp(9px,2.8vw,13px)!important; }
+    #pageContent.home-fixed .section { margin:0!important; }
+    #pageContent.home-fixed .section-heading { display:none!important; }
+    #pageContent.home-fixed .summary-grid { flex:0 0 auto; gap:6px!important; margin:0!important; }
+    #pageContent.home-fixed .summary-card { min-width:0; padding:7px 6px!important; min-height:clamp(52px,8vh,74px)!important; }
+    #pageContent.home-fixed .summary-card span { font-size:clamp(8px,2.3vw,11px)!important; }
+    #pageContent.home-fixed .summary-card h2 { font-size:clamp(12px,3.4vw,17px)!important; margin:3px 0!important; }
+    #pageContent.home-fixed .summary-card small { font-size:9px!important; }
+    #pageContent.home-fixed .action-grid { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:6px!important; }
+    #pageContent.home-fixed .action-btn { min-width:0; min-height:clamp(57px,9vh,84px)!important; padding:5px 2px!important; gap:3px!important; font-size:clamp(9px,2.7vw,13px)!important; }
+    #pageContent.home-fixed .action-icon { width:clamp(30px,8vw,46px)!important; height:clamp(30px,8vw,46px)!important; font-size:clamp(19px,5vw,29px)!important; }
+    #pageContent.home-fixed .recent-launch { flex:0 0 auto; min-height:clamp(48px,7.5vh,70px)!important; margin:0!important; padding:6px 9px!important; }
+    #pageContent.home-fixed .home-recent-list { display:none!important; }
+    #pageContent.home-fixed .home-info-grid { flex:0 0 auto; gap:6px!important; }
+    #pageContent.home-fixed .home-info-card { min-width:0; min-height:clamp(45px,7vh,65px)!important; padding:5px 7px!important; }
+    #pageContent.home-fixed .home-info-card strong { font-size:clamp(9px,2.6vw,12px)!important; }
+    #pageContent.home-fixed .home-info-card small { font-size:9px!important; }
+    @media (max-height:740px) {
+      #pageContent.home-fixed { gap:2px!important; padding-top:3px!important; padding-bottom:3px!important; }
+      #pageContent.home-fixed .welcome { min-height:48px!important; }
+      #pageContent.home-fixed .balance-card { min-height:70px!important; }
+      #pageContent.home-fixed .account-tile, #pageContent.home-fixed .summary-card { min-height:45px!important; }
+      #pageContent.home-fixed .action-btn { min-height:48px!important; }
+      #pageContent.home-fixed .recent-launch { min-height:42px!important; }
+      #pageContent.home-fixed .home-info-card { min-height:40px!important; }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -887,7 +947,7 @@ function render(title, content, back = false, nav = true) {
       <span style="font-size:23px" aria-label="নোটিফিকেশন">🔔</span>
     </header>
 
-    <main class="container" id="pageContent">${content}</main>
+    <main class="container ${title === 'হোম' ? 'home-fixed' : 'page-scroll'}" id="pageContent">${content}</main>
 
     ${nav ? `
       <nav class="bottom-nav">
