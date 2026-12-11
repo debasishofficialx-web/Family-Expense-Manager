@@ -1,0 +1,285 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Noto Sans Bengali', sans-serif;
+  color: #10264b;
+  background: #f5f8fd;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: #f5f8fd;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+}
+
+.topbar {
+  height: 76px;
+  padding: 12px 18px;
+  background: #071d49;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.icon-btn {
+  background: transparent;
+  color: white;
+  font-size: 25px;
+  padding: 5px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.brand strong {
+  font-size: 16px;
+}
+
+.brand small {
+  color: #b8d4ff;
+  font-size: 11px;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+  padding: 20px 17px 105px;
+}
+
+.welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.welcome small {
+  color: #71819b;
+}
+
+.welcome h2 {
+  margin: 5px 0;
+  font-size: 21px;
+}
+
+.avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: #e5efff;
+  font-size: 27px;
+}
+
+.balance-card {
+  padding: 23px;
+  color: white;
+  border-radius: 23px;
+  background: linear-gradient(130deg, #071d49, #1269d9);
+  box-shadow: 0 10px 25px #164c9430;
+}
+
+.balance-card > span {
+  color: #d4e5ff;
+  font-size: 13px;
+}
+
+.balance-card h1 {
+  margin: 12px 0 20px;
+  font-size: 32px;
+}
+
+.balance-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #d4e5ff;
+  font-size: 10px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.summary-card {
+  background: white;
+  border-radius: 18px;
+  padding: 17px 14px;
+  box-shadow: 0 4px 15px #16345b0b;
+}
+
+.summary-card span,
+.summary-card small {
+  color: #71819b;
+  font-size: 12px;
+}
+
+.summary-card h2 {
+  margin: 9px 0 5px;
+  font-size: 19px;
+}
+
+.income h2 {
+  color: #079c70;
+}
+
+.expense h2 {
+  color: #e76b46;
+}
+
+.section {
+  margin-top: 27px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.section-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.section-heading span {
+  color: #1671e8;
+  font-size: 12px;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.action-btn {
+  min-height: 105px;
+  border-radius: 17px;
+  background: white;
+  color: #263d60;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 4px 15px #16345b0b;
+}
+
+.action-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+}
+
+.blue {
+  background: #e5efff;
+  color: #1671e8;
+}
+
+.orange {
+  background: #fff0e9;
+  color: #e76b46;
+}
+
+.purple {
+  background: #f0eaff;
+  color: #8057d8;
+}
+
+.green {
+  background: #e3f8ef;
+  color: #079c70;
+}
+
+.empty-state {
+  padding: 30px 15px;
+  text-align: center;
+  border-radius: 18px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+.empty-state div {
+  font-size: 32px;
+}
+
+.empty-state strong {
+  font-size: 13px;
+}
+
+.empty-state small {
+  font-size: 11px;
+  color: #8290a6;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
+  background: white;
+  display: flex;
+  justify-content: space-around;
+  box-shadow: 0 -5px 20px #16345b12;
+  z-index: 10;
+}
+
+.bottom-nav button {
+  flex: 1;
+  background: transparent;
+  color: #8492a8;
+  font-size: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.bottom-nav button small {
+  font-size: 10px;
+}
+
+.bottom-nav button.active {
+  color: #1269d9;
+  font-weight: 700;
+}
+
+@media (min-width: 600px) {
+  .container {
+    padding-top: 28px;
+  }
+}
