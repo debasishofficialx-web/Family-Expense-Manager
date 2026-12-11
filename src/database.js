@@ -6,6 +6,7 @@ import {
 } from '@capacitor-community/sqlite';
 
 const DATABASE_NAME = 'family_expense_manager';
+const DATABASE_VERSION = 1;
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 
@@ -34,15 +35,17 @@ CREATE TABLE IF NOT EXISTS accounts (
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
-  category_type TEXT NOT NULL,
+  category_type TEXT NOT NULL
+    CHECK(category_type IN ('income','expense')),
   icon TEXT,
   is_active INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  transaction_type TEXT NOT NULL,
-  amount_paise INTEGER NOT NULL,
+  transaction_type TEXT NOT NULL
+    CHECK(transaction_type IN ('income','expense')),
+  amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
   account_id INTEGER NOT NULL,
   category_id INTEGER,
   member_id INTEGER,
@@ -52,6 +55,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
   is_deleted INTEGER NOT NULL DEFAULT 0,
+
   FOREIGN KEY (account_id) REFERENCES accounts(id),
   FOREIGN KEY (category_id) REFERENCES categories(id),
   FOREIGN KEY (member_id) REFERENCES family_members(id)
@@ -61,10 +65,11 @@ CREATE TABLE IF NOT EXISTS fund_transfers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   from_account_id INTEGER NOT NULL,
   to_account_id INTEGER NOT NULL,
-  amount_paise INTEGER NOT NULL,
+  amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
   note TEXT,
   transfer_date TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+
   FOREIGN KEY (from_account_id) REFERENCES accounts(id),
   FOREIGN KEY (to_account_id) REFERENCES accounts(id)
 );
@@ -76,6 +81,7 @@ CREATE TABLE IF NOT EXISTS budgets (
   month INTEGER NOT NULL,
   year INTEGER NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+
   FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 
@@ -108,6 +114,7 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   is_purchased INTEGER NOT NULL DEFAULT 0,
   expense_transaction_id INTEGER,
   note TEXT,
+
   FOREIGN KEY (list_id) REFERENCES shopping_lists(id),
   FOREIGN KEY (expense_transaction_id) REFERENCES transactions(id)
 );
@@ -134,47 +141,124 @@ ON transactions(transaction_date);
 CREATE INDEX IF NOT EXISTS idx_transactions_type
 ON transactions(transaction_type);
 
+CREATE INDEX IF NOT EXISTS idx_transactions_deleted
+ON transactions(is_deleted);
+
 CREATE INDEX IF NOT EXISTS idx_shopping_list
 ON shopping_items(list_id);
 `;
 
 export async function initializeDatabase() {
   if (!Capacitor.isNativePlatform()) {
-    throw new Error(
-      'SQLite Database চালাতে Android অ্যাপ ব্যবহার করুন।'
-    );
+    throw new Error('SQLite চালাতে Android অ্যাপ ব্যবহার করুন।');
   }
 
   if (database) {
     return database;
   }
 
-  const consistency = await sqlite.checkConnectionsConsistency();
+  try {
+    const consistency = await sqlite.checkConnectionsConsistency();
 
-  const connectionExists = (
-    await sqlite.isConnection(DATABASE_NAME, false)
-  ).result;
-
-  if (consistency.result && connectionExists) {
-    database = await sqlite.retrieveConnection(
+    const connectionCheck = await sqlite.isConnection(
       DATABASE_NAME,
       false
     );
-  } else {
-    database = await sqlite.createConnection(
-      DATABASE_NAME,
-      false,
-      'no-encryption',
-      1,
-      false
+
+    const exists = connectionCheck.result;
+
+    if (consistency.result && exists) {
+      database = await sqlite.retrieveConnection(
+        DATABASE_NAME,
+        false
+      );
+    } else {
+      if (exists) {
+        await sqlite.closeConnection(DATABASE_NAME, false);
+      }
+
+      database = await sqlite.createConnection(
+        DATABASE_NAME,
+        false,
+        'no-encryption',
+        DATABASE_VERSION,
+        false
+      );
+    }
+
+    await database.open();
+
+    await database.execute(schema);
+
+    await seedDefaults(database);
+
+    return database;
+
+  } catch (error) {
+    database = null;
+    console.error('Database initialization failed:', error);
+    throw error;
+  }
+}
+
+/* প্রাথমিক অ্যাকাউন্ট ও ক্যাটাগরি */
+
+async function seedDefaults(db) {
+  const accountCount = await db.query(
+    'SELECT COUNT(*) AS total FROM accounts'
+  );
+
+  const totalAccounts = Number(
+    accountCount.values?.[0]?.total || 0
+  );
+
+  if (totalAccounts === 0) {
+    await db.run(
+      `INSERT INTO accounts (
+        name,
+        account_type,
+        opening_balance_paise,
+        current_balance_paise
+      ) VALUES (?, ?, ?, ?)`,
+      ['নগদ', 'cash', 0, 0]
     );
   }
 
-  await database.open();
-  await database.execute(schema);
+  const categoryCount = await db.query(
+    'SELECT COUNT(*) AS total FROM categories'
+  );
 
-  return database;
+  const totalCategories = Number(
+    categoryCount.values?.[0]?.total || 0
+  );
+
+  if (totalCategories === 0) {
+    const defaultCategories = [
+      ['বেতন', 'income', '💼'],
+      ['অন্যান্য আয়', 'income', '💰'],
+      ['বাজার', 'expense', '🛒'],
+      ['বাড়ি ভাড়া', 'expense', '🏠'],
+      ['বিদ্যুৎ বিল', 'expense', '💡'],
+      ['চিকিৎসা', 'expense', '🏥'],
+      ['যাতায়াত', 'expense', '🚌'],
+      ['শিক্ষা', 'expense', '📚'],
+      ['অন্যান্য ব্যয়', 'expense', '📦']
+    ];
+
+    for (const category of defaultCategories) {
+      await db.run(
+        `INSERT INTO categories (
+          name,
+          category_type,
+          icon
+        ) VALUES (?, ?, ?)`,
+        category
+      );
+    }
+  }
 }
+
+/* সক্রিয় Database পাওয়া */
 
 export function getDatabase() {
   if (!database) {
@@ -182,4 +266,19 @@ export function getDatabase() {
   }
 
   return database;
+}
+
+/* Database বন্ধ */
+
+export async function closeDatabase() {
+  if (!database) return;
+
+  try {
+    await database.close();
+    await sqlite.closeConnection(DATABASE_NAME, false);
+    database = null;
+  } catch (error) {
+    console.error('Database close failed:', error);
+    throw error;
+  }
 }
