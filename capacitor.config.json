@@ -1,0 +1,12 @@
+
+{
+  "appId": "com.familyexpense.manager",
+  "appName": "পারিবারিক খরচ ব্যবস্থাপক",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorSQLite": {
+      "iosDatabaseLocation": "Documents",
+      "androidDatabaseLocation": "default"
+    }
+  }
+}
