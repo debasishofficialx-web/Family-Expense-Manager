@@ -1,0 +1,185 @@
+
+import { Capacitor } from '@capacitor/core';
+import {
+  CapacitorSQLite,
+  SQLiteConnection
+} from '@capacitor-community/sqlite';
+
+const DATABASE_NAME = 'family_expense_manager';
+
+const sqlite = new SQLiteConnection(CapacitorSQLite);
+
+let database = null;
+
+const schema = `
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS family_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  relation TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  account_type TEXT NOT NULL,
+  opening_balance_paise INTEGER NOT NULL DEFAULT 0,
+  current_balance_paise INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category_type TEXT NOT NULL,
+  icon TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  transaction_type TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  account_id INTEGER NOT NULL,
+  category_id INTEGER,
+  member_id INTEGER,
+  title TEXT,
+  note TEXT,
+  transaction_date TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id),
+  FOREIGN KEY (member_id) REFERENCES family_members(id)
+);
+
+CREATE TABLE IF NOT EXISTS fund_transfers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_account_id INTEGER NOT NULL,
+  to_account_id INTEGER NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  note TEXT,
+  transfer_date TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (from_account_id) REFERENCES accounts(id),
+  FOREIGN KEY (to_account_id) REFERENCES accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS budgets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category_id INTEGER,
+  budget_amount_paise INTEGER NOT NULL,
+  month INTEGER NOT NULL,
+  year INTEGER NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+
+CREATE TABLE IF NOT EXISTS debts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  person_name TEXT NOT NULL,
+  debt_type TEXT NOT NULL,
+  principal_paise INTEGER NOT NULL,
+  remaining_paise INTEGER NOT NULL,
+  due_date TEXT,
+  note TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS shopping_lists (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  list_date TEXT NOT NULL,
+  is_completed INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS shopping_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  list_id INTEGER NOT NULL,
+  item_name TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 1,
+  unit TEXT,
+  estimated_price_paise INTEGER NOT NULL DEFAULT 0,
+  actual_price_paise INTEGER NOT NULL DEFAULT 0,
+  is_purchased INTEGER NOT NULL DEFAULT 0,
+  expense_transaction_id INTEGER,
+  note TEXT,
+  FOREIGN KEY (list_id) REFERENCES shopping_lists(id),
+  FOREIGN KEY (expense_transaction_id) REFERENCES transactions(id)
+);
+
+CREATE TABLE IF NOT EXISTS app_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  note TEXT,
+  reminder_date TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS recycle_bin (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  original_table TEXT NOT NULL,
+  original_id INTEGER NOT NULL,
+  record_data TEXT NOT NULL,
+  deleted_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_date
+ON transactions(transaction_date);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_type
+ON transactions(transaction_type);
+
+CREATE INDEX IF NOT EXISTS idx_shopping_list
+ON shopping_items(list_id);
+`;
+
+export async function initializeDatabase() {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error(
+      'SQLite Database চালাতে Android অ্যাপ ব্যবহার করুন।'
+    );
+  }
+
+  if (database) {
+    return database;
+  }
+
+  const consistency = await sqlite.checkConnectionsConsistency();
+
+  const connectionExists = (
+    await sqlite.isConnection(DATABASE_NAME, false)
+  ).result;
+
+  if (consistency.result && connectionExists) {
+    database = await sqlite.retrieveConnection(
+      DATABASE_NAME,
+      false
+    );
+  } else {
+    database = await sqlite.createConnection(
+      DATABASE_NAME,
+      false,
+      'no-encryption',
+      1,
+      false
+    );
+  }
+
+  await database.open();
+  await database.execute(schema);
+
+  return database;
+}
+
+export function getDatabase() {
+  if (!database) {
+    throw new Error('প্রথমে Database চালু করতে হবে।');
+  }
+
+  return database;
+}
