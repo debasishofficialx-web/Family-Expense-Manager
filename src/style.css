@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'Noto Sans Bengali', sans-serif;
+  font-family: system-ui, "Noto Sans Bengali", sans-serif;
   color: #10264b;
   background: #f5f8fd;
   font-synthesis: none;
@@ -9,6 +7,11 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: #f5f8fd;
 }
 
 body {
