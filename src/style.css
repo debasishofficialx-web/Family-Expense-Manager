@@ -11,15 +11,21 @@
 }
 
 html {
+  width: 100%;
+  height: 100%;
   min-width: 320px;
+  overflow: hidden;
   background: #f5f8fd;
 }
 
 body {
-  margin: 0;
+  width: 100%;
+  height: 100%;
   min-width: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   background: #f5f8fd;
-  padding-top: env(safe-area-inset-top, 24px);
 }
 
 button, input, select, textarea {
@@ -31,16 +37,49 @@ button {
   border: none;
 }
 
+/* =================================
+   MAIN APP LAYOUT
+   ================================= */
+
+#app {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  padding-top: env(safe-area-inset-top, 0px);
+
+  overflow: hidden;
+  background: #f5f8fd;
+}
+
+/* =================================
+   TOP HEADER - FIXED
+   ================================= */
+
 .topbar {
   min-height: 76px;
   padding: 12px 18px;
+
   background: #071d49;
   color: white;
+
   display: flex;
   align-items: center;
   gap: 14px;
-  position: sticky;
-  top: 0;
+
+  position: relative;
+  top: auto;
+  left: auto;
+
+  flex: 0 0 auto;
+  width: 100%;
+
   z-index: 5;
 }
 
@@ -66,12 +105,36 @@ button {
   font-size: 11px;
 }
 
+/* =================================
+   MAIN CONTENT - ONLY SCROLLABLE AREA
+   ================================= */
+
 .container {
   width: 100%;
   max-width: 650px;
-  margin: auto;
-  padding: 20px 17px 110px;
+  margin: 0 auto;
+
+  padding: 20px 17px 25px;
+
+  flex: 1 1 auto;
+  min-height: 0;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+
+  scrollbar-width: none;
 }
+
+.container::-webkit-scrollbar {
+  display: none;
+}
+
+/* =================================
+   HOME WELCOME
+   ================================= */
 
 .welcome {
   display: flex;
@@ -99,11 +162,17 @@ button {
   font-size: 27px;
 }
 
+/* =================================
+   BALANCE CARD
+   ================================= */
+
 .balance-card {
   padding: 23px;
   color: white;
   border-radius: 23px;
+
   background: linear-gradient(130deg, #071d49, #1269d9);
+
   box-shadow: 0 10px 25px #164c9430;
 }
 
@@ -121,9 +190,14 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+
   color: #d4e5ff;
   font-size: 10px;
 }
+
+/* =================================
+   SUMMARY CARDS
+   ================================= */
 
 .summary-grid {
   display: grid;
@@ -160,6 +234,10 @@ button {
   color: #e76b46;
 }
 
+/* =================================
+   SECTIONS
+   ================================= */
+
 .section {
   margin-top: 27px;
 }
@@ -181,6 +259,10 @@ button {
   font-size: 12px;
 }
 
+/* =================================
+   QUICK ACTIONS
+   ================================= */
+
 .action-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -190,15 +272,19 @@ button {
 .action-btn {
   min-height: 105px;
   border-radius: 17px;
+
   background: white;
   color: #263d60;
+
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 9px;
+
   font-size: 11px;
   font-weight: 600;
+
   box-shadow: 0 4px 15px #16345b0b;
 }
 
@@ -206,8 +292,10 @@ button {
   width: 43px;
   height: 43px;
   border-radius: 14px;
+
   display: grid;
   place-items: center;
+
   font-size: 25px;
 }
 
@@ -231,11 +319,17 @@ button {
   color: #079c70;
 }
 
+/* =================================
+   EMPTY STATE
+   ================================= */
+
 .empty-state {
   padding: 30px 15px;
   text-align: center;
+
   border-radius: 18px;
   background: white;
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -255,11 +349,17 @@ button {
   color: #8290a6;
 }
 
+/* =================================
+   ENTRY FORM
+   ================================= */
+
 .entry-form {
   background: white;
   padding: 20px;
   border-radius: 20px;
+
   box-shadow: 0 5px 20px #16345b0b;
+
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -278,8 +378,10 @@ button {
   width: 100%;
   min-height: 48px;
   padding: 12px 13px;
+
   border: 1px solid #dce5f1;
   border-radius: 12px;
+
   outline: none;
   background: #fbfcff;
   color: #10264b;
@@ -298,12 +400,19 @@ button {
   box-shadow: 0 0 0 3px #1671e81a;
 }
 
+/* =================================
+   SAVE BUTTON
+   ================================= */
+
 .save-btn {
   min-height: 51px;
   margin-top: 16px;
+
   border-radius: 14px;
+
   background: linear-gradient(110deg, #071d49, #1671e8);
   color: white;
+
   font-weight: 700;
   font-size: 14px;
 }
@@ -316,17 +425,24 @@ button {
 .back-btn {
   background: #e5efff;
   color: #1269d9;
+
   padding: 9px 13px;
   border-radius: 10px;
   font-size: 12px;
 }
 
+/* =================================
+   TRANSACTIONS
+   ================================= */
+
 .transaction-row {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 5px 10px;
+
   text-align: left;
   padding: 13px;
+
   background: white;
   border-bottom: 1px solid #edf1f7;
   border-radius: 10px;
@@ -355,17 +471,33 @@ button {
   font-size: 11px;
 }
 
+/* =================================
+   BOTTOM NAVIGATION - FIXED
+   ================================= */
+
 .bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
+  position: relative;
+  left: auto;
+  bottom: auto;
+
+  flex: 0 0 auto;
+
   width: 100%;
-  min-height: 72px;
-  padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
+
+  min-height: calc(72px + env(safe-area-inset-bottom, 0px));
+
+  padding:
+    9px 5px
+    calc(9px + env(safe-area-inset-bottom, 0px));
+
   background: white;
+
   display: flex;
   justify-content: space-around;
+  align-items: center;
+
   box-shadow: 0 -5px 20px #16345b12;
+
   z-index: 10;
 }
 
@@ -373,10 +505,14 @@ button {
   flex: 1;
   background: transparent;
   color: #8492a8;
+
   font-size: 22px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+
   gap: 3px;
 }
 
@@ -389,8 +525,41 @@ button {
   font-weight: 700;
 }
 
+/* =================================
+   RESPONSIVE LAYOUT
+   ================================= */
+
 @media (min-width: 600px) {
   .container {
     padding-top: 28px;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    gap: 9px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .brand strong {
+    font-size: 14px;
+  }
+
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .action-grid {
+    gap: 8px;
+  }
+
+  .bottom-nav button {
+    font-size: 20px;
+  }
+
+  .bottom-nav button small {
+    font-size: 9px;
   }
 }
