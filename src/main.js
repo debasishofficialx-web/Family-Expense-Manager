@@ -8,6 +8,7 @@ let editingTransactionId = null;
 let editingAccountId = null;
 let transactionFilter = 'all';
 let balanceVisible = true;
+let transactionSearchQuery = '';
 
 const $ = id => document.getElementById(id);
 
@@ -693,6 +694,173 @@ function installPremiumTheme() {
         font-size:12px;
       }
     }
+
+    /* Premium 3D dashboard + reliable single scroll region */
+    #app {
+      position:fixed!important;
+      inset:0!important;
+      width:100%!important;
+      height:100vh!important;
+      height:100dvh!important;
+      min-height:0!important;
+      display:flex!important;
+      flex-direction:column!important;
+      overflow:hidden!important;
+      padding-top:env(safe-area-inset-top,0px)!important;
+      padding-bottom:0!important;
+    }
+    .topbar { position:relative; flex:0 0 auto!important; }
+    .container {
+      flex:1 1 auto!important;
+      min-height:0!important;
+      height:auto!important;
+      overflow-x:hidden!important;
+      overflow-y:auto!important;
+      -webkit-overflow-scrolling:touch;
+      overscroll-behavior-y:contain;
+      padding:13px 13px 22px!important;
+      scrollbar-width:none;
+    }
+    .container::-webkit-scrollbar { display:none; }
+    .bottom-nav {
+      position:relative!important;
+      left:auto!important; right:auto!important; bottom:auto!important;
+      flex:0 0 auto!important;
+      width:100%;
+      padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px))!important;
+    }
+    .premium-welcome {
+      align-items:center;
+      background:linear-gradient(120deg,#ffffff 0%,#eef5ff 62%,#dcecff 100%)!important;
+      border:1px solid #d9e8ff;
+      box-shadow:0 7px 18px #2758a51a!important;
+    }
+    .welcome-copy p { margin:4px 0 0; color:#687994; font-size:12px; }
+    .welcome-meta { display:flex; align-items:center; gap:8px; }
+    .premium-welcome .avatar {
+      background:linear-gradient(145deg,#dff0ff,#f7e8ff);
+      border:2px solid #fff;
+      box-shadow:0 4px 12px #2457a533;
+    }
+    .home-search {
+      display:flex; align-items:center; gap:8px;
+      background:#fff; border:2px solid #3985ff; border-radius:17px;
+      padding:5px 9px; margin:0 0 13px;
+      box-shadow:0 4px 12px #1769d222;
+    }
+    .home-search .search-symbol { font-size:25px; color:#1769d2; line-height:1; }
+    .home-search input {
+      flex:1; min-width:0; border:0!important; outline:0;
+      background:transparent!important; padding:8px 2px!important;
+      margin:0!important; color:#172b4d; font-size:12px;
+    }
+    .home-search button {
+      border:0; border-radius:11px; width:36px; height:36px;
+      background:linear-gradient(145deg,#2379ed,#6844db);
+      color:#fff; font-size:17px;
+      box-shadow:0 4px 9px #2369c944;
+    }
+    .premium-balance {
+      display:flex; align-items:center; gap:12px;
+      background:linear-gradient(120deg,#06275f 0%,#0753ad 70%,#05a6e8 100%)!important;
+      border:2px solid #a7dfff!important;
+      box-shadow:0 8px 18px #0755a644, inset 0 1px #ffffff55!important;
+    }
+    .balance-visual {
+      flex:0 0 62px; width:62px; height:62px; display:grid; place-items:center;
+      border-radius:19px; font-size:36px;
+      background:linear-gradient(145deg,#ffffff35,#ffffff0b);
+      box-shadow:inset 0 2px 8px #ffffff55,0 5px 12px #001b4b55;
+    }
+    .balance-content { min-width:0; flex:1; }
+    .premium-balance .balance-footer { border-top:1px solid #ffffff35; }
+    .account-tile {
+      position:relative; overflow:hidden;
+      border:1px solid #ffffff!important;
+      box-shadow:0 5px 13px #193c7020,inset 0 1px #ffffffcc!important;
+    }
+    .account-tile.cash { background:linear-gradient(145deg,#d7f8ff,#83dfff)!important; }
+    .account-tile.bank { background:linear-gradient(145deg,#f0e4ff,#c6a7ff)!important; }
+    .account-tile.upi { background:linear-gradient(145deg,#fff3c9,#ffd56a)!important; }
+    .account-tile.other { background:linear-gradient(145deg,#dcffed,#9debc3)!important; }
+    .account-tile .tile-icon {
+      background:#ffffff88!important; border:1px solid #ffffffaa;
+      box-shadow:0 3px 8px #163b7020;
+    }
+    .premium-summary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .premium-summary .summary-card {
+      min-height:91px; padding:11px 9px!important;
+      box-shadow:0 5px 13px #183c701b,inset 0 1px #ffffffcc!important;
+    }
+    .premium-summary .summary-card span { font-size:10px; font-weight:800; }
+    .premium-summary .summary-card h2 { font-size:clamp(13px,3.6vw,18px)!important; }
+    .summary-card.savings {
+      background:linear-gradient(145deg,#dff4ff,#8bd9ff)!important;
+      border-color:#b6eaff!important;
+    }
+    .summary-card.savings h2 { color:#07549c!important; }
+    .action-btn {
+      min-height:94px!important; border:1px solid #fff!important;
+      box-shadow:0 6px 13px #173a7024,inset 0 1px 2px #ffffff!important;
+      background:linear-gradient(145deg,#fff,#f7faff)!important;
+    }
+    .action-icon {
+      width:49px!important; height:49px!important; border-radius:17px!important;
+      font-size:29px!important; background:linear-gradient(145deg,#ffffff,#e8f0ff)!important;
+      box-shadow:0 4px 9px #163d7028,inset 0 1px 2px #ffffff!important;
+    }
+    .action-icon.green { background:linear-gradient(145deg,#d8ffe7,#78e9aa)!important; }
+    .action-icon.orange { background:linear-gradient(145deg,#fff0d7,#ffad62)!important; }
+    .action-icon.blue { background:linear-gradient(145deg,#d9f2ff,#82c7ff)!important; }
+    .action-icon.purple { background:linear-gradient(145deg,#f0ddff,#c28cff)!important; }
+    .action-icon.teal { background:linear-gradient(145deg,#d7fff8,#78dfd0)!important; }
+    .action-icon.pink { background:linear-gradient(145deg,#ffe1f0,#f69acb)!important; }
+    .action-icon.yellow { background:linear-gradient(145deg,#fff4c9,#ffd36c)!important; }
+    .action-icon.cyan { background:linear-gradient(145deg,#d9f8ff,#79dfff)!important; }
+    .action-icon.violet { background:linear-gradient(145deg,#efe4ff,#b99aff)!important; }
+    .recent-launch {
+      width:100%; display:flex; align-items:center; gap:11px;
+      margin:15px 0 10px; padding:12px;
+      border:1px solid #fff; border-radius:20px;
+      text-align:left; color:#102b5c;
+      background:linear-gradient(110deg,#e9f3ff,#c9e2ff 65%,#a9d1ff);
+      box-shadow:0 6px 15px #174c8b25,inset 0 1px #ffffff;
+    }
+    .recent-launch-icon {
+      width:54px;height:54px;flex:none;display:grid;place-items:center;
+      border-radius:17px;background:linear-gradient(145deg,#fff,#dce8ff);
+      font-size:31px;box-shadow:0 4px 10px #174c8b22;
+    }
+    .recent-launch-copy { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .recent-launch-copy strong { font-size:16px; font-weight:900; }
+    .recent-launch-copy small { color:#526783; font-size:11px; }
+    .recent-launch-arrow {
+      width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+      background:linear-gradient(145deg,#2388ff,#0755c7);color:white;font-size:27px;
+    }
+    .home-recent-list { margin:0 0 12px; }
+    .home-info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:10px 0 5px; }
+    .home-info-card {
+      min-width:0; display:flex; align-items:center; gap:8px;
+      padding:10px 8px; border:1px solid #fff; border-radius:17px;
+      background:linear-gradient(145deg,#fff,#eaf3ff);
+      box-shadow:0 5px 12px #173a701b; text-align:left; color:#172b4d;
+    }
+    .home-info-icon { width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:13px;font-size:23px;background:linear-gradient(145deg,#dff5ff,#a8dcff); }
+    .family-icon { background:linear-gradient(145deg,#fff0d9,#ffd49a); }
+    .home-info-card span:nth-child(2) { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+    .home-info-card strong { font-size:11px; }
+    .home-info-card small { color:#687994; font-size:9px; }
+    .home-info-card b { font-size:20px; color:#1769d2; }
+    @media(max-width:380px) {
+      .welcome-meta { gap:5px; }
+      .date-chip { font-size:9px; padding:7px; }
+      .premium-summary { gap:5px; }
+      .premium-summary .summary-card { padding:9px 6px!important; }
+      .premium-summary .summary-card span { font-size:9px; }
+      .home-info-grid { gap:6px; }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -771,89 +939,74 @@ async function homePage() {
   const total = await first(
     'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
   );
-
   const month = today().slice(0,7);
-
   const income = await first(
     `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
      WHERE transaction_type='income' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`,
-    [month]
+     AND substr(transaction_date,1,7)=?`, [month]
   );
-
   const expense = await first(
     `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
      WHERE transaction_type='expense' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`,
-    [month]
+     AND substr(transaction_date,1,7)=?`, [month]
   );
-
   const accounts = await activeAccounts();
-
   const recent = await rows(
     `SELECT t.*,a.name AS account_name,c.name AS category_name
      FROM transactions t
      LEFT JOIN accounts a ON a.id=t.account_id
      LEFT JOIN categories c ON c.id=t.category_id
      WHERE t.is_deleted=0
-     ORDER BY t.transaction_date DESC,t.id DESC LIMIT 5`
+     ORDER BY t.transaction_date DESC,t.id DESC LIMIT 3`
   );
+  const memberCount = await first('SELECT COUNT(*) AS total FROM family_members');
+  const savings = Number(income?.total || 0) - Number(expense?.total || 0);
 
-  const accountIcons = {
-    cash:'💵',
-    bank:'🏦',
-    upi:'💳',
-    other:'👛'
-  };
-
-  const accountColors = {
-    cash:'#e4f4ff',
-    bank:'#eeedff',
-    upi:'#fff4df',
-    other:'#e4f8ee'
-  };
-
+  const accountIcons = { cash:'💵', bank:'🏦', upi:'📱', other:'👛' };
+  const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
   const accountHTML = accounts.map(a => `
-    <div class="account-tile">
-      <div class="tile-icon"
-        style="background:${accountColors[a.account_type] || '#eaf1ff'}">
-        ${accountIcons[a.account_type] || '👛'}
-      </div>
+    <div class="account-tile ${accountColors[a.account_type] || 'other'}">
+      <div class="tile-icon">${accountIcons[a.account_type] || '👛'}</div>
       <strong>${esc(a.name)}</strong>
       <b>${money(a.current_balance_paise)}</b>
-      <small>${accountType(a.account_type)}</small>
     </div>
   `).join('');
 
   render('হোম', `
-    <div class="welcome">
-      <div>
+    <div class="welcome premium-welcome">
+      <div class="welcome-copy">
         <small>আপনার পরিবারের হিসাব</small>
         <h2>স্বাগতম 👋</h2>
+        <p>পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব</p>
       </div>
-
-      <div style="display:flex;align-items:center;gap:8px">
+      <div class="welcome-meta">
         <span class="date-chip">▣ ${todayEnglish()}</span>
         <div class="avatar">👨‍👩‍👧</div>
       </div>
     </div>
 
-    <section class="balance-card">
-      <div class="balance-top">
-        <span>মোট ব্যালেন্স</span>
-        <button class="balance-eye" id="toggleBalance"
-          aria-label="ব্যালেন্স দেখান বা লুকান">
-          ${balanceVisible?'◉':'◎'}
-        </button>
-      </div>
+    <form class="home-search" id="homeSearchForm">
+      <span class="search-symbol">⌕</span>
+      <input id="homeSearchInput" type="search"
+        placeholder="দ্রুত সার্চ করুন (লেনদেন, ক্যাটাগরি, পরিমাণ...)"
+        aria-label="দ্রুত সার্চ">
+      <button type="submit" aria-label="সার্চ করুন">🔍</button>
+    </form>
 
-      <h1 id="totalBalance">
-        ${balanceVisible ? money(total?.total) : '₹ ••••••••'}
-      </h1>
-
-      <div class="balance-footer">
-        <span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span>
-        <span>${accounts.length} টি অ্যাকাউন্ট</span>
+    <section class="balance-card premium-balance">
+      <div class="balance-visual">💰</div>
+      <div class="balance-content">
+        <div class="balance-top">
+          <span>মোট ব্যালেন্স</span>
+          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">
+            ${balanceVisible?'◉':'◎'}
+          </button>
+        </div>
+        <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
+        <div class="balance-footer">
+          <span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span>
+          <span>${accounts.length} টি অ্যাকাউন্ট</span>
+        </div>
       </div>
     </section>
 
@@ -863,49 +1016,60 @@ async function homePage() {
       </div>
     `, '<button class="text-action" data-action="accounts">সব দেখুন ›</button>')}
 
-    <div class="summary-grid">
-      <div class="summary-card income">
-        <span>🟢 এই মাসের আয়</span>
-        <h2>${money(income?.total)}</h2>
-        <small>চলতি মাস</small>
-      </div>
-
-      <div class="summary-card expense">
-        <span>🔴 এই মাসের ব্যয়</span>
-        <h2>${money(expense?.total)}</h2>
-        <small>চলতি মাস</small>
-      </div>
+    <div class="summary-grid premium-summary">
+      <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card savings"><span>🐷 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
     </div>
 
     ${section('দ্রুত কাজ', `
       <div class="action-grid">
-        ${actionButton('💰','আয় যোগ','green','income')}
-        ${actionButton('🛍️','ব্যয় যোগ','orange','expense')}
+        ${actionButton('💵','আয় যোগ','green','income')}
+        ${actionButton('👜','ব্যয় যোগ','orange','expense')}
         ${actionButton('🔄','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${actionButton('🛒','বাজার লিস্ট','orange','shopping')}
-        ${actionButton('🤝','ধার-দেনা','teal','debts')}
-        ${actionButton('🥧','বাজেট','purple','budget')}
-        ${actionButton('📊','রিপোর্ট','blue','reports')}
-        ${actionButton('🗓️','ক্যালেন্ডার','pink','calendar')}
+        ${actionButton('🛒','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('🤝','ধার-দেনা','yellow','debts')}
+        ${actionButton('🥧','বাজেট','pink','budget')}
+        ${actionButton('📊','রিপোর্ট','cyan','reports')}
+        ${actionButton('🗓️','ক্যালেন্ডার','violet','calendar')}
       </div>
     `)}
 
-    ${section('সাম্প্রতিক লেনদেন',
-      recent.length
-        ? `<div class="transaction-list">${recent.map(transactionCard).join('')}</div>`
-        : emptyState('এখনও কোনো লেনদেন নেই'),
-      '<button class="text-action" data-action="transactions">সব দেখুন ›</button>'
-    )}
+    <button class="recent-launch" data-action="transactions">
+      <span class="recent-launch-icon">📋</span>
+      <span class="recent-launch-copy"><strong>সাম্প্রতিক লেনদেন</strong><small>সর্বশেষ আয়-ব্যয়ের তালিকা দেখুন</small></span>
+      <span class="recent-launch-arrow">›</span>
+    </button>
+
+    ${recent.length ? `
+      <div class="home-recent-list">${recent.map(transactionCard).join('')}</div>
+    ` : ''}
+
+    <div class="home-info-grid">
+      <button class="home-info-card" data-action="backup">
+        <span class="home-info-icon backup-icon">☁️</span>
+        <span><strong>ব্যাকআপ ও রিস্টোর</strong><small>ম্যানুয়াল ব্যাকআপ</small></span>
+        <b>›</b>
+      </button>
+      <button class="home-info-card" data-action="family">
+        <span class="home-info-icon family-icon">👨‍👩‍👧</span>
+        <span><strong>পরিবারের সদস্য</strong><small>মোট ${Number(memberCount?.total || 0)} জন</small></span>
+        <b>›</b>
+      </button>
+    </div>
   `);
 
   bindActions();
-
   $('toggleBalance')?.addEventListener('click', () => {
     balanceVisible = !balanceVisible;
     homePage();
   });
+  $('homeSearchForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    transactionSearchQuery = $('homeSearchInput')?.value?.trim() || '';
+    transactionsPage();
+  });
 }
-
 /* লেনদেন কার্ড */
 function transactionCard(t) {
   const inc = t.transaction_type === 'income';
@@ -1145,9 +1309,12 @@ async function transactionsPage() {
     ORDER BY t.transaction_date DESC,t.id DESC
   `);
 
-  const filtered = transactionFilter==='all'
-    ? all
-    : all.filter(t=>t.transaction_type===transactionFilter);
+  const q = transactionSearchQuery.trim().toLowerCase();
+  const filtered = all.filter(t => {
+    const typeMatch = transactionFilter === 'all' || t.transaction_type === transactionFilter;
+    const haystack = [t.title, t.note, t.category_name, t.account_name, t.amount_paise, dateText(t.transaction_date)].join(' ').toLowerCase();
+    return typeMatch && (!q || haystack.includes(q));
+  });
 
   render('লেনদেন',`
     <div class="filter-row">
@@ -1163,7 +1330,7 @@ async function transactionsPage() {
 
     <input class="search-input"
       id="transactionSearch"
-      placeholder="লেনদেন খুঁজুন...">
+      placeholder="লেনদেন খুঁজুন..." value="${esc(transactionSearchQuery)}">
 
     <div class="page-actions">
       <button class="text-action" data-add="income">＋ আয় যোগ</button>
@@ -1190,6 +1357,7 @@ async function transactionsPage() {
 
   $('transactionSearch')?.addEventListener('input',e=>{
     const v=e.target.value.toLowerCase();
+    transactionSearchQuery = e.target.value;
 
     document.querySelectorAll('#transactionList .transaction-card')
       .forEach(c=>{
@@ -1581,6 +1749,7 @@ function aboutPage() {
 function comingSoon(page) {
   const labels = {
     transfer:'ফান্ড ট্রান্সফার',
+    family:'পরিবারের সদস্য',
     shopping:'বাজারের তালিকা',
     debts:'ধার-দেনা',
     budget:'বাজেট',
@@ -1601,6 +1770,8 @@ function openPage(page) {
   else if(page==='more')morePage();
   else if(page==='accounts')accountsPage();
   else if(page==='recycle')recycleBinPage();
+  else if(page==='backup')comingSoon('backup');
+  else if(page==='family')comingSoon('family');
   else if(page==='income')openEntry('income');
   else if(page==='expense')openEntry('expense');
   else if(
