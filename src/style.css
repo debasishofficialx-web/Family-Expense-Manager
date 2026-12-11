@@ -19,6 +19,7 @@ body {
   margin: 0;
   min-width: 320px;
   background: #f5f8fd;
+  padding-top: env(safe-area-inset-top, 24px);
 }
 
 button, input, select, textarea {
