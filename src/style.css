@@ -1,3 +1,4 @@
+
 :root {
   font-family: system-ui, "Noto Sans Bengali", sans-serif;
   color: #10264b;
@@ -20,14 +21,17 @@ body {
   background: #f5f8fd;
 }
 
-button {
+button, input, select, textarea {
   font: inherit;
+}
+
+button {
   cursor: pointer;
   border: none;
 }
 
 .topbar {
-  height: 76px;
+  min-height: 76px;
   padding: 12px 18px;
   background: #071d49;
   color: white;
@@ -62,9 +66,10 @@ button {
 }
 
 .container {
+  width: 100%;
   max-width: 650px;
   margin: auto;
-  padding: 20px 17px 105px;
+  padding: 20px 17px 110px;
 }
 
 .welcome {
@@ -144,11 +149,13 @@ button {
   font-size: 19px;
 }
 
-.income h2 {
+.income h2,
+.income {
   color: #079c70;
 }
 
-.expense h2 {
+.expense h2,
+.expense {
   color: #e76b46;
 }
 
@@ -245,6 +252,106 @@ button {
 .empty-state small {
   font-size: 11px;
   color: #8290a6;
+}
+
+.entry-form {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px #16345b0b;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.entry-form label {
+  color: #263d60;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.entry-form input,
+.entry-form select,
+.entry-form textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 13px;
+  border: 1px solid #dce5f1;
+  border-radius: 12px;
+  outline: none;
+  background: #fbfcff;
+  color: #10264b;
+  font-size: 14px;
+}
+
+.entry-form textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.entry-form input:focus,
+.entry-form select:focus,
+.entry-form textarea:focus {
+  border-color: #1671e8;
+  box-shadow: 0 0 0 3px #1671e81a;
+}
+
+.save-btn {
+  min-height: 51px;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #071d49, #1671e8);
+  color: white;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.back-btn {
+  background: #e5efff;
+  color: #1269d9;
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.transaction-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  text-align: left;
+  padding: 13px;
+  background: white;
+  border-bottom: 1px solid #edf1f7;
+  border-radius: 10px;
+}
+
+.transaction-row strong {
+  font-size: 13px;
+}
+
+.transaction-row span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.transaction-row .income {
+  color: #079c70;
+}
+
+.transaction-row .expense {
+  color: #e76b46;
+}
+
+.transaction-row small {
+  grid-column: 1 / -1;
+  color: #8290a6;
+  font-size: 11px;
 }
 
 .bottom-nav {
