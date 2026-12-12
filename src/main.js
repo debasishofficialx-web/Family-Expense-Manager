@@ -921,35 +921,98 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
-    /* Final compact fixed home: no recent/backup/family panels */
-    #pageContent.home-fixed { justify-content:flex-start!important; gap:clamp(5px,1vh,10px)!important; padding:8px 12px!important; }
-    #pageContent.home-fixed .welcome { min-height:clamp(52px,8vh,72px)!important; }
-    #pageContent.home-fixed .home-search { min-height:42px!important; }
-    #pageContent.home-fixed .home-search button { width:32px;height:32px;flex:none; }
-    #pageContent.home-fixed .balance-card { min-height:clamp(84px,13vh,112px)!important; }
-    #pageContent.home-fixed .balance-visual { flex-basis:64px;width:64px;height:64px;font-size:42px!important; }
-    #pageContent.home-fixed .home-accounts .section-heading { display:flex!important; margin:0 0 5px!important; }
-    #pageContent.home-fixed .account-grid { gap:8px!important; }
-    #pageContent.home-fixed .account-tile { min-height:clamp(68px,10vh,82px)!important; padding:6px 4px!important; }
-    #pageContent.home-fixed .account-tile .tile-icon { width:42px;height:42px;font-size:30px!important; }
-    #pageContent.home-fixed .summary-grid { margin:0!important; }
-    #pageContent.home-fixed .home-actions .section-heading { display:flex!important; margin:0 0 5px!important; }
-    #pageContent.home-fixed .action-grid { gap:7px!important; }
-    #pageContent.home-fixed .action-btn { min-height:clamp(65px,10vh,82px)!important; }
-    #pageContent.home-fixed .action-icon { width:clamp(46px,12vw,60px)!important;height:clamp(46px,12vw,60px)!important;font-size:clamp(29px,7vw,38px)!important; }
-    #pageContent.home-fixed .recent-launch, #pageContent.home-fixed .home-recent-list, #pageContent.home-fixed .home-info-grid { display:none!important; }
-    #pageContent.page-scroll { overflow-y:auto!important; }
-    @media(max-height:720px) {
-      #pageContent.home-fixed { gap:4px!important;padding:4px 10px!important; }
-      #pageContent.home-fixed .welcome { min-height:45px!important; }
-      #pageContent.home-fixed .welcome p { display:none!important; }
-      #pageContent.home-fixed .balance-card { min-height:72px!important;padding:7px 10px!important; }
-      #pageContent.home-fixed .balance-card h1 { font-size:22px!important; }
-      #pageContent.home-fixed .account-tile { min-height:55px!important; }
-      #pageContent.home-fixed .account-tile .tile-icon { width:34px;height:34px;font-size:25px!important; }
-      #pageContent.home-fixed .summary-card { min-height:48px!important;padding:5px!important; }
-      #pageContent.home-fixed .action-btn { min-height:55px!important; }
-      #pageContent.home-fixed .action-icon { width:40px!important;height:40px!important;font-size:26px!important; }
+    /* Final fixed dashboard layout */
+    #pageContent.home-fixed {
+      overflow:hidden!important;
+      overscroll-behavior:none!important;
+      padding:8px 12px 8px!important;
+      display:flex!important;
+      flex-direction:column!important;
+      gap:5px!important;
+      max-width:720px;
+      width:100%;
+      margin:0 auto!important;
+    }
+    #pageContent.home-fixed .home-search {
+      flex:0 0 48px!important;
+      min-height:48px!important;
+      margin:0 0 2px!important;
+      padding:4px 7px 4px 12px!important;
+      gap:5px!important;
+    }
+    #pageContent.home-fixed .home-search input { min-width:0!important; font-size:12px!important; }
+    #pageContent.home-fixed .home-search button {
+      width:42px!important;height:40px!important;min-width:42px!important;
+      border-radius:13px!important;font-size:19px!important;padding:0!important;
+    }
+    #pageContent.home-fixed .balance-card {
+      flex:0 0 auto!important;
+      min-height:116px!important;
+      margin:0!important;
+      padding:13px 16px!important;
+    }
+    #pageContent.home-fixed .balance-card h1 { font-size:clamp(24px,6vw,31px)!important;margin:5px 0 7px!important; }
+    #pageContent.home-fixed .balance-footer { padding-top:7px!important;font-size:10px!important; }
+    #pageContent.home-fixed .section { flex:0 0 auto!important;margin:5px 0!important; }
+    #pageContent.home-fixed .section-heading { margin-bottom:6px!important; }
+    #pageContent.home-fixed .section-heading h3 { font-size:15px!important; }
+    #pageContent.home-fixed .account-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important; }
+    #pageContent.home-fixed .account-tile {
+      min-height:94px!important;padding:7px 4px!important;border-radius:17px!important;
+      display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    }
+    #pageContent.home-fixed .account-tile .tile-icon { width:43px!important;height:43px!important;font-size:27px!important;margin-bottom:4px!important; }
+    #pageContent.home-fixed .account-tile strong { font-size:12px!important; }
+    #pageContent.home-fixed .account-tile b { font-size:12px!important;margin:3px 0 0!important; }
+    #pageContent.home-fixed .account-tile.cash { background:linear-gradient(145deg,#d9fff4,#8ce8f7)!important; }
+    #pageContent.home-fixed .account-tile.bank { background:linear-gradient(145deg,#f1e5ff,#c4a2ff)!important; }
+    #pageContent.home-fixed .account-tile.upi { background:linear-gradient(145deg,#fff2c8,#ffd35f)!important; }
+    #pageContent.home-fixed .summary-grid {
+      flex:0 0 auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      gap:7px!important;margin:3px 0 4px!important;
+    }
+    #pageContent.home-fixed .summary-card {
+      padding:9px 8px!important;min-height:82px!important;border-radius:16px!important;
+    }
+    #pageContent.home-fixed .summary-card span { font-size:10px!important; }
+    #pageContent.home-fixed .summary-card h2 { font-size:14px!important;margin:5px 0 2px!important; }
+    #pageContent.home-fixed .summary-card small { font-size:9px!important; }
+    #pageContent.home-fixed .section:has(.action-grid) { margin-top:3px!important; }
+    #pageContent.home-fixed .action-grid {
+      grid-template-columns:repeat(4,minmax(0,1fr))!important;
+      grid-template-rows:repeat(2,minmax(0,1fr))!important;
+      gap:7px!important;
+    }
+    #pageContent.home-fixed .action-btn {
+      min-height:clamp(76px,10vh,94px)!important;
+      height:clamp(76px,10vh,94px)!important;
+      padding:5px 2px!important;gap:3px!important;border-radius:17px!important;
+      font-size:clamp(10px,2.8vw,12px)!important;
+    }
+    #pageContent.home-fixed .action-icon {
+      width:clamp(54px,15vw,68px)!important;height:clamp(54px,15vw,68px)!important;
+      display:grid!important;place-items:center!important;border-radius:17px!important;
+      background:transparent!important;box-shadow:none!important;
+    }
+    #pageContent.home-fixed .action-icon img {
+      width:100%!important;height:100%!important;object-fit:contain!important;
+      filter:drop-shadow(0 5px 5px #17345b35);
+    }
+    #pageContent.home-fixed .welcome,
+    #pageContent.home-fixed .recent-launch,
+    #pageContent.home-fixed .home-recent-list,
+    #pageContent.home-fixed .home-info-grid { display:none!important; }
+    @media (max-height:760px) {
+      #pageContent.home-fixed { gap:3px!important;padding-top:5px!important; }
+      #pageContent.home-fixed .balance-card { min-height:100px!important;padding:10px 14px!important; }
+      #pageContent.home-fixed .account-tile { min-height:82px!important; }
+      #pageContent.home-fixed .summary-card { min-height:72px!important;padding:7px 6px!important; }
+      #pageContent.home-fixed .action-btn { min-height:68px!important;height:68px!important; }
+      #pageContent.home-fixed .action-icon { width:48px!important;height:48px!important; }
+    }
+    @media (max-width:360px) {
+      #pageContent.home-fixed .action-btn { font-size:9px!important; }
+      #pageContent.home-fixed .home-search button { width:36px!important;min-width:36px!important; }
     }
 
   `;
@@ -1025,64 +1088,78 @@ function actionButton(icon,label,color,action) {
     </button>`;
 }
 
-/* হোম ড্যাশবোর্ড: fixed single-screen layout */
+/* হোম ড্যাশবোর্ড */
 async function homePage() {
-  const total = await first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1');
+  const total = await first(
+    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
+  );
   const month = today().slice(0,7);
-  const income = await first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-    WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]);
-  const expense = await first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-    WHERE transaction_type='expense' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]);
+  const income = await first(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+     WHERE transaction_type='income' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`, [month]
+  );
+  const expense = await first(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+     WHERE transaction_type='expense' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`, [month]
+  );
   const accounts = await activeAccounts();
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-  const byType = type => accounts.filter(a => a.account_type === type);
-  const typeBalance = type => byType(type).reduce((sum,a) => sum + Number(a.current_balance_paise || 0),0);
-  const typeName = {cash:'নগদ',bank:'ব্যাঙ্ক',upi:'UPI'};
-  const typeIcon = {cash:'💵',bank:'🏦',upi:'📱'};
-  const accountTiles = ['cash','bank','upi'].map(type => `
-    <button class="account-tile ${type}" type="button" data-account-type="${type}" aria-label="${typeName[type]} অ্যাকাউন্ট">
-      <span class="tile-icon" aria-hidden="true">${typeIcon[type]}</span>
-      <strong>${typeName[type]}</strong>
-      <b>${money(typeBalance(type))}</b>
-    </button>`).join('');
+  const types = [
+    {type:'cash', label:'নগদ', icon:'💵', cls:'cash'},
+    {type:'bank', label:'ব্যাঙ্ক', icon:'🏦', cls:'bank'},
+    {type:'upi', label:'UPI', icon:'📱', cls:'upi'}
+  ];
+  const accountHTML = types.map(item => {
+    const a = accounts.find(x => x.account_type === item.type);
+    return `
+      <button class="account-tile ${item.cls}" data-action="accounts" type="button">
+        <span class="tile-icon account-3d-icon">${item.icon}</span>
+        <strong>${item.label}</strong>
+        <b>${money(a?.current_balance_paise || 0)}</b>
+      </button>`;
+  }).join('');
+
+  const iconAction = (file,label,color,action) => `
+    <button class="action-btn" data-action="${action}" type="button">
+      <span class="action-icon ${color}">
+        <img src="/icons/${file}.png" alt="" loading="eager">
+      </span>
+      <span>${label}</span>
+    </button>`;
 
   render('হোম', `
-    <div class="welcome premium-welcome">
-      <div class="welcome-copy">
-        <small>আপনার পরিবারের হিসাব</small>
-        <h2>স্বাগতম 👋</h2>
-        <p>পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব</p>
-      </div>
-      <div class="welcome-meta">
-        <span class="date-chip">▣ ${todayEnglish()}</span>
-        <div class="avatar" aria-hidden="true">👨‍👩‍👧</div>
-      </div>
-    </div>
-
     <form class="home-search" id="homeSearchForm">
-      <span class="search-symbol" aria-hidden="true">⌕</span>
-      <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">
+      <span class="search-symbol">⌕</span>
+      <input id="homeSearchInput" type="search"
+        placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন"
+        aria-label="দ্রুত সার্চ">
       <button type="submit" aria-label="সার্চ করুন">🔍</button>
-      <button type="button" id="homeVoiceSearch" aria-label="ভয়েস সার্চ" title="ভয়েস সার্চ">🎙️</button>
-      <button type="button" id="homeFilter" aria-label="ফিল্টার" title="ফিল্টার">☷</button>
+      <button type="button" id="voiceSearchBtn" aria-label="ভয়েস সার্চ">🎙️</button>
+      <button type="button" id="homeFilterBtn" aria-label="ফিল্টার">☷</button>
     </form>
 
     <section class="balance-card premium-balance">
-      <div class="balance-visual" aria-hidden="true">💰</div>
+      <div class="balance-visual">💰</div>
       <div class="balance-content">
         <div class="balance-top">
           <span>মোট ব্যালেন্স</span>
-          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
+          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">
+            ${balanceVisible?'◉':'◎'}
+          </button>
         </div>
         <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
-        <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>
+        <div class="balance-footer">
+          <span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span>
+          <span>${accounts.length} টি অ্যাকাউন্ট</span>
+        </div>
       </div>
     </section>
 
-    <section class="section home-accounts">
-      <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>
-      <div class="account-grid">${accountTiles}</div>
-    </section>
+    ${section('আমার অ্যাকাউন্ট', `
+      <div class="account-grid">${accountHTML}</div>
+    `, '<button class="text-action" data-action="accounts">সব দেখুন ›</button>')}
 
     <div class="summary-grid premium-summary">
       <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
@@ -1090,35 +1167,45 @@ async function homePage() {
       <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
     </div>
 
-    <section class="section home-actions">
-      <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
+    ${section('দ্রুত কাজ', `
       <div class="action-grid">
-        ${actionButton('💵','আয় যোগ','green','income')}
-        ${actionButton('👜','ব্যয় যোগ','orange','expense')}
-        ${actionButton('🔄','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${actionButton('🛒','বাজার লিস্ট','purple','shopping')}
-        ${actionButton('🤝','ধার-দেনা','yellow','debts')}
-        ${actionButton('🥧','বাজেট','pink','budget')}
-        ${actionButton('📊','রিপোর্ট','cyan','reports')}
-        ${actionButton('🗓️','ক্যালেন্ডার','violet','calendar')}
+        ${iconAction('income','আয় যোগ','green','income')}
+        ${iconAction('expense','ব্যয় যোগ','orange','expense')}
+        ${iconAction('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${iconAction('shopping','বাজার লিস্ট','purple','shopping')}
+        ${iconAction('debts','ধার-দেনা','yellow','debts')}
+        ${iconAction('budget','বাজেট','pink','budget')}
+        ${iconAction('reports','রিপোর্ট','cyan','reports')}
+        ${iconAction('calendar','ক্যালেন্ডার','violet','calendar')}
       </div>
-    </section>
+    `)}
   `);
 
   bindActions();
-  $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
+  $('toggleBalance')?.addEventListener('click', () => {
+    balanceVisible = !balanceVisible;
+    homePage();
+  });
   $('homeSearchForm')?.addEventListener('submit', e => {
-    e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
+    e.preventDefault();
+    transactionSearchQuery = $('homeSearchInput')?.value?.trim() || '';
+    transactionsPage();
   });
-  $('homeVoiceSearch')?.addEventListener('click', () => {
+  $('homeFilterBtn')?.addEventListener('click', () => transactionsPage());
+  $('voiceSearchBtn')?.addEventListener('click', () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) { alert('এই ডিভাইসে ভয়েস সার্চ সমর্থিত নয়।'); return; }
-    const recognition = new SpeechRecognition(); recognition.lang = 'bn-IN'; recognition.interimResults = false;
-    recognition.onresult = event => { $('homeSearchInput').value = event.results[0][0].transcript; };
-    recognition.onerror = () => alert('ভয়েস সার্চ করা যায়নি। আবার চেষ্টা করুন।'); recognition.start();
+    if (!SpeechRecognition) {
+      alert('এই ডিভাইসে ভয়েস সার্চ সমর্থিত নয়।');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'bn-IN';
+    recognition.onresult = event => {
+      $('homeSearchInput').value = event.results[0][0].transcript;
+      $('homeSearchForm').requestSubmit();
+    };
+    recognition.start();
   });
-  $('homeFilter')?.addEventListener('click', () => transactionsPage());
-  document.querySelectorAll('[data-account-type]').forEach(button => button.addEventListener('click', () => accountsPage()));
 }
 /* লেনদেন কার্ড */
 function transactionCard(t) {
