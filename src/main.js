@@ -921,6 +921,37 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
+    /* Final compact fixed home: no recent/backup/family panels */
+    #pageContent.home-fixed { justify-content:flex-start!important; gap:clamp(5px,1vh,10px)!important; padding:8px 12px!important; }
+    #pageContent.home-fixed .welcome { min-height:clamp(52px,8vh,72px)!important; }
+    #pageContent.home-fixed .home-search { min-height:42px!important; }
+    #pageContent.home-fixed .home-search button { width:32px;height:32px;flex:none; }
+    #pageContent.home-fixed .balance-card { min-height:clamp(84px,13vh,112px)!important; }
+    #pageContent.home-fixed .balance-visual { flex-basis:64px;width:64px;height:64px;font-size:42px!important; }
+    #pageContent.home-fixed .home-accounts .section-heading { display:flex!important; margin:0 0 5px!important; }
+    #pageContent.home-fixed .account-grid { gap:8px!important; }
+    #pageContent.home-fixed .account-tile { min-height:clamp(68px,10vh,82px)!important; padding:6px 4px!important; }
+    #pageContent.home-fixed .account-tile .tile-icon { width:42px;height:42px;font-size:30px!important; }
+    #pageContent.home-fixed .summary-grid { margin:0!important; }
+    #pageContent.home-fixed .home-actions .section-heading { display:flex!important; margin:0 0 5px!important; }
+    #pageContent.home-fixed .action-grid { gap:7px!important; }
+    #pageContent.home-fixed .action-btn { min-height:clamp(65px,10vh,82px)!important; }
+    #pageContent.home-fixed .action-icon { width:clamp(46px,12vw,60px)!important;height:clamp(46px,12vw,60px)!important;font-size:clamp(29px,7vw,38px)!important; }
+    #pageContent.home-fixed .recent-launch, #pageContent.home-fixed .home-recent-list, #pageContent.home-fixed .home-info-grid { display:none!important; }
+    #pageContent.page-scroll { overflow-y:auto!important; }
+    @media(max-height:720px) {
+      #pageContent.home-fixed { gap:4px!important;padding:4px 10px!important; }
+      #pageContent.home-fixed .welcome { min-height:45px!important; }
+      #pageContent.home-fixed .welcome p { display:none!important; }
+      #pageContent.home-fixed .balance-card { min-height:72px!important;padding:7px 10px!important; }
+      #pageContent.home-fixed .balance-card h1 { font-size:22px!important; }
+      #pageContent.home-fixed .account-tile { min-height:55px!important; }
+      #pageContent.home-fixed .account-tile .tile-icon { width:34px;height:34px;font-size:25px!important; }
+      #pageContent.home-fixed .summary-card { min-height:48px!important;padding:5px!important; }
+      #pageContent.home-fixed .action-btn { min-height:55px!important; }
+      #pageContent.home-fixed .action-icon { width:40px!important;height:40px!important;font-size:26px!important; }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -994,43 +1025,26 @@ function actionButton(icon,label,color,action) {
     </button>`;
 }
 
-/* হোম ড্যাশবোর্ড */
+/* হোম ড্যাশবোর্ড: fixed single-screen layout */
 async function homePage() {
-  const total = await first(
-    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
-  );
+  const total = await first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1');
   const month = today().slice(0,7);
-  const income = await first(
-    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-     WHERE transaction_type='income' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`, [month]
-  );
-  const expense = await first(
-    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-     WHERE transaction_type='expense' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`, [month]
-  );
+  const income = await first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+    WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]);
+  const expense = await first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+    WHERE transaction_type='expense' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]);
   const accounts = await activeAccounts();
-  const recent = await rows(
-    `SELECT t.*,a.name AS account_name,c.name AS category_name
-     FROM transactions t
-     LEFT JOIN accounts a ON a.id=t.account_id
-     LEFT JOIN categories c ON c.id=t.category_id
-     WHERE t.is_deleted=0
-     ORDER BY t.transaction_date DESC,t.id DESC LIMIT 3`
-  );
-  const memberCount = await first('SELECT COUNT(*) AS total FROM family_members');
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-
-  const accountIcons = { cash:'💵', bank:'🏦', upi:'📱', other:'👛' };
-  const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
-  const accountHTML = accounts.map(a => `
-    <div class="account-tile ${accountColors[a.account_type] || 'other'}">
-      <div class="tile-icon">${accountIcons[a.account_type] || '👛'}</div>
-      <strong>${esc(a.name)}</strong>
-      <b>${money(a.current_balance_paise)}</b>
-    </div>
-  `).join('');
+  const byType = type => accounts.filter(a => a.account_type === type);
+  const typeBalance = type => byType(type).reduce((sum,a) => sum + Number(a.current_balance_paise || 0),0);
+  const typeName = {cash:'নগদ',bank:'ব্যাঙ্ক',upi:'UPI'};
+  const typeIcon = {cash:'💵',bank:'🏦',upi:'📱'};
+  const accountTiles = ['cash','bank','upi'].map(type => `
+    <button class="account-tile ${type}" type="button" data-account-type="${type}" aria-label="${typeName[type]} অ্যাকাউন্ট">
+      <span class="tile-icon" aria-hidden="true">${typeIcon[type]}</span>
+      <strong>${typeName[type]}</strong>
+      <b>${money(typeBalance(type))}</b>
+    </button>`).join('');
 
   render('হোম', `
     <div class="welcome premium-welcome">
@@ -1041,48 +1055,43 @@ async function homePage() {
       </div>
       <div class="welcome-meta">
         <span class="date-chip">▣ ${todayEnglish()}</span>
-        <div class="avatar">👨‍👩‍👧</div>
+        <div class="avatar" aria-hidden="true">👨‍👩‍👧</div>
       </div>
     </div>
 
     <form class="home-search" id="homeSearchForm">
-      <span class="search-symbol">⌕</span>
-      <input id="homeSearchInput" type="search"
-        placeholder="দ্রুত সার্চ করুন (লেনদেন, ক্যাটাগরি, পরিমাণ...)"
-        aria-label="দ্রুত সার্চ">
+      <span class="search-symbol" aria-hidden="true">⌕</span>
+      <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">
       <button type="submit" aria-label="সার্চ করুন">🔍</button>
+      <button type="button" id="homeVoiceSearch" aria-label="ভয়েস সার্চ" title="ভয়েস সার্চ">🎙️</button>
+      <button type="button" id="homeFilter" aria-label="ফিল্টার" title="ফিল্টার">☷</button>
     </form>
 
     <section class="balance-card premium-balance">
-      <div class="balance-visual">💰</div>
+      <div class="balance-visual" aria-hidden="true">💰</div>
       <div class="balance-content">
         <div class="balance-top">
           <span>মোট ব্যালেন্স</span>
-          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">
-            ${balanceVisible?'◉':'◎'}
-          </button>
+          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
         </div>
         <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
-        <div class="balance-footer">
-          <span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span>
-          <span>${accounts.length} টি অ্যাকাউন্ট</span>
-        </div>
+        <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>
       </div>
     </section>
 
-    ${section('আমার অ্যাকাউন্ট', `
-      <div class="account-grid">
-        ${accountHTML || emptyState('কোনো অ্যাকাউন্ট নেই','নতুন অ্যাকাউন্ট যোগ করুন।')}
-      </div>
-    `, '<button class="text-action" data-action="accounts">সব দেখুন ›</button>')}
+    <section class="section home-accounts">
+      <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>
+      <div class="account-grid">${accountTiles}</div>
+    </section>
 
     <div class="summary-grid premium-summary">
       <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
       <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>
-      <div class="summary-card savings"><span>🐷 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
+      <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
     </div>
 
-    ${section('দ্রুত কাজ', `
+    <section class="section home-actions">
+      <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
       <div class="action-grid">
         ${actionButton('💵','আয় যোগ','green','income')}
         ${actionButton('👜','ব্যয় যোগ','orange','expense')}
@@ -1093,42 +1102,23 @@ async function homePage() {
         ${actionButton('📊','রিপোর্ট','cyan','reports')}
         ${actionButton('🗓️','ক্যালেন্ডার','violet','calendar')}
       </div>
-    `)}
-
-    <button class="recent-launch" data-action="transactions">
-      <span class="recent-launch-icon">📋</span>
-      <span class="recent-launch-copy"><strong>সাম্প্রতিক লেনদেন</strong><small>সর্বশেষ আয়-ব্যয়ের তালিকা দেখুন</small></span>
-      <span class="recent-launch-arrow">›</span>
-    </button>
-
-    ${recent.length ? `
-      <div class="home-recent-list">${recent.map(transactionCard).join('')}</div>
-    ` : ''}
-
-    <div class="home-info-grid">
-      <button class="home-info-card" data-action="backup">
-        <span class="home-info-icon backup-icon">☁️</span>
-        <span><strong>ব্যাকআপ ও রিস্টোর</strong><small>ম্যানুয়াল ব্যাকআপ</small></span>
-        <b>›</b>
-      </button>
-      <button class="home-info-card" data-action="family">
-        <span class="home-info-icon family-icon">👨‍👩‍👧</span>
-        <span><strong>পরিবারের সদস্য</strong><small>মোট ${Number(memberCount?.total || 0)} জন</small></span>
-        <b>›</b>
-      </button>
-    </div>
+    </section>
   `);
 
   bindActions();
-  $('toggleBalance')?.addEventListener('click', () => {
-    balanceVisible = !balanceVisible;
-    homePage();
-  });
+  $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
   $('homeSearchForm')?.addEventListener('submit', e => {
-    e.preventDefault();
-    transactionSearchQuery = $('homeSearchInput')?.value?.trim() || '';
-    transactionsPage();
+    e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
   });
+  $('homeVoiceSearch')?.addEventListener('click', () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { alert('এই ডিভাইসে ভয়েস সার্চ সমর্থিত নয়।'); return; }
+    const recognition = new SpeechRecognition(); recognition.lang = 'bn-IN'; recognition.interimResults = false;
+    recognition.onresult = event => { $('homeSearchInput').value = event.results[0][0].transcript; };
+    recognition.onerror = () => alert('ভয়েস সার্চ করা যায়নি। আবার চেষ্টা করুন।'); recognition.start();
+  });
+  $('homeFilter')?.addEventListener('click', () => transactionsPage());
+  document.querySelectorAll('[data-account-type]').forEach(button => button.addEventListener('click', () => accountsPage()));
 }
 /* লেনদেন কার্ড */
 function transactionCard(t) {
