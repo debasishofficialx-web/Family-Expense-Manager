@@ -1213,8 +1213,9 @@ async function openEntry(type, transaction=null) {
     </form>
   `,true);
 
+  // আয়/ব্যয় বদলালেও সম্পাদনার মূল লেনদেনের ID ধরে রাখুন।
   document.querySelectorAll('[data-type]').forEach(b =>
-    b.addEventListener('click',()=>openEntry(b.dataset.type))
+    b.addEventListener('click', () => openEntry(b.dataset.type, transaction))
   );
 
   $('cancelEntry')?.addEventListener('click',homePage);
