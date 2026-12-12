@@ -1,64 +1,99 @@
-import ‘./style.css’; import { initializeDatabase, getDatabase } from
-‘./database.js’;
+import './style.css';
+import { initializeDatabase, getDatabase } from './database.js';
 
-let db; let currentPage = ‘home’; let entryType = ‘expense’; let
-editingTransactionId = null; let editingAccountId = null; let
-transactionFilter = ‘all’; let balanceVisible = true; let
-transactionSearchQuery = ’’;
+let db;
+let currentPage = 'home';
+let entryType = 'expense';
+let editingTransactionId = null;
+let editingAccountId = null;
+let transactionFilter = 'all';
+let balanceVisible = true;
+let transactionSearchQuery = '';
 
 const $ = id => document.getElementById(id);
 
-const money = value => ‘₹’ + (Number(value || 0) /
-100).toLocaleString(‘en-IN’, { minimumFractionDigits: 2,
-maximumFractionDigits: 2 });
+const money = value =>
+  '₹ ' + (Number(value || 0) / 100).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 
-const toPaise = value => { const n = Number(String(value ??
-’‘).replace(/,/g,’’).trim()); if (!Number.isFinite(n) || n < 0) return
-null; return Math.round(n * 100); };
-
-const esc = value => String(value ?? ’‘).replace(/[&<>“’]/g, c =>
-({’&‘:’&‘,’<‘:’<‘,’>‘:’>‘,’“‘:’”‘, “’“: ’'’ }[c]));
-
-const today = () => { const d = new Date(); return
-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')};
+const toPaise = value => {
+  const n = Number(String(value ?? '').replace(/,/g, '').trim());
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
 };
 
-const dateText = value => { if (!value) return ’‘; const p =
-String(value).slice(0,10).split(’-’); return p.length === 3 ?
-${p[2]}/${p[1]}/${p[0]} : esc(value); };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
 
-const todayEnglish = () => { const d = new Date(); return new
-Intl.DateTimeFormat(‘en-IN’, { day: ‘2-digit’, month: ‘short’, year:
-‘numeric’ }).format(d); };
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
 
-async function rows(sql, params = []) { const result = await
-db.query(sql, params); return result.values || []; }
+const dateText = value => {
+  if (!value) return '';
+  const p = String(value).slice(0,10).split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : esc(value);
+};
 
-async function first(sql, params = []) { return (await rows(sql,
-params))[0] || null; }
+const todayEnglish = () => {
+  const d = new Date();
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric'
+  }).format(d);
+};
 
-async function run(sql, params = []) { return db.run(sql, params); }
-
-async function changeBalance(accountId, amount) { if (!accountId ||
-!amount) return; await run( ‘UPDATE accounts SET
-current_balance_paise=current_balance_paise+? WHERE id=?’, [amount,
-accountId] ); }
-
-function accountType(type) { return
-({cash:‘নগদ’,bank:‘ব্যাংক’,upi:‘UPI’,other:‘অন্যান্য’})[type] || ‘অন্যান্য’;
+async function rows(sql, params = []) {
+  const result = await db.query(sql, params);
+  return result.values || [];
 }
 
-async function activeAccounts() { return rows(‘SELECT * FROM accounts
-WHERE is_active=1 ORDER BY id’); }
+async function first(sql, params = []) {
+  return (await rows(sql, params))[0] || null;
+}
 
-/* অনুমোদিত Navy + White Premium Design */ function installPremiumTheme()
-{ if ($(‘premiumTheme’)) return;
+async function run(sql, params = []) {
+  return db.run(sql, params);
+}
 
-const style = document.createElement(‘style’); style.id =
-‘premiumTheme’; style.textContent = ` :root { –navy:#102b5c;
-–navy2:#1d477f; –blue:#1769d2; –green:#159b65; –red:#dc5865;
-–orange:#ee8b2c; –purple:#8055d7; –bg:#f4f7fd; –ink:#172b4d;
-–muted:#77849a; }
+async function changeBalance(accountId, amount) {
+  if (!accountId || !amount) return;
+  await run(
+    'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
+    [amount, accountId]
+  );
+}
+
+function accountType(type) {
+  return ({cash:'নগদ',bank:'ব্যাংক',upi:'UPI',other:'অন্যান্য'})[type] || 'অন্যান্য';
+}
+
+async function activeAccounts() {
+  return rows('SELECT * FROM accounts WHERE is_active=1 ORDER BY id');
+}
+
+/* অনুমোদিত Navy + White Premium Design */
+function installPremiumTheme() {
+  if ($('premiumTheme')) return;
+
+  const style = document.createElement('style');
+  style.id = 'premiumTheme';
+  style.textContent = `
+    :root {
+      --navy:#102b5c;
+      --navy2:#1d477f;
+      --blue:#1769d2;
+      --green:#159b65;
+      --red:#dc5865;
+      --orange:#ee8b2c;
+      --purple:#8055d7;
+      --bg:#f4f7fd;
+      --ink:#172b4d;
+      --muted:#77849a;
+    }
 
     * { box-sizing:border-box; }
 
@@ -1009,22 +1044,29 @@ const style = document.createElement(‘style’); style.id =
       }
     }
 
-`; document.head.appendChild(style); }
+  `;
+  document.head.appendChild(style);
+}
 
-/* সাধারণ পেজ কাঠামো */ function render(title, content, back = false,
-nav = true) { currentPage = title; const app = $(‘app’); if (!app)
-return;
+/* সাধারণ পেজ কাঠামো */
+function render(title, content, back = false, nav = true) {
+  currentPage = title;
+  const app = $('app');
+  if (!app) return;
 
-const navActive = title === ‘হোম’ ? ‘home’ : title === ‘লেনদেন’ ?
-‘transactions’ : title === ‘রিপোর্ট’ ? ‘reports’ : title === ‘বাজেট’ ?
-‘budget’ : title === ‘আরও’ ? ‘more’ : ’’;
+  const navActive = title === 'হোম' ? 'home'
+    : title === 'লেনদেন' ? 'transactions'
+    : title === 'রিপোর্ট' ? 'reports'
+    : title === 'বাজেট' ? 'budget'
+    : title === 'আরও' ? 'more' : '';
 
-app.innerHTML = `
-${back ? '‹' : '☰'}</button>
+  app.innerHTML = `
+    <header class="topbar">
+      <button class="icon-btn" id="headerBack" aria-label="${back?'ফিরে যান':'মেনু'}">${back ? '‹' : '☰'}</button>
       <div class="brand">
-        <strong>${esc(title === ‘হোম’ ? ‘পারিবারিক খরচ ব্যবস্থাপক’ :
-title)} ${title === ‘হোম’ ? ‘পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব’ : ‘পারিবারিক
-হিসাব ব্যবস্থাপনা’}
+        <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
+        <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
+      </div>
       <span style="font-size:23px" aria-label="নোটিফিকেশন">🔔</span>
     </header>
 
@@ -1038,90 +1080,155 @@ title)} ${title === ‘হোম’ ? ‘পরিবারের আয়-ব্�
         <button data-nav="budget" class="${navActive==='budget'?'active':''}">◉<small>বাজেট</small></button>
         <button data-nav="more" class="${navActive==='more'?'active':''}">☷<small>আরও</small></button>
       </nav>` : ''}
+  `;
 
-`;
+  $('headerBack')?.addEventListener('click', () => back ? homePage() : morePage());
 
-$(‘headerBack’)?.addEventListener(‘click’, () => back ? homePage() :
-morePage());
-
-document.querySelectorAll(‘[data-nav]’).forEach(b =>
-b.addEventListener(‘click’, () => openPage(b.dataset.nav)) ); }
-
-function emptyState(title, description=’’) { return
-<div class="empty-state">       <div>📋</div>       <strong>${esc(title)}</strong>       <small>${esc(description)}</small>     </div>;
+  document.querySelectorAll('[data-nav]').forEach(b =>
+    b.addEventListener('click', () => openPage(b.dataset.nav))
+  );
 }
 
-function section(title, content, action=’’) { return
-<section class="section">       <div class="section-heading">         <h3>${esc(title)}</h3>         ${action}       </div>       ${content}     </section>;
+function emptyState(title, description='') {
+  return `
+    <div class="empty-state">
+      <div>📋</div>
+      <strong>${esc(title)}</strong>
+      <small>${esc(description)}</small>
+    </div>`;
 }
 
-/* উজ্জ্বল Flat Illustrated SVG Icons — কোনো PNG/public/icons প্রয়োজন নেই
-*/ const illustratedIcons = { walletGreen:
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#08a875"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#72d52c"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#38bd38"/><path d="M39 27h17v17H39a7 7 0 0 1 0-17Z" fill="#07966d"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>,
-walletOrange:
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#ff7900"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#ffc400"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#ff9d00"/><path d="M39 27h17v17H39a7 7 0 0 1 0-14Z" fill="#e85b00"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>,
-transfer:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 22h39l-9-9 5-5 17 17-17 17-5-5 9-9H9Z" fill="#1688ed"/><path d="M55 42H16l9 9-5 5L3 39l17-17 5 5-9 9h39Z" fill="#0870d5"/></svg>,
-cart:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 12h7l6 31h31l7-23H18" fill="none" stroke="#ed7a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 21h32l-5 17H25Z" fill="#ff9d00"/><path d="m27 21 4-10 7 10m2 0 7-12 5 12" fill="#38b84a"/><circle cx="26" cy="51" r="5" fill="#e66b00"/><circle cx="48" cy="51" r="5" fill="#e66b00"/><path d="M32 27h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>,
-handshake:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="m5 25 13-12 12 7-12 19Z" fill="#f16d45"/><path d="m59 25-13-12-12 7 12 19Z" fill="#16a86e"/><path d="m18 26 10-8q4-3 8 0l4 3 7 7-14 16q-3 3-6 0l-9-9Z" fill="#ffc27b"/><path d="m24 30 8 8q3 3 6 0l8-9" fill="none" stroke="#d9824c" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="11" r="9" fill="#f5b51b"/><text x="32" y="15" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">₹</text></svg>,
-pie:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 7a25 25 0 0 0 0 50V32Z" fill="#b64be8"/><path d="M35 7v22h22A25 25 0 0 0 35 7Z" fill="#1689ee"/><path d="M35 35v22a25 25 0 0 0 22-22Z" fill="#20b9d6"/><path d="M35 32h22" stroke="#fff" stroke-width="3"/></svg>,
-chart:
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="35" width="9" height="20" rx="3" fill="#16a5ef"/><rect x="23" y="25" width="9" height="30" rx="3" fill="#1688e8"/><rect x="38" y="13" width="9" height="42" rx="3" fill="#0874d8"/><rect x="53" y="5" width="7" height="50" rx="3" fill="#25b7ee"/><path d="M5 59h55" stroke="#0874d8" stroke-width="4" stroke-linecap="round"/></svg>,
-calendar:
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="13" width="48" height="45" rx="8" fill="#a936d5"/><rect x="13" y="20" width="38" height="32" rx="4" fill="#f8eaff"/><path d="M8 23h48" stroke="#d45bea" stroke-width="6"/><path d="M20 7v13M44 7v13" stroke="#8d27c2" stroke-width="6" stroke-linecap="round"/><g fill="#b64be1"><rect x="19" y="29" width="7" height="6" rx="2"/><rect x="29" y="29" width="7" height="6" rx="2"/><rect x="39" y="29" width="7" height="6" rx="2"/><rect x="19" y="39" width="7" height="6" rx="2"/><rect x="29" y="39" width="7" height="6" rx="2"/><rect x="39" y="39" width="7" height="6" rx="2"/></g></svg>,
-cash:
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="22" width="45" height="34" rx="7" fill="#087fbd"/><path d="M14 22 40 9q5-2 8 3l5 10" fill="#76cf35"/><path d="m14 22 25-12q5-2 8 3l5 9" fill="#39b943"/><path d="M39 31h18v16H39a7 7 0 0 1 0-16Z" fill="#075f9e"/><circle cx="45" cy="39" r="3" fill="#fff"/></svg>,
-bank:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 22 32 7l27 15Z" fill="#246ce4"/><path d="M9 25h46v5H9Z" fill="#174fbe"/><path d="M13 31h7v21h-7Zm16 0h7v21h-7Zm16 0h7v21h-7Z" fill="#497df0"/><path d="M7 53h50v6H7Z" fill="#174fbe"/><circle cx="32" cy="17" r="3" fill="#9ed4ff"/></svg>,
-upi:
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 7 29 32 10 57h11l20-25L21 7Z" fill="#f28a16"/><path d="M28 7 47 32 28 57h12l19-25L40 7Z" fill="#13a66b"/><path d="m39 17 17 15-17 15" fill="none" stroke="#0b8c5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+function section(title, content, action='') {
+  return `
+    <section class="section">
+      <div class="section-heading">
+        <h3>${esc(title)}</h3>
+        ${action}
+      </div>
+      ${content}
+    </section>`;
+}
+
+/* উজ্জ্বল Flat Illustrated SVG Icons — কোনো PNG/public/icons প্রয়োজন নেই */
+const illustratedIcons = {
+  walletGreen: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#08a875"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#72d52c"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#38bd38"/><path d="M39 27h17v17H39a7 7 0 0 1 0-17Z" fill="#07966d"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
+  walletOrange: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#ff7900"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#ffc400"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#ff9d00"/><path d="M39 27h17v17H39a7 7 0 0 1 0-14Z" fill="#e85b00"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
+  transfer: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 22h39l-9-9 5-5 17 17-17 17-5-5 9-9H9Z" fill="#1688ed"/><path d="M55 42H16l9 9-5 5L3 39l17-17 5 5-9 9h39Z" fill="#0870d5"/></svg>`,
+  cart: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 12h7l6 31h31l7-23H18" fill="none" stroke="#ed7a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 21h32l-5 17H25Z" fill="#ff9d00"/><path d="m27 21 4-10 7 10m2 0 7-12 5 12" fill="#38b84a"/><circle cx="26" cy="51" r="5" fill="#e66b00"/><circle cx="48" cy="51" r="5" fill="#e66b00"/><path d="M32 27h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  handshake: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="m5 25 13-12 12 7-12 19Z" fill="#f16d45"/><path d="m59 25-13-12-12 7 12 19Z" fill="#16a86e"/><path d="m18 26 10-8q4-3 8 0l4 3 7 7-14 16q-3 3-6 0l-9-9Z" fill="#ffc27b"/><path d="m24 30 8 8q3 3 6 0l8-9" fill="none" stroke="#d9824c" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="11" r="9" fill="#f5b51b"/><text x="32" y="15" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">₹</text></svg>`,
+  pie: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 7a25 25 0 0 0 0 50V32Z" fill="#b64be8"/><path d="M35 7v22h22A25 25 0 0 0 35 7Z" fill="#1689ee"/><path d="M35 35v22a25 25 0 0 0 22-22Z" fill="#20b9d6"/><path d="M35 32h22" stroke="#fff" stroke-width="3"/></svg>`,
+  chart: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="35" width="9" height="20" rx="3" fill="#16a5ef"/><rect x="23" y="25" width="9" height="30" rx="3" fill="#1688e8"/><rect x="38" y="13" width="9" height="42" rx="3" fill="#0874d8"/><rect x="53" y="5" width="7" height="50" rx="3" fill="#25b7ee"/><path d="M5 59h55" stroke="#0874d8" stroke-width="4" stroke-linecap="round"/></svg>`,
+  calendar: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="13" width="48" height="45" rx="8" fill="#a936d5"/><rect x="13" y="20" width="38" height="32" rx="4" fill="#f8eaff"/><path d="M8 23h48" stroke="#d45bea" stroke-width="6"/><path d="M20 7v13M44 7v13" stroke="#8d27c2" stroke-width="6" stroke-linecap="round"/><g fill="#b64be1"><rect x="19" y="29" width="7" height="6" rx="2"/><rect x="29" y="29" width="7" height="6" rx="2"/><rect x="39" y="29" width="7" height="6" rx="2"/><rect x="19" y="39" width="7" height="6" rx="2"/><rect x="29" y="39" width="7" height="6" rx="2"/><rect x="39" y="39" width="7" height="6" rx="2"/></g></svg>`,
+  cash: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="22" width="45" height="34" rx="7" fill="#087fbd"/><path d="M14 22 40 9q5-2 8 3l5 10" fill="#76cf35"/><path d="m14 22 25-12q5-2 8 3l5 9" fill="#39b943"/><path d="M39 31h18v16H39a7 7 0 0 1 0-16Z" fill="#075f9e"/><circle cx="45" cy="39" r="3" fill="#fff"/></svg>`,
+  bank: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 22 32 7l27 15Z" fill="#246ce4"/><path d="M9 25h46v5H9Z" fill="#174fbe"/><path d="M13 31h7v21h-7Zm16 0h7v21h-7Zm16 0h7v21h-7Z" fill="#497df0"/><path d="M7 53h50v6H7Z" fill="#174fbe"/><circle cx="32" cy="17" r="3" fill="#9ed4ff"/></svg>`,
+  upi: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 7 29 32 10 57h11l20-25L21 7Z" fill="#f28a16"/><path d="M28 7 47 32 28 57h12l19-25L40 7Z" fill="#13a66b"/><path d="m39 17 17 15-17 15" fill="none" stroke="#0b8c5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 
-function illustratedIcon(name) { return illustratedIcons[name] ||
-illustratedIcons.walletGreen; }
-
-function actionButton(iconName,label,color,action) { return
-<button class="action-btn" data-action="${esc(action)}" type="button">       <span class="action-icon ${color}" aria-hidden="true">${illustratedIcon(iconName)}</span>       <span>${esc(label)}</span>     </button>;
+function illustratedIcon(name) {
+  return illustratedIcons[name] || illustratedIcons.walletGreen;
 }
 
-/* হোম ড্যাশবোর্ড */ async function homePage() { const total = await
-first( ‘SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM
-accounts WHERE is_active=1’ ); const month = today().slice(0,7); const
-income = await first(
-SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions      WHERE transaction_type='income' AND is_deleted=0      AND substr(transaction_date,1,7)=?,
-[month] ); const expense = await first(
-SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions      WHERE transaction_type='expense' AND is_deleted=0      AND substr(transaction_date,1,7)=?,
-[month] ); const accounts = await activeAccounts(); const savings =
-Number(income?.total || 0) - Number(expense?.total || 0); const
-accountIcons = { cash:‘cash’, bank:‘bank’, upi:‘upi’, other:‘cash’ };
-const accountColors = { cash:‘cash’, bank:‘bank’, upi:‘upi’,
-other:‘other’ }; const preferred = [‘cash’,‘bank’,‘upi’]; const
-orderedAccounts = […accounts].sort((a,b) => { const
-ai=preferred.indexOf(a.account_type),
-bi=preferred.indexOf(b.account_type); return (ai<0?99:ai)-(bi<0?99:bi);
-}); const accountHTML = orderedAccounts.slice(0,3).map(a =>
-<button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">       <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash')}</div>       <strong>${esc(a.account_type==='cash'?'নগদ':a.account_type==='bank'?'ব্যাঙ্ক':a.account_type==='upi'?'UPI':a.name)}</strong>       <b>${money(a.current_balance_paise)}</b>     </button>).join(’‘);
-const missing = preferred.filter(type =>
-!accounts.some(a=>a.account_type===type)).map(type=>({
-account_type:type,name:type===’cash’?‘নগদ’:type===‘bank’?‘ব্যাঙ্ক’:‘UPI’,current_balance_paise:0
-})); const tiles = accountHTML +
-missing.map(a=><button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">       <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type])}</div><strong>${a.name}</strong><b>${money(0)}</b>     </button>).join(’’);
+function actionButton(iconName,label,color,action) {
+  return `
+    <button class="action-btn" data-action="${esc(action)}" type="button">
+      <span class="action-icon ${color}" aria-hidden="true">${illustratedIcon(iconName)}</span>
+      <span>${esc(label)}</span>
+    </button>`;
+}
 
-render(‘হোম’,
-<form class="home-search" id="homeSearchForm">       <span class="search-symbol">⌕</span>       <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">       <button type="submit" aria-label="সার্চ করুন">🔍</button>     </form>     <section class="balance-card premium-balance">       <div class="balance-visual">💰</div>       <div class="balance-content">         <div class="balance-top"><span>মোট ব্যালেন্স</span>           <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>         </div>         <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>         <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>       </div>     </section>     <section class="section account-section">       <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>       <div class="account-grid">${tiles}</div>     </section>     <div class="summary-grid premium-summary">       <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>       <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>       <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>     </div>     <section class="section quick-section">       <div class="section-heading"><h3>দ্রুত কাজ</h3></div>       <div class="action-grid">         ${actionButton('walletGreen','আয় যোগ','green','income')}         ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}         ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}         ${actionButton('cart','বাজার লিস্ট','purple','shopping')}         ${actionButton('handshake','ধার-দেনা','yellow','debts')}         ${actionButton('pie','বাজেট','pink','budget')}         ${actionButton('chart','রিপোর্ট','cyan','reports')}         ${actionButton('calendar','ক্যালেন্ডার','violet','calendar')}       </div>     </section>);
-bindActions(); $(‘toggleBalance’)?.addEventListener(‘click’, () => {
-balanceVisible = !balanceVisible; homePage(); });
-$(‘homeSearchForm’)?.addEventListener(‘submit’, e => {
-e.preventDefault(); transactionSearchQuery =
-$(‘homeSearchInput’)?.value?.trim() || ’’; transactionsPage(); }); }
+/* হোম ড্যাশবোর্ড */
+async function homePage() {
+  const total = await first(
+    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
+  );
+  const month = today().slice(0,7);
+  const income = await first(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+     WHERE transaction_type='income' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`, [month]
+  );
+  const expense = await first(
+    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+     WHERE transaction_type='expense' AND is_deleted=0
+     AND substr(transaction_date,1,7)=?`, [month]
+  );
+  const accounts = await activeAccounts();
+  const savings = Number(income?.total || 0) - Number(expense?.total || 0);
+  const accountIcons = { cash:'cash', bank:'bank', upi:'upi', other:'cash' };
+  const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
+  const preferred = ['cash','bank','upi'];
+  const orderedAccounts = [...accounts].sort((a,b) => {
+    const ai=preferred.indexOf(a.account_type), bi=preferred.indexOf(b.account_type);
+    return (ai<0?99:ai)-(bi<0?99:bi);
+  });
+  const accountHTML = orderedAccounts.slice(0,3).map(a => `
+    <button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash')}</div>
+      <strong>${esc(a.account_type==='cash'?'নগদ':a.account_type==='bank'?'ব্যাঙ্ক':a.account_type==='upi'?'UPI':a.name)}</strong>
+      <b>${money(a.current_balance_paise)}</b>
+    </button>
+  `).join('');
+  const missing = preferred.filter(type => !accounts.some(a=>a.account_type===type)).map(type=>({
+    account_type:type,name:type==='cash'?'নগদ':type==='bank'?'ব্যাঙ্ক':'UPI',current_balance_paise:0
+  }));
+  const tiles = accountHTML + missing.map(a=>`
+    <button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type])}</div><strong>${a.name}</strong><b>${money(0)}</b>
+    </button>`).join('');
 
-/* লেনদেন কার্ড */ function transactionCard(t) { const inc =
-t.transaction_type === ‘income’;
+  render('হোম', `
+    <form class="home-search" id="homeSearchForm">
+      <span class="search-symbol">⌕</span>
+      <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">
+      <button type="submit" aria-label="সার্চ করুন">🔍</button>
+    </form>
+    <section class="balance-card premium-balance">
+      <div class="balance-visual">💰</div>
+      <div class="balance-content">
+        <div class="balance-top"><span>মোট ব্যালেন্স</span>
+          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
+        </div>
+        <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
+        <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>
+      </div>
+    </section>
+    <section class="section account-section">
+      <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>
+      <div class="account-grid">${tiles}</div>
+    </section>
+    <div class="summary-grid premium-summary">
+      <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
+    </div>
+    <section class="section quick-section">
+      <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
+      <div class="action-grid">
+        ${actionButton('walletGreen','আয় যোগ','green','income')}
+        ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
+        ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${actionButton('cart','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('handshake','ধার-দেনা','yellow','debts')}
+        ${actionButton('pie','বাজেট','pink','budget')}
+        ${actionButton('chart','রিপোর্ট','cyan','reports')}
+        ${actionButton('calendar','ক্যালেন্ডার','violet','calendar')}
+      </div>
+    </section>
+  `);
+  bindActions();
+  $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
+  $('homeSearchForm')?.addEventListener('submit', e => {
+    e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
+  });
+}
 
-return `
+/* লেনদেন কার্ড */
+function transactionCard(t) {
+  const inc = t.transaction_type === 'income';
+
+  return `
+    <article class="transaction-card">
+      <div class="transaction-card-main">
         <div class="transaction-card-icon ${inc?'income':'expense'}">
           ${inc?'＋':'−'}
         </div>
@@ -1144,34 +1251,42 @@ return `
         <button class="danger-action" data-delete="${t.id}">মুছুন</button>
       </div>
     </article>`;
-
 }
 
 function bindActions() {
-document.querySelectorAll(‘[data-action]’).forEach(b =>
-b.addEventListener(‘click’, () => openPage(b.dataset.action)) );
+  document.querySelectorAll('[data-action]').forEach(b =>
+    b.addEventListener('click', () => openPage(b.dataset.action))
+  );
 
-document.querySelectorAll(‘[data-edit]’).forEach(b =>
-b.addEventListener(‘click’, () =>
-editTransaction(Number(b.dataset.edit))) );
+  document.querySelectorAll('[data-edit]').forEach(b =>
+    b.addEventListener('click', () => editTransaction(Number(b.dataset.edit)))
+  );
 
-document.querySelectorAll(‘[data-delete]’).forEach(b =>
-b.addEventListener(‘click’, () =>
-deleteTransaction(Number(b.dataset.delete))) ); }
+  document.querySelectorAll('[data-delete]').forEach(b =>
+    b.addEventListener('click', () => deleteTransaction(Number(b.dataset.delete)))
+  );
+}
 
-/* আয় ও ব্যয় */ async function openEntry(type, transaction=null) {
-entryType = type; editingTransactionId = transaction?.id || null;
+/* আয় ও ব্যয় */
+async function openEntry(type, transaction=null) {
+  entryType = type;
+  editingTransactionId = transaction?.id || null;
 
-const accounts = await activeAccounts();
+  const accounts = await activeAccounts();
 
-const categories = await rows( ‘SELECT * FROM categories WHERE
-category_type=? AND is_active=1 ORDER BY name’, [type] );
+  const categories = await rows(
+    'SELECT * FROM categories WHERE category_type=? AND is_active=1 ORDER BY name',
+    [type]
+  );
 
-if (!accounts.length) { alert(‘প্রথমে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।’);
-return accountsPage(); }
+  if (!accounts.length) {
+    alert('প্রথমে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।');
+    return accountsPage();
+  }
 
-render(transaction?‘লেনদেন সম্পাদনা’:type===‘income’?‘আয় এন্ট্রি’:‘ব্যয়
-এন্ট্রি’, `
+  render(transaction?'লেনদেন সম্পাদনা':type==='income'?'আয় এন্ট্রি':'ব্যয় এন্ট্রি', `
+    <form class="entry-form" id="entryForm">
+
       <div class="filter-row">
         <button type="button"
           class="${type==='income'?'selected':''}"
@@ -1236,37 +1351,55 @@ render(transaction?‘লেনদেন সম্পাদনা’:type===‘i
       <button class="save-btn" type="submit">সংরক্ষণ করুন</button>
       <button class="text-action" type="button" id="cancelEntry">বাতিল</button>
     </form>
+  `,true);
 
-`,true);
+  document.querySelectorAll('[data-type]').forEach(b =>
+    b.addEventListener('click', () => {
+      // সম্পাদনার সময় ধরন বদলালেও মূল লেনদেনের ID ধরে রাখুন।
+      // নতুন ধরনের জন্য আগের ক্যাটাগরি নির্বাচনটি বাদ দিন।
+      const switchedTransaction = transaction
+        ? { ...transaction, category_id: null }
+        : null;
+      openEntry(b.dataset.type, switchedTransaction);
+    })
+  );
 
-document.querySelectorAll(‘[data-type]’).forEach(b =>
-b.addEventListener(‘click’, () => { // সম্পাদনার সময় ধরন বদলালেও মূল
-লেনদেনের ID ধরে রাখুন। // নতুন ধরনের জন্য আগের ক্যাটাগরি নির্বাচনটি বাদ দিন।
-const switchedTransaction = transaction ? { …transaction, category_id:
-null } : null; openEntry(b.dataset.type, switchedTransaction); }) );
+  $('cancelEntry')?.addEventListener('click',homePage);
+  $('entryForm')?.addEventListener('submit',saveEntry);
+}
 
-$(‘cancelEntry’)?.addEventListener(‘click’,homePage);
-$(‘entryForm’)?.addEventListener(‘submit’,saveEntry); }
+async function saveEntry(event) {
+  event.preventDefault();
 
-async function saveEntry(event) { event.preventDefault();
+  const amount = toPaise($('amount').value);
+  const accountId = Number($('account').value);
+  const categoryId = $('category').value
+    ? Number($('category').value)
+    : null;
 
-const amount =
-toPaise((′amount′).value); constaccountId = Number((‘account’).value);
-const categoryId = (′category′).value?Number((‘category’).value) : null;
+  const title = $('title').value.trim();
+  const note = $('note').value.trim();
+  const date = $('date').value || today();
 
-const title = $(‘title’).value.trim(); const note =
-$(‘note’).value.trim(); const date = $(‘date’).value || today();
+  if (amount===null || amount<=0) {
+    return alert('সঠিক পরিমাণ লিখুন।');
+  }
 
-if (amount===null || amount<=0) { return alert(‘সঠিক পরিমাণ লিখুন।’); }
+  const account = await first(
+    'SELECT * FROM accounts WHERE id=? AND is_active=1',
+    [accountId]
+  );
 
-const account = await first( ‘SELECT * FROM accounts WHERE id=? AND
-is_active=1’, [accountId] );
+  if (!account) {
+    return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+  }
 
-if (!account) { return alert(‘সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।’); }
-
-try { if (editingTransactionId) { const old = await first( ‘SELECT *
-FROM transactions WHERE id=? AND is_deleted=0’, [editingTransactionId]
-);
+  try {
+    if (editingTransactionId) {
+      const old = await first(
+        'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
+        [editingTransactionId]
+      );
 
       if (!old) throw new Error('পুরোনো লেনদেন পাওয়া যায়নি।');
 
@@ -1307,27 +1440,43 @@ FROM transactions WHERE id=? AND is_deleted=0’, [editingTransactionId]
     alert('সফলভাবে সংরক্ষণ হয়েছে।');
     await homePage();
 
-} catch(error) { console.error(error); alert(‘সংরক্ষণ করা
-যায়নি:’+error.message); } }
+  } catch(error) {
+    console.error(error);
+    alert('সংরক্ষণ করা যায়নি: '+error.message);
+  }
+}
 
-async function editTransaction(id) { const t = await first( ‘SELECT *
-FROM transactions WHERE id=? AND is_deleted=0’, [id] );
+async function editTransaction(id) {
+  const t = await first(
+    'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
+    [id]
+  );
 
-if (!t) return alert(‘লেনদেন পাওয়া যায়নি।’);
+  if (!t) return alert('লেনদেন পাওয়া যায়নি।');
 
-await openEntry(t.transaction_type,t); }
+  await openEntry(t.transaction_type,t);
+}
 
-/* সব লেনদেন */ async function transactionsPage() { const all = await
-rows(SELECT t.*,a.name AS account_name,c.name AS category_name     FROM transactions t     LEFT JOIN accounts a ON a.id=t.account_id     LEFT JOIN categories c ON c.id=t.category_id     WHERE t.is_deleted=0     ORDER BY t.transaction_date DESC,t.id DESC);
+/* সব লেনদেন */
+async function transactionsPage() {
+  const all = await rows(`
+    SELECT t.*,a.name AS account_name,c.name AS category_name
+    FROM transactions t
+    LEFT JOIN accounts a ON a.id=t.account_id
+    LEFT JOIN categories c ON c.id=t.category_id
+    WHERE t.is_deleted=0
+    ORDER BY t.transaction_date DESC,t.id DESC
+  `);
 
-const q = transactionSearchQuery.trim().toLowerCase(); const filtered =
-all.filter(t => { const typeMatch = transactionFilter === ‘all’ ||
-t.transaction_type === transactionFilter; const haystack = [t.title,
-t.note, t.category_name, t.account_name, t.amount_paise,
-dateText(t.transaction_date)].join(’ ’).toLowerCase(); return typeMatch
-&& (!q || haystack.includes(q)); });
+  const q = transactionSearchQuery.trim().toLowerCase();
+  const filtered = all.filter(t => {
+    const typeMatch = transactionFilter === 'all' || t.transaction_type === transactionFilter;
+    const haystack = [t.title, t.note, t.category_name, t.account_name, t.amount_paise, dateText(t.transaction_date)].join(' ').toLowerCase();
+    return typeMatch && (!q || haystack.includes(q));
+  });
 
-render(‘লেনদেন’,`
+  render('লেনদেন',`
+    <div class="filter-row">
       <button data-filter="all"
         class="${transactionFilter==='all'?'selected':''}">সব</button>
 
@@ -1350,36 +1499,46 @@ render(‘লেনদেন’,`
     <div class="transaction-list" id="transactionList">
       ${filtered.map(transactionCard).join('')||emptyState('কোনো লেনদেন নেই')}
     </div>
+  `);
 
-`);
+  document.querySelectorAll('[data-filter]').forEach(b=>
+    b.addEventListener('click',()=>{
+      transactionFilter=b.dataset.filter;
+      transactionsPage();
+    })
+  );
 
-document.querySelectorAll(‘[data-filter]’).forEach(b=>
-b.addEventListener(‘click’,()=>{ transactionFilter=b.dataset.filter;
-transactionsPage(); }) );
+  document.querySelectorAll('[data-add]').forEach(b=>
+    b.addEventListener('click',()=>openEntry(b.dataset.add))
+  );
 
-document.querySelectorAll(‘[data-add]’).forEach(b=>
-b.addEventListener(‘click’,()=>openEntry(b.dataset.add)) );
+  bindActions();
 
-bindActions();
-
-$(‘transactionSearch’)?.addEventListener(‘input’,e=>{ const
-v=e.target.value.toLowerCase(); transactionSearchQuery = e.target.value;
+  $('transactionSearch')?.addEventListener('input',e=>{
+    const v=e.target.value.toLowerCase();
+    transactionSearchQuery = e.target.value;
 
     document.querySelectorAll('#transactionList .transaction-card')
       .forEach(c=>{
         c.style.display=c.textContent.toLowerCase().includes(v)?'':'none';
       });
+  });
+}
 
-}); }
+/* রিসাইকেল বিন */
+async function deleteTransaction(id) {
+  const t=await first(
+    'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
+    [id]
+  );
 
-/* রিসাইকেল বিন */ async function deleteTransaction(id) { const t=await
-first( ‘SELECT * FROM transactions WHERE id=? AND is_deleted=0’, [id] );
+  if(!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
 
-if(!t || !confirm(‘এই লেনদেন রিসাইকেল বিনে পাঠাবেন?’)) return;
-
-try { await run( “INSERT INTO
-recycle_bin(original_table,original_id,record_data)
-VALUES(‘transactions’,?,?)”, [id,JSON.stringify(t)] );
+  try {
+    await run(
+      "INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('transactions',?,?)",
+      [id,JSON.stringify(t)]
+    );
 
     await run(
       'UPDATE transactions SET is_deleted=1 WHERE id=?',
@@ -1396,14 +1555,21 @@ VALUES(‘transactions’,?,?)”, [id,JSON.stringify(t)] );
     alert('রিসাইকেল বিনে পাঠানো হয়েছে।');
     await transactionsPage();
 
-} catch(e) { alert(‘মুছতে সমস্যা:’+e.message); } }
+  } catch(e) {
+    alert('মুছতে সমস্যা: '+e.message);
+  }
+}
 
-async function recycleBinPage() { const deleted=await rows( “SELECT *
-FROM recycle_bin WHERE original_table=‘transactions’ ORDER BY deleted_at
-DESC,id DESC” );
+async function recycleBinPage() {
+  const deleted=await rows(
+    "SELECT * FROM recycle_bin WHERE original_table='transactions' ORDER BY deleted_at DESC,id DESC"
+  );
 
-render(‘রিসাইকেল বিন’, deleted.length ? deleted.map(item=>{ let r={};
-try { r=JSON.parse(item.record_data); } catch {}
+  render('রিসাইকেল বিন',
+    deleted.length
+      ? deleted.map(item=>{
+          let r={};
+          try { r=JSON.parse(item.record_data); } catch {}
 
           return `
             <article class="transaction-card">
@@ -1428,23 +1594,27 @@ try { r=JSON.parse(item.record_data); } catch {}
         }).join('')
       : emptyState('রিসাইকেল বিন খালি'),
     true
+  );
 
-);
+  document.querySelectorAll('[data-restore]').forEach(b=>
+    b.addEventListener('click',()=>restoreTransaction(Number(b.dataset.restore)))
+  );
 
-document.querySelectorAll(‘[data-restore]’).forEach(b=>
-b.addEventListener(‘click’,()=>restoreTransaction(Number(b.dataset.restore)))
-);
+  document.querySelectorAll('[data-permanent]').forEach(b=>
+    b.addEventListener('click',()=>permanentlyDelete(Number(b.dataset.permanent)))
+  );
+}
 
-document.querySelectorAll(‘[data-permanent]’).forEach(b=>
-b.addEventListener(‘click’,()=>permanentlyDelete(Number(b.dataset.permanent)))
-); }
+async function restoreTransaction(id) {
+  const item=await first(
+    'SELECT * FROM recycle_bin WHERE id=?',
+    [id]
+  );
 
-async function restoreTransaction(id) { const item=await first(
-‘SELECT * FROM recycle_bin WHERE id=?’, [id] );
+  if(!item)return;
 
-if(!item)return;
-
-try { const r=JSON.parse(item.record_data);
+  try {
+    const r=JSON.parse(item.record_data);
 
     await run(
       'UPDATE transactions SET is_deleted=0 WHERE id=?',
@@ -1466,30 +1636,50 @@ try { const r=JSON.parse(item.record_data);
     alert('লেনদেন ফিরিয়ে আনা হয়েছে।');
     await recycleBinPage();
 
-} catch(e) { alert(‘Restore করা যায়নি:’+e.message); } }
+  } catch(e) {
+    alert('Restore করা যায়নি: '+e.message);
+  }
+}
 
-async function permanentlyDelete(id) { if(!confirm(‘এই লেনদেন স্থায়ীভাবে
-মুছে ফেলবেন?’))return;
+async function permanentlyDelete(id) {
+  if(!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?'))return;
 
-const item=await first( ‘SELECT * FROM recycle_bin WHERE id=?’, [id] );
+  const item=await first(
+    'SELECT * FROM recycle_bin WHERE id=?',
+    [id]
+  );
 
-if(!item)return;
+  if(!item)return;
 
-await run( ‘DELETE FROM transactions WHERE id=?’, [item.original_id] );
+  await run(
+    'DELETE FROM transactions WHERE id=?',
+    [item.original_id]
+  );
 
-await run( ‘DELETE FROM recycle_bin WHERE id=?’, [id] );
+  await run(
+    'DELETE FROM recycle_bin WHERE id=?',
+    [id]
+  );
 
-alert(‘স্থায়ীভাবে মুছে ফেলা হয়েছে।’); await recycleBinPage(); }
+  alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+  await recycleBinPage();
+}
 
-/* অ্যাকাউন্ট */ async function accountsPage() { const accounts=await
-rows( ‘SELECT * FROM accounts ORDER BY is_active DESC,id DESC’ );
+/* অ্যাকাউন্ট */
+async function accountsPage() {
+  const accounts=await rows(
+    'SELECT * FROM accounts ORDER BY is_active DESC,id DESC'
+  );
 
-const total=await first( ‘SELECT COALESCE(SUM(current_balance_paise),0)
-AS total FROM accounts WHERE is_active=1’ );
+  const total=await first(
+    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
+  );
 
-render(‘অ্যাকাউন্ট’,`
-সক্রিয় অ্যাকাউন্টের মোট ব্যালেন্স
-${money(total?.total)}
+  render('অ্যাকাউন্ট',`
+    <section class="balance-card">
+      <span>সক্রিয় অ্যাকাউন্টের মোট ব্যালেন্স</span>
+      <h1>${money(total?.total)}</h1>
+      <div class="balance-footer">
         মোট ${accounts.filter(a=>Number(a.is_active)).length} টি সক্রিয় অ্যাকাউন্ট
       </div>
     </section>
@@ -1533,23 +1723,28 @@ ${money(total?.total)}
     <p class="helper-text">
       অ্যাকাউন্ট নিষ্ক্রিয় করলে পুরোনো হিসাব অক্ষত থাকবে।
     </p>
+  `,true);
 
-`,true);
+  $('newAccount')?.addEventListener('click',()=>accountForm());
 
-$(‘newAccount’)?.addEventListener(‘click’,()=>accountForm());
+  document.querySelectorAll('[data-account-edit]').forEach(b=>
+    b.addEventListener('click',()=>editAccount(Number(b.dataset.accountEdit)))
+  );
 
-document.querySelectorAll(‘[data-account-edit]’).forEach(b=>
-b.addEventListener(‘click’,()=>editAccount(Number(b.dataset.accountEdit)))
-);
-
-document.querySelectorAll(‘[data-account-toggle]’).forEach(b=>
-b.addEventListener(‘click’,()=>toggleAccount(
-Number(b.dataset.accountToggle), Number(b.dataset.status) )) ); }
+  document.querySelectorAll('[data-account-toggle]').forEach(b=>
+    b.addEventListener('click',()=>toggleAccount(
+      Number(b.dataset.accountToggle),
+      Number(b.dataset.status)
+    ))
+  );
+}
 
 async function accountForm(account=null) {
-editingAccountId=account?.id||null;
+  editingAccountId=account?.id||null;
 
-render(account?‘অ্যাকাউন্ট সম্পাদনা’:‘নতুন অ্যাকাউন্ট’,`
+  render(account?'অ্যাকাউন্ট সম্পাদনা':'নতুন অ্যাকাউন্ট',`
+    <form class="entry-form" id="accountForm">
+
       <label>অ্যাকাউন্টের নাম</label>
 
       <input id="accountName"
@@ -1578,26 +1773,33 @@ render(account?‘অ্যাকাউন্ট সম্পাদনা’:‘
       <button class="save-btn" type="submit">সংরক্ষণ</button>
       <button class="text-action" type="button" id="cancelAccount">বাতিল</button>
     </form>
+  `,true);
 
-`,true);
+  $('cancelAccount')?.addEventListener('click',accountsPage);
+  $('accountForm')?.addEventListener('submit',saveAccount);
+}
 
-$(‘cancelAccount’)?.addEventListener(‘click’,accountsPage);
-$(‘accountForm’)?.addEventListener(‘submit’,saveAccount); }
+async function saveAccount(e) {
+  e.preventDefault();
 
-async function saveAccount(e) { e.preventDefault();
+  const name=$('accountName').value.trim();
+  const type=$('accountType').value;
 
-const
-name=(′accountName′).value.trim(); consttype=(‘accountType’).value;
+  if(!name)return alert('অ্যাকাউন্টের নাম লিখুন।');
 
-if(!name)return alert(‘অ্যাকাউন্টের নাম লিখুন।’);
+  const dup=await first(
+    'SELECT id FROM accounts WHERE lower(name)=lower(?) AND id<>?',
+    [name,editingAccountId||0]
+  );
 
-const dup=await first( ‘SELECT id FROM accounts WHERE
-lower(name)=lower(?) AND id<>?’, [name,editingAccountId||0] );
+  if(dup)return alert('এই নামে অ্যাকাউন্ট আগে থেকেই আছে।');
 
-if(dup)return alert(‘এই নামে অ্যাকাউন্ট আগে থেকেই আছে।’);
-
-try { if(editingAccountId) { await run( ‘UPDATE accounts SET
-name=?,account_type=? WHERE id=?’, [name,type,editingAccountId] );
+  try {
+    if(editingAccountId) {
+      await run(
+        'UPDATE accounts SET name=?,account_type=? WHERE id=?',
+        [name,type,editingAccountId]
+      );
 
       alert('অ্যাকাউন্ট আপডেট হয়েছে।');
 
@@ -1619,32 +1821,47 @@ name=?,account_type=? WHERE id=?’, [name,type,editingAccountId] );
     editingAccountId=null;
     await accountsPage();
 
-} catch(e) { alert(‘অ্যাকাউন্ট সংরক্ষণ করা যায়নি:’+e.message); } }
+  } catch(e) {
+    alert('অ্যাকাউন্ট সংরক্ষণ করা যায়নি: '+e.message);
+  }
+}
 
-async function editAccount(id) { const a=await first( ‘SELECT * FROM
-accounts WHERE id=?’, [id] );
+async function editAccount(id) {
+  const a=await first(
+    'SELECT * FROM accounts WHERE id=?',
+    [id]
+  );
 
-if(a)await accountForm(a); }
+  if(a)await accountForm(a);
+}
 
-async function toggleAccount(id,status) { const next=Number(status)?0:1;
+async function toggleAccount(id,status) {
+  const next=Number(status)?0:1;
 
-if(!next) { const c=await first( ’SELECT COUNT(*) AS total FROM accounts
-WHERE is_active=1’ );
+  if(!next) {
+    const c=await first(
+      'SELECT COUNT(*) AS total FROM accounts WHERE is_active=1'
+    );
 
     if(Number(c?.total||0)<=1) {
       return alert('অন্তত একটি অ্যাকাউন্ট সক্রিয় রাখতে হবে।');
     }
+  }
 
+  if(!confirm(next?'অ্যাকাউন্টটি আবার সক্রিয় করবেন?':'অ্যাকাউন্টটি নিষ্ক্রিয় করবেন?'))return;
+
+  await run(
+    'UPDATE accounts SET is_active=? WHERE id=?',
+    [next,id]
+  );
+
+  await accountsPage();
 }
 
-if(!confirm(next?‘অ্যাকাউন্টটি আবার সক্রিয় করবেন?’:‘অ্যাকাউন্টটি নিষ্ক্রিয়
-করবেন?’))return;
-
-await run( ‘UPDATE accounts SET is_active=? WHERE id=?’, [next,id] );
-
-await accountsPage(); }
-
-/* আরও */ function morePage() { render(‘আরও’,`
+/* আরও */
+function morePage() {
+  render('আরও',`
+    <div class="welcome">
       <div>
         <small>আপনার পরিবারের হিসাব</small>
         <h2>সেটিংস ও অন্যান্য</h2>
@@ -1661,44 +1878,77 @@ await accountsPage(); }
       <button data-more="settings">⚙️ <span>অ্যাপ সেটিংস</span><b>›</b></button>
       <button data-more="about">ⓘ <span>অ্যাপ সম্পর্কে</span><b>›</b></button>
     </div>
+  `);
 
-`);
-
-document.querySelectorAll(‘[data-more]’).forEach(b=>{
-b.addEventListener(‘click’,()=>{ const p=b.dataset.more;
+  document.querySelectorAll('[data-more]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const p=b.dataset.more;
 
       if(p==='accounts')accountsPage();
       else if(p==='recycle')recycleBinPage();
       else if(p==='about')aboutPage();
       else comingSoon(p);
     });
-
-}); }
-
-function aboutPage() { render(‘অ্যাপ
-সম্পর্কে’,<section class="entry-form">       <h2>পারিবারিক খরচ ব্যবস্থাপক</h2>       <p>পরিবারের আয়, ব্যয় ও অ্যাকাউন্টের হিসাব রাখার জন্য তৈরি একটি অফলাইন অ্যাপ।</p>       <p>দৈনন্দিন হিসাবের জন্য ইন্টারনেট প্রয়োজন নেই।</p>       <hr>       <h3>ডেভেলপার</h3>       <p>নাম, ঠিকানা ও ফোন নম্বর পরে যুক্ত করা হবে।</p>     </section>,true);
+  });
 }
 
-function comingSoon(page) { const labels = { transfer:‘ফান্ড ট্রান্সফার’,
-family:‘পরিবারের সদস্য’, shopping:‘বাজারের তালিকা’, debts:‘ধার-দেনা’,
-budget:‘বাজেট’, reports:‘রিপোর্ট’, calendar:‘ক্যালেন্ডার’,
-categories:‘লেনদেনের খাত’, backup:‘ব্যাকআপ ও রিস্টোর’, settings:‘অ্যাপ
-সেটিংস’ };
+function aboutPage() {
+  render('অ্যাপ সম্পর্কে',`
+    <section class="entry-form">
+      <h2>পারিবারিক খরচ ব্যবস্থাপক</h2>
+      <p>পরিবারের আয়, ব্যয় ও অ্যাকাউন্টের হিসাব রাখার জন্য তৈরি একটি অফলাইন অ্যাপ।</p>
+      <p>দৈনন্দিন হিসাবের জন্য ইন্টারনেট প্রয়োজন নেই।</p>
+      <hr>
+      <h3>ডেভেলপার</h3>
+      <p>নাম, ঠিকানা ও ফোন নম্বর পরে যুক্ত করা হবে।</p>
+    </section>
+  `,true);
+}
 
-alert(${labels[page] || 'এই বিভাগ'} পরবর্তী ধাপে তৈরি করা হবে।); }
+function comingSoon(page) {
+  const labels = {
+    transfer:'ফান্ড ট্রান্সফার',
+    family:'পরিবারের সদস্য',
+    shopping:'বাজারের তালিকা',
+    debts:'ধার-দেনা',
+    budget:'বাজেট',
+    reports:'রিপোর্ট',
+    calendar:'ক্যালেন্ডার',
+    categories:'লেনদেনের খাত',
+    backup:'ব্যাকআপ ও রিস্টোর',
+    settings:'অ্যাপ সেটিংস'
+  };
 
-/* নেভিগেশন */ function openPage(page) { if(page===‘home’)homePage();
-else if(page===‘transactions’)transactionsPage(); else
-if(page===‘more’)morePage(); else if(page===‘accounts’)accountsPage();
-else if(page===‘recycle’)recycleBinPage(); else
-if(page===‘backup’)comingSoon(‘backup’); else
-if(page===‘family’)comingSoon(‘family’); else
-if(page===‘income’)openEntry(‘income’); else
-if(page===‘expense’)openEntry(‘expense’); else if( page===‘reports’ ||
-page===‘budget’ || page===‘transfer’ || page===‘shopping’ ||
-page===‘debts’ || page===‘calendar’ ) { comingSoon(page); } }
+  alert(`${labels[page] || 'এই বিভাগ'} পরবর্তী ধাপে তৈরি করা হবে।`);
+}
 
-/* অ্যাপ চালু */ async function startApp() { try { installPremiumTheme();
+/* নেভিগেশন */
+function openPage(page) {
+  if(page==='home')homePage();
+  else if(page==='transactions')transactionsPage();
+  else if(page==='more')morePage();
+  else if(page==='accounts')accountsPage();
+  else if(page==='recycle')recycleBinPage();
+  else if(page==='backup')comingSoon('backup');
+  else if(page==='family')comingSoon('family');
+  else if(page==='income')openEntry('income');
+  else if(page==='expense')openEntry('expense');
+  else if(
+    page==='reports' ||
+    page==='budget' ||
+    page==='transfer' ||
+    page==='shopping' ||
+    page==='debts' ||
+    page==='calendar'
+  ) {
+    comingSoon(page);
+  }
+}
+
+/* অ্যাপ চালু */
+async function startApp() {
+  try {
+    installPremiumTheme();
 
     await initializeDatabase();
 
@@ -1708,7 +1958,8 @@ page===‘debts’ || page===‘calendar’ ) { comingSoon(page); } }
 
     console.log('✓ অফলাইন ডেটাবেস চালু');
 
-} catch(error) { console.error(‘App start error:’,error);
+  } catch(error) {
+    console.error('App start error:',error);
 
     const app=$('app');
 
@@ -1724,7 +1975,7 @@ page===‘debts’ || page===‘calendar’ ) { comingSoon(page); } }
           </section>
         </div>`;
     }
-
-} }
+  }
+}
 
 startApp();
