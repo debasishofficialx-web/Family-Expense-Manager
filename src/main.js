@@ -921,100 +921,6 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
-    /* Final fixed dashboard layout */
-    #pageContent.home-fixed {
-      overflow:hidden!important;
-      overscroll-behavior:none!important;
-      padding:8px 12px 8px!important;
-      display:flex!important;
-      flex-direction:column!important;
-      gap:5px!important;
-      max-width:720px;
-      width:100%;
-      margin:0 auto!important;
-    }
-    #pageContent.home-fixed .home-search {
-      flex:0 0 48px!important;
-      min-height:48px!important;
-      margin:0 0 2px!important;
-      padding:4px 7px 4px 12px!important;
-      gap:5px!important;
-    }
-    #pageContent.home-fixed .home-search input { min-width:0!important; font-size:12px!important; }
-    #pageContent.home-fixed .home-search button {
-      width:42px!important;height:40px!important;min-width:42px!important;
-      border-radius:13px!important;font-size:19px!important;padding:0!important;
-    }
-    #pageContent.home-fixed .balance-card {
-      flex:0 0 auto!important;
-      min-height:116px!important;
-      margin:0!important;
-      padding:13px 16px!important;
-    }
-    #pageContent.home-fixed .balance-card h1 { font-size:clamp(24px,6vw,31px)!important;margin:5px 0 7px!important; }
-    #pageContent.home-fixed .balance-footer { padding-top:7px!important;font-size:10px!important; }
-    #pageContent.home-fixed .section { flex:0 0 auto!important;margin:5px 0!important; }
-    #pageContent.home-fixed .section-heading { margin-bottom:6px!important; }
-    #pageContent.home-fixed .section-heading h3 { font-size:15px!important; }
-    #pageContent.home-fixed .account-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important; }
-    #pageContent.home-fixed .account-tile {
-      min-height:94px!important;padding:7px 4px!important;border-radius:17px!important;
-      display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-    }
-    #pageContent.home-fixed .account-tile .tile-icon { width:43px!important;height:43px!important;font-size:27px!important;margin-bottom:4px!important; }
-    #pageContent.home-fixed .account-tile strong { font-size:12px!important; }
-    #pageContent.home-fixed .account-tile b { font-size:12px!important;margin:3px 0 0!important; }
-    #pageContent.home-fixed .account-tile.cash { background:linear-gradient(145deg,#d9fff4,#8ce8f7)!important; }
-    #pageContent.home-fixed .account-tile.bank { background:linear-gradient(145deg,#f1e5ff,#c4a2ff)!important; }
-    #pageContent.home-fixed .account-tile.upi { background:linear-gradient(145deg,#fff2c8,#ffd35f)!important; }
-    #pageContent.home-fixed .summary-grid {
-      flex:0 0 auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-      gap:7px!important;margin:3px 0 4px!important;
-    }
-    #pageContent.home-fixed .summary-card {
-      padding:9px 8px!important;min-height:82px!important;border-radius:16px!important;
-    }
-    #pageContent.home-fixed .summary-card span { font-size:10px!important; }
-    #pageContent.home-fixed .summary-card h2 { font-size:14px!important;margin:5px 0 2px!important; }
-    #pageContent.home-fixed .summary-card small { font-size:9px!important; }
-    #pageContent.home-fixed .section:has(.action-grid) { margin-top:3px!important; }
-    #pageContent.home-fixed .action-grid {
-      grid-template-columns:repeat(4,minmax(0,1fr))!important;
-      grid-template-rows:repeat(2,minmax(0,1fr))!important;
-      gap:7px!important;
-    }
-    #pageContent.home-fixed .action-btn {
-      min-height:clamp(76px,10vh,94px)!important;
-      height:clamp(76px,10vh,94px)!important;
-      padding:5px 2px!important;gap:3px!important;border-radius:17px!important;
-      font-size:clamp(10px,2.8vw,12px)!important;
-    }
-    #pageContent.home-fixed .action-icon {
-      width:clamp(54px,15vw,68px)!important;height:clamp(54px,15vw,68px)!important;
-      display:grid!important;place-items:center!important;border-radius:17px!important;
-      background:transparent!important;box-shadow:none!important;
-    }
-    #pageContent.home-fixed .action-icon img {
-      width:100%!important;height:100%!important;object-fit:contain!important;
-      filter:drop-shadow(0 5px 5px #17345b35);
-    }
-    #pageContent.home-fixed .welcome,
-    #pageContent.home-fixed .recent-launch,
-    #pageContent.home-fixed .home-recent-list,
-    #pageContent.home-fixed .home-info-grid { display:none!important; }
-    @media (max-height:760px) {
-      #pageContent.home-fixed { gap:3px!important;padding-top:5px!important; }
-      #pageContent.home-fixed .balance-card { min-height:100px!important;padding:10px 14px!important; }
-      #pageContent.home-fixed .account-tile { min-height:82px!important; }
-      #pageContent.home-fixed .summary-card { min-height:72px!important;padding:7px 6px!important; }
-      #pageContent.home-fixed .action-btn { min-height:68px!important;height:68px!important; }
-      #pageContent.home-fixed .action-icon { width:48px!important;height:48px!important; }
-    }
-    @media (max-width:360px) {
-      #pageContent.home-fixed .action-btn { font-size:9px!important; }
-      #pageContent.home-fixed .home-search button { width:36px!important;min-width:36px!important; }
-    }
-
   `;
   document.head.appendChild(style);
 }
@@ -1081,9 +987,11 @@ function section(title, content, action='') {
 }
 
 function actionButton(icon,label,color,action) {
+  const iconFiles = { income:'income', expense:'expense', transfer:'transfer', shopping:'shopping', debts:'debts', budget:'budget', reports:'reports', calendar:'calendar' };
+  const file = iconFiles[action] || 'income';
   return `
     <button class="action-btn" data-action="${esc(action)}">
-      <span class="action-icon ${color}">${icon}</span>
+      <span class="action-icon ${color}"><img src="/icons/${file}.png" alt="" loading="eager"></span>
       <span>${esc(label)}</span>
     </button>`;
 }
@@ -1106,107 +1014,74 @@ async function homePage() {
   );
   const accounts = await activeAccounts();
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-  const types = [
-    {type:'cash', label:'নগদ', icon:'💵', cls:'cash'},
-    {type:'bank', label:'ব্যাঙ্ক', icon:'🏦', cls:'bank'},
-    {type:'upi', label:'UPI', icon:'📱', cls:'upi'}
-  ];
-  const accountHTML = types.map(item => {
-    const a = accounts.find(x => x.account_type === item.type);
-    return `
-      <button class="account-tile ${item.cls}" data-action="accounts" type="button">
-        <span class="tile-icon account-3d-icon">${item.icon}</span>
-        <strong>${item.label}</strong>
-        <b>${money(a?.current_balance_paise || 0)}</b>
-      </button>`;
-  }).join('');
-
-  const iconAction = (file,label,color,action) => `
-    <button class="action-btn" data-action="${action}" type="button">
-      <span class="action-icon ${color}">
-        <img src="/icons/${file}.png" alt="" loading="eager">
-      </span>
-      <span>${label}</span>
-    </button>`;
+  const accountIcons = { cash:'💵', bank:'🏛️', upi:'📱', other:'👛' };
+  const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
+  const preferred = ['cash','bank','upi'];
+  const orderedAccounts = [...accounts].sort((a,b) => {
+    const ai=preferred.indexOf(a.account_type), bi=preferred.indexOf(b.account_type);
+    return (ai<0?99:ai)-(bi<0?99:bi);
+  });
+  const accountHTML = orderedAccounts.slice(0,3).map(a => `
+    <button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">
+      <div class="tile-icon">${accountIcons[a.account_type] || '👛'}</div>
+      <strong>${esc(a.account_type==='cash'?'নগদ':a.account_type==='bank'?'ব্যাঙ্ক':a.account_type==='upi'?'UPI':a.name)}</strong>
+      <b>${money(a.current_balance_paise)}</b>
+    </button>
+  `).join('');
+  const missing = preferred.filter(type => !accounts.some(a=>a.account_type===type)).map(type=>({
+    account_type:type,name:type==='cash'?'নগদ':type==='bank'?'ব্যাঙ্ক':'UPI',current_balance_paise:0
+  }));
+  const tiles = accountHTML + missing.map(a=>`
+    <button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">
+      <div class="tile-icon">${accountIcons[a.account_type]}</div><strong>${a.name}</strong><b>${money(0)}</b>
+    </button>`).join('');
 
   render('হোম', `
     <form class="home-search" id="homeSearchForm">
       <span class="search-symbol">⌕</span>
-      <input id="homeSearchInput" type="search"
-        placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন"
-        aria-label="দ্রুত সার্চ">
+      <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">
       <button type="submit" aria-label="সার্চ করুন">🔍</button>
-      <button type="button" id="voiceSearchBtn" aria-label="ভয়েস সার্চ">🎙️</button>
-      <button type="button" id="homeFilterBtn" aria-label="ফিল্টার">☷</button>
     </form>
-
     <section class="balance-card premium-balance">
       <div class="balance-visual">💰</div>
       <div class="balance-content">
-        <div class="balance-top">
-          <span>মোট ব্যালেন্স</span>
-          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">
-            ${balanceVisible?'◉':'◎'}
-          </button>
+        <div class="balance-top"><span>মোট ব্যালেন্স</span>
+          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
         </div>
         <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
-        <div class="balance-footer">
-          <span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span>
-          <span>${accounts.length} টি অ্যাকাউন্ট</span>
-        </div>
+        <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>
       </div>
     </section>
-
-    ${section('আমার অ্যাকাউন্ট', `
-      <div class="account-grid">${accountHTML}</div>
-    `, '<button class="text-action" data-action="accounts">সব দেখুন ›</button>')}
-
+    <section class="section account-section">
+      <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>
+      <div class="account-grid">${tiles}</div>
+    </section>
     <div class="summary-grid premium-summary">
       <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
       <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>
       <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
     </div>
-
-    ${section('দ্রুত কাজ', `
+    <section class="section quick-section">
+      <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
       <div class="action-grid">
-        ${iconAction('income','আয় যোগ','green','income')}
-        ${iconAction('expense','ব্যয় যোগ','orange','expense')}
-        ${iconAction('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${iconAction('shopping','বাজার লিস্ট','purple','shopping')}
-        ${iconAction('debts','ধার-দেনা','yellow','debts')}
-        ${iconAction('budget','বাজেট','pink','budget')}
-        ${iconAction('reports','রিপোর্ট','cyan','reports')}
-        ${iconAction('calendar','ক্যালেন্ডার','violet','calendar')}
+        ${actionButton('','আয় যোগ','green','income')}
+        ${actionButton('','ব্যয় যোগ','orange','expense')}
+        ${actionButton('','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${actionButton('','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('','ধার-দেনা','yellow','debts')}
+        ${actionButton('','বাজেট','pink','budget')}
+        ${actionButton('','রিপোর্ট','cyan','reports')}
+        ${actionButton('','ক্যালেন্ডার','violet','calendar')}
       </div>
-    `)}
+    </section>
   `);
-
   bindActions();
-  $('toggleBalance')?.addEventListener('click', () => {
-    balanceVisible = !balanceVisible;
-    homePage();
-  });
+  $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
   $('homeSearchForm')?.addEventListener('submit', e => {
-    e.preventDefault();
-    transactionSearchQuery = $('homeSearchInput')?.value?.trim() || '';
-    transactionsPage();
-  });
-  $('homeFilterBtn')?.addEventListener('click', () => transactionsPage());
-  $('voiceSearchBtn')?.addEventListener('click', () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert('এই ডিভাইসে ভয়েস সার্চ সমর্থিত নয়।');
-      return;
-    }
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'bn-IN';
-    recognition.onresult = event => {
-      $('homeSearchInput').value = event.results[0][0].transcript;
-      $('homeSearchForm').requestSubmit();
-    };
-    recognition.start();
+    e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
   });
 }
+
 /* লেনদেন কার্ড */
 function transactionCard(t) {
   const inc = t.transaction_type === 'income';
