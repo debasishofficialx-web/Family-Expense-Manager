@@ -921,6 +921,79 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
+    /* FINAL FLAT DESIGN: no 3D, glow, image icons or decorative shadows */
+    body, #app { background:#f4f7fb!important; }
+    .topbar {
+      background:#173866!important;
+      box-shadow:none!important;
+    }
+    .welcome, .premium-welcome, .transaction-card, .summary-card,
+    .account-tile, .action-btn, .recent-launch, .home-info-card,
+    .entry-form, .empty-state, .more-list button {
+      box-shadow:none!important;
+      background-image:none!important;
+    }
+    .premium-welcome, .welcome { background:#ffffff!important; border:1px solid #e5ebf3!important; }
+    .balance-card, .premium-balance {
+      background:#17477f!important;
+      border:0!important;
+      box-shadow:none!important;
+    }
+    .balance-card:after { display:none!important; }
+    .balance-visual {
+      background:#ffffff20!important;
+      border:1px solid #ffffff35!important;
+      box-shadow:none!important;
+    }
+    .account-tile.cash { background:#e3f7fb!important; }
+    .account-tile.bank { background:#f0eaff!important; }
+    .account-tile.upi { background:#fff5d9!important; }
+    .account-tile.other { background:#e5f7ed!important; }
+    .account-tile .tile-icon { background:#ffffff!important; box-shadow:none!important; }
+    .summary-card.income { background:#e8f8ef!important; }
+    .summary-card.expense { background:#fff0f1!important; }
+    .summary-card.savings { background:#e7f4ff!important; }
+    .action-btn {
+      background:#ffffff!important;
+      border:1px solid #e5ebf3!important;
+      transform:none!important;
+    }
+    .action-btn:active { transform:none!important; }
+    .action-icon {
+      width:46px!important;
+      height:46px!important;
+      display:grid!important;
+      place-items:center!important;
+      border:0!important;
+      border-radius:13px!important;
+      font-size:27px!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      background-image:none!important;
+    }
+    .action-icon.green { background:#dff5e7!important; }
+    .action-icon.orange { background:#fff0df!important; }
+    .action-icon.blue { background:#e2efff!important; }
+    .action-icon.purple { background:#eee7ff!important; }
+    .action-icon.yellow { background:#fff4d8!important; }
+    .action-icon.pink { background:#ffeaf2!important; }
+    .action-icon.cyan { background:#e2f7fc!important; }
+    .action-icon.violet { background:#f0eaff!important; }
+    .recent-launch {
+      background:#e8f1fc!important;
+      border:1px solid #d9e6f5!important;
+    }
+    .recent-launch-icon, .recent-launch-arrow {
+      background:#ffffff!important;
+      color:#17477f!important;
+      box-shadow:none!important;
+    }
+    .home-info-card { background:#ffffff!important; border:1px solid #e5ebf3!important; }
+    .home-info-icon { background:#e8f1fc!important; }
+    .transaction-card { border:1px solid #e5ebf3!important; }
+    .summary-card { border:1px solid #e5ebf3!important; }
+    .save-btn { background:#245b9e!important; }
+
   `;
   document.head.appendChild(style);
 }
@@ -987,11 +1060,9 @@ function section(title, content, action='') {
 }
 
 function actionButton(icon,label,color,action) {
-  const iconFiles = { income:'income', expense:'expense', transfer:'transfer', shopping:'shopping', debts:'debts', budget:'budget', reports:'reports', calendar:'calendar' };
-  const file = iconFiles[action] || 'income';
   return `
-    <button class="action-btn" data-action="${esc(action)}">
-      <span class="action-icon ${color}"><img src="/icons/${file}.png" alt="" loading="eager"></span>
+    <button class="action-btn" data-action="${esc(action)}" type="button">
+      <span class="action-icon ${color}" aria-hidden="true">${icon}</span>
       <span>${esc(label)}</span>
     </button>`;
 }
@@ -1064,14 +1135,14 @@ async function homePage() {
     <section class="section quick-section">
       <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
       <div class="action-grid">
-        ${actionButton('','আয় যোগ','green','income')}
-        ${actionButton('','ব্যয় যোগ','orange','expense')}
-        ${actionButton('','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${actionButton('','বাজার লিস্ট','purple','shopping')}
-        ${actionButton('','ধার-দেনা','yellow','debts')}
-        ${actionButton('','বাজেট','pink','budget')}
-        ${actionButton('','রিপোর্ট','cyan','reports')}
-        ${actionButton('','ক্যালেন্ডার','violet','calendar')}
+        ${actionButton('💰','আয় যোগ','green','income')}
+        ${actionButton('💸','ব্যয় যোগ','orange','expense')}
+        ${actionButton('🔄','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${actionButton('🛒','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('🤝','ধার-দেনা','yellow','debts')}
+        ${actionButton('🎯','বাজেট','pink','budget')}
+        ${actionButton('📊','রিপোর্ট','cyan','reports')}
+        ${actionButton('📅','ক্যালেন্ডার','violet','calendar')}
       </div>
     </section>
   `);
@@ -1213,9 +1284,8 @@ async function openEntry(type, transaction=null) {
     </form>
   `,true);
 
-  // আয়/ব্যয় বদলালেও সম্পাদনার মূল লেনদেনের ID ধরে রাখুন।
   document.querySelectorAll('[data-type]').forEach(b =>
-    b.addEventListener('click', () => openEntry(b.dataset.type, transaction))
+    b.addEventListener('click',()=>openEntry(b.dataset.type))
   );
 
   $('cancelEntry')?.addEventListener('click',homePage);
