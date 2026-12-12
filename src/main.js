@@ -994,6 +994,56 @@ function installPremiumTheme() {
     .summary-card { border:1px solid #e5ebf3!important; }
     .save-btn { background:#245b9e!important; }
 
+    /* Bright illustrated icons: only account tiles + Quick Actions */
+    #pageContent.home-fixed .action-icon {
+      width:58px!important;
+      height:58px!important;
+      padding:3px!important;
+      border-radius:16px!important;
+      background:#f4f8ff!important;
+      box-shadow:none!important;
+    }
+    #pageContent.home-fixed .action-icon svg {
+      display:block;
+      width:100%;
+      height:100%;
+      overflow:visible;
+    }
+    #pageContent.home-fixed .action-icon.green { background:#e4f9ed!important; }
+    #pageContent.home-fixed .action-icon.orange { background:#fff0df!important; }
+    #pageContent.home-fixed .action-icon.blue { background:#e5f2ff!important; }
+    #pageContent.home-fixed .action-icon.purple { background:#f1eaff!important; }
+    #pageContent.home-fixed .action-icon.yellow { background:#fff5d9!important; }
+    #pageContent.home-fixed .action-icon.pink { background:#ffedf5!important; }
+    #pageContent.home-fixed .action-icon.cyan { background:#e5f8ff!important; }
+    #pageContent.home-fixed .action-icon.violet { background:#f1ebff!important; }
+    #pageContent.home-fixed .account-tile .tile-icon {
+      width:58px!important;
+      height:58px!important;
+      margin:0 auto 7px!important;
+      padding:5px!important;
+      border-radius:16px!important;
+      background:#ffffff!important;
+      border:0!important;
+      box-shadow:none!important;
+      font-size:0!important;
+    }
+    #pageContent.home-fixed .account-tile .tile-icon svg {
+      display:block;
+      width:100%;
+      height:100%;
+    }
+    #pageContent.home-fixed .account-tile.cash .tile-icon { background:#e8f6ff!important; }
+    #pageContent.home-fixed .account-tile.bank .tile-icon { background:#f0eaff!important; }
+    #pageContent.home-fixed .account-tile.upi .tile-icon { background:#fff5df!important; }
+    @media(max-width:380px) {
+      #pageContent.home-fixed .action-icon,
+      #pageContent.home-fixed .account-tile .tile-icon {
+        width:52px!important;
+        height:52px!important;
+      }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -1059,10 +1109,29 @@ function section(title, content, action='') {
     </section>`;
 }
 
-function actionButton(icon,label,color,action) {
+/* উজ্জ্বল Flat Illustrated SVG Icons — কোনো PNG/public/icons প্রয়োজন নেই */
+const illustratedIcons = {
+  walletGreen: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#08a875"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#72d52c"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#38bd38"/><path d="M39 27h17v17H39a7 7 0 0 1 0-17Z" fill="#07966d"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
+  walletOrange: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#ff7900"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#ffc400"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#ff9d00"/><path d="M39 27h17v17H39a7 7 0 0 1 0-14Z" fill="#e85b00"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
+  transfer: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 22h39l-9-9 5-5 17 17-17 17-5-5 9-9H9Z" fill="#1688ed"/><path d="M55 42H16l9 9-5 5L3 39l17-17 5 5-9 9h39Z" fill="#0870d5"/></svg>`,
+  cart: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 12h7l6 31h31l7-23H18" fill="none" stroke="#ed7a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 21h32l-5 17H25Z" fill="#ff9d00"/><path d="m27 21 4-10 7 10m2 0 7-12 5 12" fill="#38b84a"/><circle cx="26" cy="51" r="5" fill="#e66b00"/><circle cx="48" cy="51" r="5" fill="#e66b00"/><path d="M32 27h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  handshake: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="m5 25 13-12 12 7-12 19Z" fill="#f16d45"/><path d="m59 25-13-12-12 7 12 19Z" fill="#16a86e"/><path d="m18 26 10-8q4-3 8 0l4 3 7 7-14 16q-3 3-6 0l-9-9Z" fill="#ffc27b"/><path d="m24 30 8 8q3 3 6 0l8-9" fill="none" stroke="#d9824c" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="11" r="9" fill="#f5b51b"/><text x="32" y="15" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">₹</text></svg>`,
+  pie: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 7a25 25 0 0 0 0 50V32Z" fill="#b64be8"/><path d="M35 7v22h22A25 25 0 0 0 35 7Z" fill="#1689ee"/><path d="M35 35v22a25 25 0 0 0 22-22Z" fill="#20b9d6"/><path d="M35 32h22" stroke="#fff" stroke-width="3"/></svg>`,
+  chart: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="35" width="9" height="20" rx="3" fill="#16a5ef"/><rect x="23" y="25" width="9" height="30" rx="3" fill="#1688e8"/><rect x="38" y="13" width="9" height="42" rx="3" fill="#0874d8"/><rect x="53" y="5" width="7" height="50" rx="3" fill="#25b7ee"/><path d="M5 59h55" stroke="#0874d8" stroke-width="4" stroke-linecap="round"/></svg>`,
+  calendar: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="13" width="48" height="45" rx="8" fill="#a936d5"/><rect x="13" y="20" width="38" height="32" rx="4" fill="#f8eaff"/><path d="M8 23h48" stroke="#d45bea" stroke-width="6"/><path d="M20 7v13M44 7v13" stroke="#8d27c2" stroke-width="6" stroke-linecap="round"/><g fill="#b64be1"><rect x="19" y="29" width="7" height="6" rx="2"/><rect x="29" y="29" width="7" height="6" rx="2"/><rect x="39" y="29" width="7" height="6" rx="2"/><rect x="19" y="39" width="7" height="6" rx="2"/><rect x="29" y="39" width="7" height="6" rx="2"/><rect x="39" y="39" width="7" height="6" rx="2"/></g></svg>`,
+  cash: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="22" width="45" height="34" rx="7" fill="#087fbd"/><path d="M14 22 40 9q5-2 8 3l5 10" fill="#76cf35"/><path d="m14 22 25-12q5-2 8 3l5 9" fill="#39b943"/><path d="M39 31h18v16H39a7 7 0 0 1 0-16Z" fill="#075f9e"/><circle cx="45" cy="39" r="3" fill="#fff"/></svg>`,
+  bank: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 22 32 7l27 15Z" fill="#246ce4"/><path d="M9 25h46v5H9Z" fill="#174fbe"/><path d="M13 31h7v21h-7Zm16 0h7v21h-7Zm16 0h7v21h-7Z" fill="#497df0"/><path d="M7 53h50v6H7Z" fill="#174fbe"/><circle cx="32" cy="17" r="3" fill="#9ed4ff"/></svg>`,
+  upi: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 7 29 32 10 57h11l20-25L21 7Z" fill="#f28a16"/><path d="M28 7 47 32 28 57h12l19-25L40 7Z" fill="#13a66b"/><path d="m39 17 17 15-17 15" fill="none" stroke="#0b8c5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+function illustratedIcon(name) {
+  return illustratedIcons[name] || illustratedIcons.walletGreen;
+}
+
+function actionButton(iconName,label,color,action) {
   return `
     <button class="action-btn" data-action="${esc(action)}" type="button">
-      <span class="action-icon ${color}" aria-hidden="true">${icon}</span>
+      <span class="action-icon ${color}" aria-hidden="true">${illustratedIcon(iconName)}</span>
       <span>${esc(label)}</span>
     </button>`;
 }
@@ -1085,7 +1154,7 @@ async function homePage() {
   );
   const accounts = await activeAccounts();
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-  const accountIcons = { cash:'💵', bank:'🏛️', upi:'📱', other:'👛' };
+  const accountIcons = { cash:'cash', bank:'bank', upi:'upi', other:'cash' };
   const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
   const preferred = ['cash','bank','upi'];
   const orderedAccounts = [...accounts].sort((a,b) => {
@@ -1094,7 +1163,7 @@ async function homePage() {
   });
   const accountHTML = orderedAccounts.slice(0,3).map(a => `
     <button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">
-      <div class="tile-icon">${accountIcons[a.account_type] || '👛'}</div>
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash')}</div>
       <strong>${esc(a.account_type==='cash'?'নগদ':a.account_type==='bank'?'ব্যাঙ্ক':a.account_type==='upi'?'UPI':a.name)}</strong>
       <b>${money(a.current_balance_paise)}</b>
     </button>
@@ -1104,7 +1173,7 @@ async function homePage() {
   }));
   const tiles = accountHTML + missing.map(a=>`
     <button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">
-      <div class="tile-icon">${accountIcons[a.account_type]}</div><strong>${a.name}</strong><b>${money(0)}</b>
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type])}</div><strong>${a.name}</strong><b>${money(0)}</b>
     </button>`).join('');
 
   render('হোম', `
@@ -1135,14 +1204,14 @@ async function homePage() {
     <section class="section quick-section">
       <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
       <div class="action-grid">
-        ${actionButton('💰','আয় যোগ','green','income')}
-        ${actionButton('💸','ব্যয় যোগ','orange','expense')}
-        ${actionButton('🔄','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${actionButton('🛒','বাজার লিস্ট','purple','shopping')}
-        ${actionButton('🤝','ধার-দেনা','yellow','debts')}
-        ${actionButton('🎯','বাজেট','pink','budget')}
-        ${actionButton('📊','রিপোর্ট','cyan','reports')}
-        ${actionButton('📅','ক্যালেন্ডার','violet','calendar')}
+        ${actionButton('walletGreen','আয় যোগ','green','income')}
+        ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
+        ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${actionButton('cart','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('handshake','ধার-দেনা','yellow','debts')}
+        ${actionButton('pie','বাজেট','pink','budget')}
+        ${actionButton('chart','রিপোর্ট','cyan','reports')}
+        ${actionButton('calendar','ক্যালেন্ডার','violet','calendar')}
       </div>
     </section>
   `);
