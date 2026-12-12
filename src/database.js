@@ -148,6 +148,8 @@ CREATE INDEX IF NOT EXISTS idx_shopping_list
 ON shopping_items(list_id);
 `;
 
+/* Database চালু করা */
+
 export async function initializeDatabase() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('SQLite চালাতে Android অ্যাপ ব্যবহার করুন।');
@@ -157,18 +159,19 @@ export async function initializeDatabase() {
     return database;
   }
 
-  try {
-    const consistency = await sqlite.checkConnectionsConsistency();
+  let connection = null;
 
-    const connectionCheck = await sqlite.isConnection(
-      DATABASE_NAME,
-      false
-    );
+  try {
+    const consistency =
+      await sqlite.checkConnectionsConsistency();
+
+    const connectionCheck =
+      await sqlite.isConnection(DATABASE_NAME, false);
 
     const exists = connectionCheck.result;
 
     if (consistency.result && exists) {
-      database = await sqlite.retrieveConnection(
+      connection = await sqlite.retrieveConnection(
         DATABASE_NAME,
         false
       );
@@ -177,7 +180,7 @@ export async function initializeDatabase() {
         await sqlite.closeConnection(DATABASE_NAME, false);
       }
 
-      database = await sqlite.createConnection(
+      connection = await sqlite.createConnection(
         DATABASE_NAME,
         false,
         'no-encryption',
@@ -186,17 +189,46 @@ export async function initializeDatabase() {
       );
     }
 
-    await database.open();
+    await connection.open();
 
-    await database.execute(schema);
+    await connection.execute(schema);
 
-    await seedDefaults(database);
+    await seedDefaults(connection);
+
+    database = connection;
 
     return database;
 
   } catch (error) {
+    console.error(
+      'Database initialization failed:',
+      error
+    );
+
+    if (connection) {
+      try {
+        await connection.close();
+      } catch (closeError) {
+        console.error(
+          'Database cleanup failed:',
+          closeError
+        );
+      }
+
+      try {
+        await sqlite.closeConnection(
+          DATABASE_NAME,
+          false
+        );
+      } catch (closeError) {
+        console.error(
+          'Connection cleanup failed:',
+          closeError
+        );
+      }
+    }
+
     database = null;
-    console.error('Database initialization failed:', error);
     throw error;
   }
 }
@@ -262,7 +294,9 @@ async function seedDefaults(db) {
 
 export function getDatabase() {
   if (!database) {
-    throw new Error('প্রথমে Database চালু করতে হবে।');
+    throw new Error(
+      'প্রথমে Database চালু করতে হবে।'
+    );
   }
 
   return database;
@@ -273,12 +307,23 @@ export function getDatabase() {
 export async function closeDatabase() {
   if (!database) return;
 
+  const connection = database;
+  database = null;
+
   try {
-    await database.close();
-    await sqlite.closeConnection(DATABASE_NAME, false);
-    database = null;
+    await connection.close();
+
+    await sqlite.closeConnection(
+      DATABASE_NAME,
+      false
+    );
+
   } catch (error) {
-    console.error('Database close failed:', error);
+    console.error(
+      'Database close failed:',
+      error
+    );
+
     throw error;
   }
 }
