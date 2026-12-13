@@ -45,11 +45,10 @@ function downloadJson(filename, jsonText) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function renderBackupPage(db) {
-  const root = document.getElementById('pageContent');
-  if (!root) throw new Error('ব্যাকআপ পেজ পাওয়া যায়নি।');
+export function renderBackupPage(db, render) {
+  if (typeof render !== 'function') throw new Error('পেজ রেন্ডার করা যায়নি।');
 
-  root.innerHTML = `
+  render('ব্যাকআপ ও রিস্টোর', `
     <section class="entry-form">
       <div style="font-size:38px;text-align:center">💾</div>
       <h2 style="text-align:center;color:#102b5c">ডেটাবেস ব্যাকআপ</h2>
@@ -70,8 +69,10 @@ export function renderBackupPage(db) {
     <p style="font-size:12px;color:#77849a;text-align:center;margin:14px 4px">
       ব্যাকআপ ফাইলটি ফোনের নিরাপদ জায়গায় রাখুন। অ্যাপ আনইনস্টল বা ফোন পরিবর্তনের আগে নতুন ব্যাকআপ নিন।
     </p>
-  `;
+  `, false);
 
+  const root = document.getElementById('pageContent');
+  if (!root) throw new Error('ব্যাকআপ পেজ পাওয়া যায়নি।');
   const backupButton = root.querySelector('#createBackup');
   const restoreButton = root.querySelector('#restoreBackup');
   const fileInput = root.querySelector('#restoreFile');
@@ -137,6 +138,32 @@ export function renderBackupPage(db) {
         throw new Error('এই ফাইলটি সঠিক Family Expense Manager ব্যাকআপ নয়।');
       }
 
+      const allowedColumns = {
+        family_members: ['id','name','relation','created_at'],
+        accounts: ['id','name','account_type','opening_balance_paise','current_balance_paise','is_active','created_at'],
+        categories: ['id','name','category_type','icon','is_active'],
+        transactions: ['id','transaction_type','amount_paise','account_id','category_id','member_id','title','note','transaction_date','created_at','updated_at','is_deleted'],
+        fund_transfers: ['id','from_account_id','to_account_id','amount_paise','note','transfer_date','created_at'],
+        budgets: ['id','category_id','budget_amount_paise','month','year','created_at'],
+        debts: ['id','person_name','debt_type','principal_paise','remaining_paise','due_date','note','created_at'],
+        shopping_lists: ['id','name','list_date','is_completed'],
+        shopping_items: ['id','list_id','item_name','quantity','unit','estimated_price_paise','actual_price_paise','is_purchased','expense_transaction_id','note'],
+        app_notes: ['id','title','note','reminder_date','created_at'],
+        recycle_bin: ['id','original_table','original_id','record_data','deleted_at']
+      };
+
+      for (const table of BACKUP_TABLES) {
+        for (const row of backup.tables[table]) {
+          if (!row || typeof row !== 'object' || Array.isArray(row)) {
+            throw new Error(`${table} টেবিলের ডেটা সঠিক নয়।`);
+          }
+          const columns = Object.keys(row);
+          if (!columns.length || columns.some(column => !allowedColumns[table].includes(column))) {
+            throw new Error(`${table} টেবিলের কলাম সঠিক নয়।`);
+          }
+        }
+      }
+
       const insertOrder = BACKUP_TABLES;
       const statements = [];
 
@@ -146,15 +173,7 @@ export function renderBackupPage(db) {
 
       for (const table of insertOrder) {
         for (const row of backup.tables[table]) {
-          if (!row || typeof row !== 'object' || Array.isArray(row)) {
-            throw new Error(`${table} টেবিলের ডেটা সঠিক নয়।`);
-          }
-
           const columns = Object.keys(row);
-          if (!columns.length || columns.some(column => !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(column))) {
-            throw new Error(`${table} টেবিলের কলাম সঠিক নয়।`);
-          }
-
           const placeholders = columns.map(() => '?').join(',');
           const columnSql = columns.map(column => `"${column}"`).join(',');
           statements.push({
@@ -165,7 +184,7 @@ export function renderBackupPage(db) {
       }
 
       await db.executeSet(statements, true);
-      restoreStatus.textContent = 'Restore সফল হয়েছে। অ্যাপের হিসাব নতুন করে দেখাতে পেজ রিফ্রেশ করুন।';
+      restoreStatus.textContent = 'Restore সফল হয়েছে। অ্যাপের তথ্য আপডেট করা হচ্ছে...';
       alert('ব্যাকআপ সফলভাবে Restore হয়েছে। অ্যাপটি এখন রিফ্রেশ হবে।');
       window.location.reload();
     } catch (error) {
