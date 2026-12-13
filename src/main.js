@@ -6,6 +6,7 @@ let currentPage = 'home';
 let entryType = 'expense';
 let editingTransactionId = null;
 let editingAccountId = null;
+let editingTransferId = null;
 let transactionFilter = 'all';
 let balanceVisible = true;
 let transactionSearchQuery = '';
@@ -1665,6 +1666,210 @@ async function permanentlyDelete(id) {
   await recycleBinPage();
 }
 
+
+/* ফান্ড ট্রান্সফার: একই ডেটাবেস ট্রান্সফ্যাকশনে হিসাব ও রেকর্ড আপডেট */
+async function transferPage() {
+  const transfers = await rows(`
+    SELECT f.*, a.name AS from_name, b.name AS to_name
+    FROM fund_transfers f
+    JOIN accounts a ON a.id=f.from_account_id
+    JOIN accounts b ON b.id=f.to_account_id
+    ORDER BY f.transfer_date DESC, f.id DESC
+  `);
+
+  const total = transfers.reduce((sum, item) => sum + Number(item.amount_paise || 0), 0);
+
+  render('ফান্ড ট্রান্সফার', `
+    <section class="balance-card">
+      <span>মোট ট্রান্সফার</span>
+      <h1>${money(total)}</h1>
+      <div class="balance-footer">
+        <span>মোট ${transfers.length} টি ট্রান্সফার</span>
+        <span>অ্যাকাউন্টের মধ্যে টাকা স্থানান্তর</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h3>নতুন ফান্ড ট্রান্সফার</h3>
+      </div>
+      <button class="save-btn" type="button" id="newTransfer">＋ ট্রান্সফার করুন</button>
+    </section>
+
+    <section class="section">
+      <div class="section-heading"><h3>ট্রান্সফারের ইতিহাস</h3></div>
+      <div class="transaction-list">
+        ${transfers.map(t => `
+          <article class="transaction-card">
+            <div class="transaction-card-main">
+              <div class="transaction-card-icon income">⇄</div>
+              <div class="transaction-card-info">
+                <strong>${esc(t.from_name)} → ${esc(t.to_name)}</strong>
+                <small>${dateText(t.transfer_date)}${t.note ? ' · ' + esc(t.note) : ''}</small>
+              </div>
+              <strong class="transaction-amount">${money(t.amount_paise)}</strong>
+            </div>
+            <div class="transaction-actions">
+              <button data-transfer-edit="${t.id}">সম্পাদনা</button>
+              <button class="danger-action" data-transfer-delete="${t.id}">মুছুন</button>
+            </div>
+          </article>
+        `).join('') || emptyState('এখনও কোনো ট্রান্সফার হয়নি', 'নতুন ট্রান্সফার করলে এখানে দেখা যাবে।')}
+      </div>
+    </section>
+  `, true);
+
+  $('newTransfer')?.addEventListener('click', () => transferForm());
+  document.querySelectorAll('[data-transfer-edit]').forEach(button =>
+    button.addEventListener('click', () => editTransfer(Number(button.dataset.transferEdit)))
+  );
+  document.querySelectorAll('[data-transfer-delete]').forEach(button =>
+    button.addEventListener('click', () => deleteTransfer(Number(button.dataset.transferDelete)))
+  );
+}
+
+async function transferForm(transfer = null) {
+  editingTransferId = transfer?.id || null;
+
+  const accounts = await activeAccounts();
+  if (accounts.length < 2) {
+    editingTransferId = null;
+    alert('ফান্ড ট্রান্সফারের জন্য অন্তত ২টি সক্রিয় অ্যাকাউন্ট প্রয়োজন।');
+    return accountsPage();
+  }
+
+  const options = accounts.map(account => `
+    <option value="${account.id}">${esc(account.name)} — ${money(account.current_balance_paise)}</option>
+  `).join('');
+
+  render(transfer ? 'ফান্ড ট্রান্সফার সম্পাদনা' : 'নতুন ফান্ড ট্রান্সফার', `
+    <form class="entry-form" id="transferForm">
+      <label>যে অ্যাকাউন্ট থেকে টাকা যাবে</label>
+      <select id="transferFrom" required>${options}</select>
+
+      <label>যে অ্যাকাউন্টে টাকা যাবে</label>
+      <select id="transferTo" required>${options}</select>
+
+      <label>পরিমাণ (₹)</label>
+      <input id="transferAmount" type="number" min="0.01" step="0.01"
+        placeholder="যেমন 100.00" required
+        value="${transfer ? (Number(transfer.amount_paise) / 100).toFixed(2) : ''}">
+
+      <label>তারিখ</label>
+      <input id="transferDate" type="date" required
+        value="${transfer?.transfer_date || today()}">
+
+      <label>বিবরণ (ঐচ্ছিক)</label>
+      <textarea id="transferNote" rows="3" placeholder="যেমন: নগদ থেকে ব্যাংকে জমা">${esc(transfer?.note || '')}</textarea>
+
+      <button class="save-btn" type="submit">ট্রান্সফার সংরক্ষণ করুন</button>
+      <button class="text-action" type="button" id="cancelTransfer">বাতিল</button>
+    </form>
+  `, true);
+
+  if (transfer) {
+    $('transferFrom').value = String(transfer.from_account_id);
+    $('transferTo').value = String(transfer.to_account_id);
+  }
+
+  $('cancelTransfer')?.addEventListener('click', transferPage);
+  $('transferForm')?.addEventListener('submit', saveTransfer);
+}
+
+async function saveTransfer(event) {
+  event.preventDefault();
+
+  const fromId = Number($('transferFrom').value);
+  const toId = Number($('transferTo').value);
+  const amount = toPaise($('transferAmount').value);
+  const date = $('transferDate').value || today();
+  const note = $('transferNote').value.trim();
+
+  if (!fromId || !toId || fromId === toId) {
+    return alert('আলাদা উৎস ও গন্তব্য অ্যাকাউন্ট নির্বাচন করুন।');
+  }
+  if (amount === null || amount <= 0) {
+    return alert('সঠিক ট্রান্সফারের পরিমাণ লিখুন।');
+  }
+
+  try {
+    const fromAccount = await first(
+      'SELECT * FROM accounts WHERE id=? AND is_active=1', [fromId]
+    );
+    const toAccount = await first(
+      'SELECT * FROM accounts WHERE id=? AND is_active=1', [toId]
+    );
+    if (!fromAccount || !toAccount) {
+      return alert('উৎস ও গন্তব্য—দুটি অ্যাকাউন্টই সক্রিয় থাকতে হবে।');
+    }
+
+    let old = null;
+    if (editingTransferId) {
+      old = await first('SELECT * FROM fund_transfers WHERE id=?', [editingTransferId]);
+      if (!old) throw new Error('পুরোনো ট্রান্সফার পাওয়া যায়নি।');
+    }
+
+    // সম্পাদনার সময় পুরোনো ট্রান্সফার আগে উল্টে দেওয়ার পর উৎস অ্যাকাউন্টে
+    // যে ব্যালেন্স থাকবে, সেটিই পর্যাপ্ত কি না যাচাই করুন।
+    const available = Number(fromAccount.current_balance_paise || 0) +
+      (old && Number(old.from_account_id) === fromId ? Number(old.amount_paise) : 0) -
+      (old && Number(old.to_account_id) === fromId ? Number(old.amount_paise) : 0);
+    if (available < amount) {
+      return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
+    }
+
+    const statements = [];
+    if (old) {
+      statements.push(
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [Number(old.amount_paise), Number(old.from_account_id)] },
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?', values: [Number(old.amount_paise), Number(old.to_account_id)] },
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?', values: [amount, fromId] },
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [amount, toId] },
+        { statement: 'UPDATE fund_transfers SET from_account_id=?,to_account_id=?,amount_paise=?,note=?,transfer_date=? WHERE id=?', values: [fromId, toId, amount, note, date, editingTransferId] }
+      );
+    } else {
+      statements.push(
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?', values: [amount, fromId] },
+        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [amount, toId] },
+        { statement: 'INSERT INTO fund_transfers(from_account_id,to_account_id,amount_paise,note,transfer_date) VALUES(?,?,?,?,?)', values: [fromId, toId, amount, note, date] }
+      );
+    }
+
+    await db.executeSet(statements, true);
+    editingTransferId = null;
+    alert(old ? 'ট্রান্সফার আপডেট হয়েছে।' : 'ফান্ড ট্রান্সফার সফল হয়েছে।');
+    await transferPage();
+  } catch (error) {
+    console.error(error);
+    alert('ট্রান্সফার সংরক্ষণ করা যায়নি: ' + error.message);
+  }
+}
+
+async function editTransfer(id) {
+  const transfer = await first('SELECT * FROM fund_transfers WHERE id=?', [id]);
+  if (!transfer) return alert('ট্রান্সফার পাওয়া যায়নি।');
+  await transferForm(transfer);
+}
+
+async function deleteTransfer(id) {
+  const transfer = await first('SELECT * FROM fund_transfers WHERE id=?', [id]);
+  if (!transfer) return alert('ট্রান্সফার পাওয়া যায়নি।');
+  if (!confirm('এই ট্রান্সফার মুছে ফেলবেন? দুই অ্যাকাউন্টের ব্যালেন্স আগের অবস্থায় ফিরবে।')) return;
+
+  try {
+    await db.executeSet([
+      { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [Number(transfer.amount_paise), Number(transfer.from_account_id)] },
+      { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?', values: [Number(transfer.amount_paise), Number(transfer.to_account_id)] },
+      { statement: 'DELETE FROM fund_transfers WHERE id=?', values: [id] }
+    ], true);
+    alert('ট্রান্সফার মুছে ফেলা হয়েছে।');
+    await transferPage();
+  } catch (error) {
+    console.error(error);
+    alert('ট্রান্সফার মুছতে সমস্যা হয়েছে: ' + error.message);
+  }
+}
+
 /* অ্যাকাউন্ট */
 async function accountsPage() {
   const accounts=await rows(
@@ -1885,6 +2090,7 @@ function morePage() {
       const p=b.dataset.more;
 
       if(p==='accounts')accountsPage();
+      else if(p==='transfer')transferPage();
       else if(p==='recycle')recycleBinPage();
       else if(p==='about')aboutPage();
       else comingSoon(p);
@@ -1928,6 +2134,7 @@ function openPage(page) {
   else if(page==='transactions')transactionsPage();
   else if(page==='more')morePage();
   else if(page==='accounts')accountsPage();
+  else if(page==='transfer')transferPage();
   else if(page==='recycle')recycleBinPage();
   else if(page==='backup')comingSoon('backup');
   else if(page==='family')comingSoon('family');
@@ -1936,7 +2143,6 @@ function openPage(page) {
   else if(
     page==='reports' ||
     page==='budget' ||
-    page==='transfer' ||
     page==='shopping' ||
     page==='debts' ||
     page==='calendar'
