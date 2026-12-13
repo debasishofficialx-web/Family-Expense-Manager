@@ -31,6 +31,10 @@ let editingTransferId = null;
 let transactionFilter = 'all';
 let balanceVisible = true;
 let transactionSearchQuery = '';
+let transactionDateFrom = '';
+let transactionDateTo = '';
+let transactionCategoryId = '';
+let homeFilterOpen = false;
 
 const $ = id => document.getElementById(id);
 
@@ -1187,6 +1191,29 @@ function installPremiumTheme() {
     #pageContent.home-fixed .action-btn:nth-child(7) { background:linear-gradient(145deg,#dcf5ff,#a8ddff)!important; }
     #pageContent.home-fixed .action-btn:nth-child(8) { background:linear-gradient(145deg,#f0e5ff,#d4c0ff)!important; }
 
+
+    /* Final refinements: compact home controls, larger account art, premium bottom navigation */
+    .home-search-row { display:flex; align-items:stretch; gap:8px; width:100%; flex:0 0 auto; }
+    .home-search-row .home-search { flex:1; min-width:0; }
+    .home-filter-button { flex:0 0 auto; min-width:86px; border:1px solid #ffffff!important; border-radius:16px!important; padding:0 11px!important; color:#fff!important; font-weight:900!important; background:linear-gradient(145deg,#267df0,#073f9d)!important; box-shadow:0 4px 10px #0758bd38!important; }
+    .home-filter-button span { font-size:19px; margin-right:3px; }
+    .home-filter-panel { flex:0 0 auto; padding:10px; border:1px solid #c8defb; border-radius:16px; background:linear-gradient(145deg,#fff,#eaf3ff); box-shadow:0 5px 13px #173d7020; }
+    .home-filter-panel[hidden] { display:none!important; }
+    .home-filter-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .home-filter-fields label { display:flex; flex-direction:column; gap:4px; min-width:0; color:#12366b; font-size:11px; font-weight:850; }
+    .home-filter-fields select,.home-filter-fields input { width:100%; min-width:0; border:1px solid #c9d9ef; border-radius:9px; padding:8px 6px; background:#fff; color:#10284d; font-size:11px; }
+    .home-filter-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:9px; }
+    .home-filter-actions button { border:0; border-radius:10px; padding:8px 13px; font-weight:850; color:#17447f; background:#dceaff; }
+    .home-filter-actions button:last-child { color:#fff; background:linear-gradient(120deg,#1769d2,#0750b7); }
+    #pageContent.home-fixed .account-tile .tile-icon { width:clamp(48px,13vw,78px)!important; height:clamp(48px,13vw,78px)!important; }
+    #pageContent.home-fixed .account-tile .tile-icon img { width:100%!important; height:100%!important; object-fit:contain!important; }
+    #pageContent.home-fixed .account-tile { gap:7px!important; }
+    .bottom-nav { border-radius:26px 26px 0 0!important; border:2px solid #28baff!important; background:linear-gradient(110deg,#05245f 0%,#0750a9 55%,#06286e 100%)!important; }
+    .bottom-nav button { min-height:60px!important; border-radius:20px!important; color:#f5f9ff!important; }
+    .bottom-nav .nav-symbol { font-size:clamp(27px,7vw,38px)!important; line-height:1!important; }
+    .bottom-nav button.active { background:linear-gradient(145deg,#14baff,#0871e8)!important; box-shadow:0 0 0 2px #8cecff,0 0 16px #00cfff88,inset 0 2px 5px #ffffff88!important; }
+    @media(max-width:380px) { .home-filter-button { min-width:76px; padding:0 7px!important; font-size:11px!important; } #pageContent.home-fixed .account-tile .tile-icon { width:44px!important;height:44px!important; } }
+
   `;
   document.head.appendChild(style);
 
@@ -1366,9 +1393,9 @@ function render(title, content, back = false, nav = true) {
     ${nav ? `
       <nav class="bottom-nav">
         <button data-nav="home" class="${navActive==='home'?'active':''}"><span class="nav-symbol">⌂</span><small>হোম</small></button>
-        <button data-nav="transactions" class="${navActive==='transactions'?'active':''}"><span class="nav-symbol">⇄</span><small>লেনদেন</small></button>
-        <button data-nav="reports" class="${navActive==='reports'?'active':''}"><span class="nav-symbol">▥</span><small>রিপোর্ট</small></button>
-        <button data-nav="budget" class="${navActive==='budget'?'active':''}"><span class="nav-symbol">⬡</span><small>বাজেট</small></button>
+        <button data-nav="transactions" class="${navActive==='transactions'?'active':''}"><span class="nav-symbol">↔</span><small>লেনদেন</small></button>
+        <button data-nav="reports" class="${navActive==='reports'?'active':''}"><span class="nav-symbol">▮</span><small>রিপোর্ট</small></button>
+        <button data-nav="budget" class="${navActive==='budget'?'active':''}"><span class="nav-symbol">◔</span><small>বাজেট</small></button>
         <button data-nav="more" class="${navActive==='more'?'active':''}"><span class="nav-symbol">▦</span><small>আরও</small></button>
       </nav>` : ''}
   `;
@@ -1445,6 +1472,7 @@ async function homePage() {
      AND substr(transaction_date,1,7)=?`, [month]
   );
   const accounts = await activeAccounts();
+  const homeCategories = await rows('SELECT id,name FROM categories WHERE is_active=1 ORDER BY name');
   const familyCount = await first('SELECT COUNT(*) AS total FROM family_members');
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
   const homeMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
@@ -1486,11 +1514,23 @@ async function homePage() {
       <div class="date-chip"><span class="date-icon">▦</span>${todayEnglish()}</div>
     </section>
 
-    <form class="home-search" id="homeSearchForm">
-      <span class="search-symbol" aria-hidden="true">⌕</span>
-      <input id="homeSearchInput" type="search" placeholder="দ্রুত সার্চ করুন (লেনদেন, ক্যাটাগরি, পরিমাণ...)" aria-label="দ্রুত সার্চ">
-      <button type="submit" aria-label="সার্চ করুন">⌕</button>
-    </form>
+    <div class="home-search-row">
+      <form class="home-search" id="homeSearchForm">
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+        <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি, পরিমাণ খুঁজুন..." aria-label="দ্রুত সার্চ">
+        <button type="submit" aria-label="সার্চ করুন">⌕</button>
+      </form>
+      <button class="home-filter-button" id="toggleHomeFilter" type="button" aria-expanded="${homeFilterOpen}"><span>▽</span> ফিল্টার</button>
+    </div>
+    <section class="home-filter-panel" id="homeFilterPanel" ${homeFilterOpen?'':'hidden'}>
+      <div class="home-filter-fields">
+        <label>ধরন<select id="homeFilterType"><option value="all">সব লেনদেন</option><option value="income" ${transactionFilter==='income'?'selected':''}>শুধু আয়</option><option value="expense" ${transactionFilter==='expense'?'selected':''}>শুধু ব্যয়</option></select></label>
+        <label>ক্যাটাগরি<select id="homeFilterCategory"><option value="">সব ক্যাটাগরি</option>${homeCategories.map(c=>`<option value="${c.id}" ${String(transactionCategoryId)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>শুরুর তারিখ<input id="homeFilterFrom" type="date" value="${esc(transactionDateFrom)}"></label>
+        <label>শেষ তারিখ<input id="homeFilterTo" type="date" value="${esc(transactionDateTo)}"></label>
+      </div>
+      <div class="home-filter-actions"><button type="button" id="clearHomeFilter">রিসেট</button><button type="button" id="applyHomeFilter">ফিল্টার প্রয়োগ</button></div>
+    </section>
 
     <section class="balance-card premium-balance">
       <div class="balance-visual"><img src="${balanceWalletIcon}" alt="ওয়ালেট ও কয়েন"></div>
@@ -1528,30 +1568,32 @@ async function homePage() {
       </div>
     </section>
 
-    <button class="recent-launch" type="button" data-action="transactions">
-      <span class="recent-launch-icon"><img src="${recentClipboardIcon}" alt=""></span>
-      <span class="recent-launch-copy"><strong>সাম্প্রতিক লেনদেন</strong><small>সর্বশেষ আয়-ব্যয়ের তালিকা দেখুন</small></span>
-      <span class="recent-launch-arrow" aria-hidden="true">›</span>
-    </button>
 
-    <div class="home-info-grid">
-      <button class="home-info-card" type="button" data-action="backup">
-        <span class="home-info-icon"><img src="${backupCloudIcon}" alt=""></span>
-        <span><strong>ব্যাকআপ ও রিস্টোর</strong><small>ডেটা নিরাপদে সংরক্ষণ করুন</small></span>
-        <b aria-hidden="true">›</b>
-      </button>
-      <button class="home-info-card" type="button" data-action="family">
-        <span class="home-info-icon family-icon"><img src="${familyMembersIcon}" alt=""></span>
-        <span><strong>পরিবারের সদস্য</strong><small>মোট ${Number(familyCount?.total || 0)} জন</small></span>
-        <b aria-hidden="true">›</b>
-      </button>
-    </div>
   `);
 
   bindActions();
   $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
   $('homeSearchForm')?.addEventListener('submit', e => {
     e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
+  });
+  $('toggleHomeFilter')?.addEventListener('click', () => {
+    homeFilterOpen = !homeFilterOpen;
+    const panel = $('homeFilterPanel');
+    if (panel) panel.hidden = !homeFilterOpen;
+    $('toggleHomeFilter')?.setAttribute('aria-expanded', String(homeFilterOpen));
+  });
+  $('applyHomeFilter')?.addEventListener('click', () => {
+    transactionFilter = $('homeFilterType')?.value || 'all';
+    transactionCategoryId = $('homeFilterCategory')?.value || '';
+    transactionDateFrom = $('homeFilterFrom')?.value || '';
+    transactionDateTo = $('homeFilterTo')?.value || '';
+    homeFilterOpen = false;
+    transactionsPage();
+  });
+  $('clearHomeFilter')?.addEventListener('click', () => {
+    transactionFilter = 'all'; transactionCategoryId = '';
+    transactionDateFrom = ''; transactionDateTo = '';
+    homeFilterOpen = false; transactionsPage();
   });
 }
 
@@ -1804,8 +1846,10 @@ async function transactionsPage() {
   const q = transactionSearchQuery.trim().toLowerCase();
   const filtered = all.filter(t => {
     const typeMatch = transactionFilter === 'all' || t.transaction_type === transactionFilter;
+    const categoryMatch = !transactionCategoryId || String(t.category_id || '') === String(transactionCategoryId);
+    const dateMatch = (!transactionDateFrom || String(t.transaction_date) >= transactionDateFrom) && (!transactionDateTo || String(t.transaction_date) <= transactionDateTo);
     const haystack = [t.title, t.note, t.category_name, t.account_name, t.amount_paise, dateText(t.transaction_date)].join(' ').toLowerCase();
-    return typeMatch && (!q || haystack.includes(q));
+    return typeMatch && categoryMatch && dateMatch && (!q || haystack.includes(q));
   });
 
   render('লেনদেন',`
