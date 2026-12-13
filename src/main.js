@@ -1,6 +1,17 @@
 import './style.css';
 import { initializeDatabase, getDatabase } from './database.js';
 import { renderBackupPage } from './backup.js';
+import incomeWalletIcon from './assets/icons/01_income_wallet.png';
+import expenseWalletIcon from './assets/icons/02_expense_wallet.png';
+import transferIcon from './assets/icons/03_fund_transfer.png';
+import shoppingBasketIcon from './assets/icons/04_shopping_basket.png';
+import debtHandshakeIcon from './assets/icons/05_debt_handshake.png';
+import budgetPieIcon from './assets/icons/06_budget_pie_chart.png';
+import reportsChartIcon from './assets/icons/07_reports_bar_chart.png';
+import calendarIcon from './assets/icons/08_calendar.png';
+import cashIcon from './assets/icons/09_cash.png';
+import bankIcon from './assets/icons/10_bank.png';
+import upiIcon from './assets/icons/11_upi.png';
 
 let db;
 let currentPage = 'home';
@@ -1046,6 +1057,210 @@ function installPremiumTheme() {
       }
     }
 
+
+    /* FINAL REFERENCE-MATCHED HOME DESIGN — overrides older theme fragments */
+    :root {
+      --navy:#062b68; --navy2:#0b438e; --blue:#1769d2;
+      --ink:#10284d; --muted:#647895; --bg:#edf4ff;
+    }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden!important; }
+    body,#app { background:#edf4ff!important; color:#10284d!important; }
+    #app {
+      position:fixed!important; inset:0!important; width:100%!important;
+      height:100dvh!important; min-height:0!important; overflow:hidden!important;
+      display:flex!important; flex-direction:column!important;
+      padding-top:env(safe-area-inset-top,0px)!important;
+      padding-bottom:env(safe-area-inset-bottom,0px)!important;
+    }
+    .topbar {
+      flex:0 0 auto!important; min-height:62px!important; padding:7px 12px!important;
+      gap:9px!important; color:#fff!important;
+      background:linear-gradient(115deg,#05265f 0%,#06428f 58%,#0876cf 100%)!important;
+      box-shadow:0 4px 14px #082e6c35!important;
+    }
+    .topbar .icon-btn {
+      width:39px!important;height:39px!important;border:0!important;
+      background:transparent!important;box-shadow:none!important;color:#fff!important;
+      font-size:25px!important;
+    }
+    .header-family-logo { flex:none; font-size:25px; line-height:1; filter:drop-shadow(0 2px 3px #001b4b66); }
+    .topbar .brand { display:flex!important; flex-direction:column!important; gap:0!important; }
+    .topbar .brand strong { color:#fff!important; font-size:clamp(14px,4vw,19px)!important; font-weight:900!important; line-height:1.25!important; }
+    .topbar .brand small { color:#e5f1ff!important; font-size:clamp(9px,2.8vw,12px)!important; font-weight:700!important; }
+    .topbar .brand:before { content:'🏠'; display:none; }
+    .topbar .notification { position:relative; flex:none; color:#fff; font-size:24px; }
+    .topbar .notification-badge { position:absolute; right:-5px; top:-5px; display:grid; place-items:center; width:17px;height:17px;border-radius:50%;background:#ef3547;color:#fff;font-size:10px;font-weight:900; }
+
+    #pageContent.page-scroll {
+      flex:1 1 auto!important; min-height:0!important; overflow-x:hidden!important;
+      overflow-y:auto!important; -webkit-overflow-scrolling:touch;
+      overscroll-behavior:contain; padding:12px 12px 22px!important;
+    }
+    #pageContent.home-fixed {
+      flex:1 1 auto!important; min-height:0!important; height:0!important;
+      overflow:hidden!important; display:flex!important; flex-direction:column!important;
+      justify-content:space-between!important; gap:clamp(3px,.55vh,7px)!important;
+      padding:clamp(5px,.8vh,9px) 12px!important;
+    }
+    .bottom-nav {
+      position:relative!important; inset:auto!important; flex:0 0 auto!important;
+      width:100%!important; min-height:64px!important; display:grid!important;
+      grid-template-columns:repeat(5,minmax(0,1fr))!important; gap:3px!important;
+      padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))!important;
+      border:1px solid #fff!important; border-radius:24px 24px 0 0!important;
+      background:linear-gradient(180deg,#fff 0%,#edf4ff 100%)!important;
+      box-shadow:0 -5px 18px #163d7020!important;
+    }
+    .bottom-nav button {
+      min-width:0!important; min-height:48px!important; padding:4px 2px!important;
+      display:flex!important; flex-direction:column!important; align-items:center!important;
+      justify-content:center!important; gap:3px!important; border:0!important;
+      border-radius:18px!important; background:transparent!important;
+      color:#102b50!important; font-size:22px!important; font-weight:900!important;
+    }
+    .bottom-nav button small { color:inherit!important; font-size:clamp(9px,2.7vw,12px)!important; font-weight:900!important; }
+    .bottom-nav button.active {
+      color:#fff!important; background:linear-gradient(145deg,#1684f3,#0649b3)!important;
+      box-shadow:0 5px 12px #0758bd45!important;
+    }
+
+    #pageContent.home-fixed .welcome {
+      flex:0 0 auto!important; min-height:clamp(48px,7.5vh,72px)!important;
+      margin:0!important; padding:5px 9px!important; border-radius:18px!important;
+      display:flex!important; align-items:center!important; justify-content:space-between!important;
+      gap:6px!important; border:1px solid #d7e8ff!important;
+      background:linear-gradient(115deg,#fff 0%,#edf5ff 62%,#dcecff 100%)!important;
+      box-shadow:0 4px 12px #22599b18!important;
+    }
+    .welcome-copy { min-width:0; flex:1; }
+    #pageContent.home-fixed .welcome h2 { margin:0!important; color:#102b63!important; font-size:clamp(14px,4vw,20px)!important; font-weight:900!important; line-height:1.2!important; }
+    #pageContent.home-fixed .welcome p { margin:2px 0 0!important; color:#263f62!important; font-size:clamp(9px,2.7vw,12px)!important; font-weight:800!important; }
+    #pageContent.home-fixed .avatar { width:clamp(37px,10vw,54px)!important;height:clamp(37px,10vw,54px)!important; flex:none!important; border-radius:50%!important; border:2px solid #fff!important; background:linear-gradient(145deg,#e4f2ff,#f7e8ff)!important; box-shadow:0 3px 9px #2457a533!important; font-size:clamp(21px,6vw,30px)!important; }
+    .date-chip { flex:none!important; padding:7px 9px!important; border-radius:24px!important; background:#fff!important; border:1px solid #d9e8ff!important; color:#103c86!important; box-shadow:0 3px 8px #2457a522!important; font-size:clamp(9px,2.5vw,12px)!important; font-weight:900!important; }
+
+    #pageContent.home-fixed .home-search {
+      flex:0 0 auto!important; min-height:38px!important; margin:0!important;
+      padding:3px 8px!important; display:flex!important; align-items:center!important; gap:7px!important;
+      border:2px solid #2d7df1!important; border-radius:16px!important; background:#fff!important;
+      box-shadow:0 3px 9px #1769d226!important;
+    }
+    .home-search .search-symbol { color:#1769d2!important; font-size:23px!important; font-weight:900!important; }
+    .home-search input { min-width:0!important; flex:1!important; margin:0!important; padding:5px 1px!important; border:0!important; outline:0!important; background:transparent!important; color:#172b4d!important; font-size:clamp(9px,2.7vw,12px)!important; font-weight:650!important; }
+    .home-search input::placeholder { color:#445a79!important; opacity:1!important; }
+    .home-search button { width:32px!important;height:32px!important;flex:none!important;border:0!important;border-radius:10px!important;background:linear-gradient(145deg,#2879ed,#7441d5)!important;color:#fff!important;font-size:17px!important; }
+
+    #pageContent.home-fixed .balance-card {
+      flex:0 0 auto!important; min-height:clamp(75px,11.5vh,112px)!important;
+      margin:0!important; padding:9px 12px!important; display:flex!important;
+      align-items:center!important; gap:10px!important; overflow:hidden!important;
+      border:2px solid #a9e2ff!important; border-radius:21px!important;
+      background:linear-gradient(112deg,#06245d 0%,#06469b 62%,#087ed4 100%)!important;
+      color:#fff!important; box-shadow:0 6px 15px #0755a63a,inset 0 1px 0 #ffffff55!important;
+      position:relative!important;
+    }
+    #pageContent.home-fixed .balance-card:after {
+      content:''!important; display:block!important; position:absolute!important;
+      width:150px;height:85px;right:-25px;bottom:-55px;top:auto!important;
+      border:18px solid #27baff55!important;border-radius:50%!important;
+      box-shadow:0 0 0 12px #4abaff25!important;pointer-events:none!important;
+    }
+    .balance-visual { flex:0 0 clamp(45px,13vw,72px)!important; width:clamp(45px,13vw,72px)!important;height:clamp(45px,13vw,72px)!important; display:grid!important;place-items:center!important;border-radius:15px!important;background:#ffffff16!important;border:1px solid #ffffff35!important;box-shadow:inset 0 1px 5px #ffffff40!important;font-size:clamp(27px,8vw,42px)!important;z-index:1!important; }
+    .balance-content { min-width:0!important; flex:1!important; z-index:1!important; }
+    .balance-top { display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important; }
+    #pageContent.home-fixed .balance-card span { color:#f2f8ff!important;font-size:clamp(10px,3vw,15px)!important;font-weight:900!important; }
+    #pageContent.home-fixed .balance-card h1 { margin:2px 0!important;color:#fff!important;font-size:clamp(21px,6.3vw,34px)!important;font-weight:950!important;line-height:1.08!important;letter-spacing:.1px!important; }
+    .balance-eye { flex:none!important;width:34px!important;height:34px!important;border-radius:50%!important;border:1px solid #ffffff55!important;background:#ffffff20!important;color:#fff!important;font-size:18px!important; }
+    .balance-footer { display:none!important; }
+
+    #pageContent.home-fixed .account-section { flex:0 0 auto!important; margin:0!important; }
+    #pageContent.home-fixed .account-section .section-heading { display:none!important; }
+    #pageContent.home-fixed .account-grid { display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important; }
+    #pageContent.home-fixed .account-tile {
+      min-width:0!important; min-height:clamp(52px,8.5vh,78px)!important;
+      padding:5px 4px!important; display:flex!important;flex-direction:row!important;
+      align-items:center!important;justify-content:center!important;gap:5px!important;
+      border:1px solid #fff!important;border-radius:16px!important;
+      box-shadow:0 4px 10px #173d7025,inset 0 1px #ffffffcc!important;
+    }
+    #pageContent.home-fixed .account-tile.cash { background:linear-gradient(145deg,#c9f8df,#83eabd)!important; }
+    #pageContent.home-fixed .account-tile.bank { background:linear-gradient(145deg,#f0dfff,#d0a9f3)!important; }
+    #pageContent.home-fixed .account-tile.upi { background:linear-gradient(145deg,#fff0bd,#ffd15b)!important; }
+    #pageContent.home-fixed .account-tile.other { background:linear-gradient(145deg,#dff8e9,#a8eac5)!important; }
+    #pageContent.home-fixed .account-tile .tile-icon { width:clamp(31px,8vw,48px)!important;height:clamp(31px,8vw,48px)!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;font-size:0!important; }
+    #pageContent.home-fixed .account-tile .tile-icon img { width:100%!important;height:100%!important;object-fit:contain!important;display:block!important; }
+    #pageContent.home-fixed .account-tile strong { display:block!important;color:#102b4d!important;font-size:clamp(8px,2.6vw,12px)!important;font-weight:900!important;line-height:1.15!important; }
+    #pageContent.home-fixed .account-tile b { display:block!important;margin:2px 0 0!important;color:#071d49!important;font-size:clamp(10px,3vw,15px)!important;font-weight:950!important;line-height:1.1!important; }
+
+    #pageContent.home-fixed .summary-grid { flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:0!important; }
+    #pageContent.home-fixed .summary-card { min-width:0!important;min-height:clamp(49px,7.5vh,70px)!important;padding:6px 5px!important;border:1px solid #fff!important;border-radius:16px!important;box-shadow:0 4px 10px #173d7020,inset 0 1px #ffffffcc!important; }
+    #pageContent.home-fixed .summary-card.income { background:linear-gradient(145deg,#caffd9,#8feeb0)!important; }
+    #pageContent.home-fixed .summary-card.expense { background:linear-gradient(145deg,#ffdadd,#ffc1ca)!important; }
+    #pageContent.home-fixed .summary-card.savings { background:linear-gradient(145deg,#d9f1ff,#a4dcff)!important; }
+    #pageContent.home-fixed .summary-card span { display:block!important;font-size:clamp(8px,2.4vw,11px)!important;font-weight:900!important;line-height:1.2!important;color:#183451!important; }
+    #pageContent.home-fixed .summary-card h2 { margin:3px 0 0!important;font-size:clamp(11px,3.4vw,17px)!important;font-weight:950!important;line-height:1.1!important;white-space:nowrap!important; }
+    #pageContent.home-fixed .summary-card.income h2 { color:#075d2b!important; }
+    #pageContent.home-fixed .summary-card.expense h2 { color:#a51f2b!important; }
+    #pageContent.home-fixed .summary-card.savings h2 { color:#073c78!important; }
+    #pageContent.home-fixed .summary-card small { display:none!important; }
+
+    #pageContent.home-fixed .quick-section { flex:0 0 auto!important;margin:0!important; }
+    #pageContent.home-fixed .quick-section .section-heading { display:none!important; }
+    #pageContent.home-fixed .action-grid { display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important; }
+    #pageContent.home-fixed .action-btn {
+      min-width:0!important;min-height:clamp(55px,8.4vh,80px)!important;
+      padding:4px 2px!important;gap:2px!important;display:flex!important;
+      flex-direction:column!important;align-items:center!important;justify-content:center!important;
+      border:1px solid #fff!important;border-radius:16px!important;
+      color:#101b2d!important;font-size:clamp(9px,2.7vw,13px)!important;
+      font-weight:950!important;line-height:1.12!important;
+      box-shadow:0 4px 11px #193d7024,inset 0 1px #ffffffdd!important;
+    }
+    #pageContent.home-fixed .action-icon { width:clamp(31px,8.7vw,51px)!important;height:clamp(31px,8.7vw,51px)!important;flex:none!important;padding:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important; }
+    #pageContent.home-fixed .action-icon img { display:block!important;width:100%!important;height:100%!important;object-fit:contain!important; }
+    #pageContent.home-fixed .action-btn:nth-child(1) { background:linear-gradient(145deg,#d8ffe2,#b6f5c7)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(2) { background:linear-gradient(145deg,#ffe0df,#ffc7c7)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(3) { background:linear-gradient(145deg,#e5e4ff,#c9c9ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(4) { background:linear-gradient(145deg,#f3e2ff,#e0c5ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(5) { background:linear-gradient(145deg,#fff1c9,#ffe3a1)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(6) { background:linear-gradient(145deg,#ffe2f7,#f8c9f0)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(7) { background:linear-gradient(145deg,#dcf5ff,#b5e7ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(8) { background:linear-gradient(145deg,#f0e5ff,#dfd0ff)!important; }
+
+    #pageContent.home-fixed .recent-launch { flex:0 0 auto!important;min-height:clamp(42px,6.6vh,62px)!important;margin:0!important;padding:5px 8px!important;display:flex!important;align-items:center!important;gap:8px!important;border:1px solid #fff!important;border-radius:18px!important;background:linear-gradient(110deg,#e8f2ff,#c8e0ff)!important;box-shadow:0 4px 10px #174c8b22!important;color:#102b5c!important; }
+    .recent-launch-icon { width:clamp(34px,9vw,50px)!important;height:clamp(34px,9vw,50px)!important;flex:none!important;display:grid!important;place-items:center!important;border-radius:12px!important;background:#dce9ff!important;font-size:clamp(21px,6vw,30px)!important; }
+    .recent-launch-copy { flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:2px!important; }
+    .recent-launch-copy strong { color:#102b63!important;font-size:clamp(11px,3.5vw,16px)!important;font-weight:950!important; }
+    .recent-launch-copy small { color:#344f70!important;font-size:clamp(8px,2.5vw,11px)!important;font-weight:750!important; }
+    .recent-launch-arrow { width:29px!important;height:29px!important;flex:none!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#1769d2!important;color:#fff!important;font-size:22px!important; }
+    #pageContent.home-fixed .home-info-grid { flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0!important; }
+    #pageContent.home-fixed .home-info-card { min-width:0!important;min-height:clamp(40px,6.2vh,58px)!important;padding:4px 6px!important;display:flex!important;align-items:center!important;gap:6px!important;border:1px solid #fff!important;border-radius:15px!important;background:linear-gradient(145deg,#fff,#eaf3ff)!important;box-shadow:0 4px 9px #173a701b!important; }
+    .home-info-icon { width:clamp(29px,8vw,43px)!important;height:clamp(29px,8vw,43px)!important;flex:none!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:#d8f2ff!important;font-size:clamp(17px,5vw,25px)!important; }
+    .home-info-icon.family-icon { background:#fff0d9!important; }
+    .home-info-card span:nth-child(2) { min-width:0!important;flex:1!important;display:flex!important;flex-direction:column!important;gap:2px!important; }
+    .home-info-card strong { color:#102b5c!important;font-size:clamp(8px,2.5vw,11px)!important;font-weight:950!important;line-height:1.15!important; }
+    .home-info-card small { color:#3e5575!important;font-size:clamp(7px,2.2vw,9px)!important;font-weight:700!important;line-height:1.1!important; }
+    .home-info-card b { flex:none!important;color:#159b65!important;font-size:18px!important; }
+
+    @media(max-width:380px) {
+      #pageContent.home-fixed { padding-left:8px!important;padding-right:8px!important;gap:2px!important; }
+      #pageContent.home-fixed .account-grid,#pageContent.home-fixed .summary-grid,#pageContent.home-fixed .action-grid,#pageContent.home-fixed .home-info-grid { gap:4px!important; }
+      #pageContent.home-fixed .action-btn { min-height:clamp(48px,7.4vh,67px)!important; }
+      #pageContent.home-fixed .account-tile { gap:3px!important; }
+      #pageContent.home-fixed .account-tile strong { font-size:8px!important; }
+      #pageContent.home-fixed .account-tile b { font-size:10px!important; }
+    }
+    @media(max-height:740px) {
+      #pageContent.home-fixed { gap:2px!important;padding-top:3px!important;padding-bottom:3px!important; }
+      #pageContent.home-fixed .welcome { min-height:43px!important; }
+      #pageContent.home-fixed .balance-card { min-height:65px!important; }
+      #pageContent.home-fixed .account-tile { min-height:44px!important; }
+      #pageContent.home-fixed .summary-card { min-height:42px!important; }
+      #pageContent.home-fixed .action-btn { min-height:clamp(43px,6.6vh,58px)!important; }
+      #pageContent.home-fixed .recent-launch { min-height:37px!important; }
+      #pageContent.home-fixed .home-info-card { min-height:35px!important; }
+      .bottom-nav { min-height:58px!important; }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -1065,11 +1280,12 @@ function render(title, content, back = false, nav = true) {
   app.innerHTML = `
     <header class="topbar">
       <button class="icon-btn" id="headerBack" aria-label="${back?'ফিরে যান':'মেনু'}">${back ? '‹' : '☰'}</button>
+      ${title === 'হোম' ? '<span class="header-family-logo" aria-hidden="true">🏠👨‍👩‍👧</span>' : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
         <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
       </div>
-      <span style="font-size:23px" aria-label="নোটিফিকেশন">🔔</span>
+      <span class="notification" aria-label="নোটিফিকেশন">🔔<i class="notification-badge">1</i></span>
     </header>
 
     <main class="container ${title === 'হোম' ? 'home-fixed' : 'page-scroll'}" id="pageContent">${content}</main>
@@ -1079,8 +1295,8 @@ function render(title, content, back = false, nav = true) {
         <button data-nav="home" class="${navActive==='home'?'active':''}">⌂<small>হোম</small></button>
         <button data-nav="transactions" class="${navActive==='transactions'?'active':''}">⇄<small>লেনদেন</small></button>
         <button data-nav="reports" class="${navActive==='reports'?'active':''}">▥<small>রিপোর্ট</small></button>
-        <button data-nav="budget" class="${navActive==='budget'?'active':''}">◉<small>বাজেট</small></button>
-        <button data-nav="more" class="${navActive==='more'?'active':''}">☷<small>আরও</small></button>
+        <button data-nav="budget" class="${navActive==='budget'?'active':''}">⬡<small>বাজেট</small></button>
+        <button data-nav="more" class="${navActive==='more'?'active':''}">▦<small>আরও</small></button>
       </nav>` : ''}
   `;
 
@@ -1111,34 +1327,35 @@ function section(title, content, action='') {
     </section>`;
 }
 
-/* উজ্জ্বল Flat Illustrated SVG Icons — কোনো PNG/public/icons প্রয়োজন নেই */
-const illustratedIcons = {
-  walletGreen: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#08a875"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#72d52c"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#38bd38"/><path d="M39 27h17v17H39a7 7 0 0 1 0-17Z" fill="#07966d"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
-  walletOrange: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="17" width="43" height="37" rx="8" fill="#ff7900"/><path d="M14 17 38 8q5-2 8 3l5 8" fill="#ffc400"/><path d="m14 18 26-9q5-2 7 3l2 6" fill="#ff9d00"/><path d="M39 27h17v17H39a7 7 0 0 1 0-14Z" fill="#e85b00"/><circle cx="44" cy="35.5" r="3" fill="#fff"/></svg>`,
-  transfer: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 22h39l-9-9 5-5 17 17-17 17-5-5 9-9H9Z" fill="#1688ed"/><path d="M55 42H16l9 9-5 5L3 39l17-17 5 5-9 9h39Z" fill="#0870d5"/></svg>`,
-  cart: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 12h7l6 31h31l7-23H18" fill="none" stroke="#ed7a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 21h32l-5 17H25Z" fill="#ff9d00"/><path d="m27 21 4-10 7 10m2 0 7-12 5 12" fill="#38b84a"/><circle cx="26" cy="51" r="5" fill="#e66b00"/><circle cx="48" cy="51" r="5" fill="#e66b00"/><path d="M32 27h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
-  handshake: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="m5 25 13-12 12 7-12 19Z" fill="#f16d45"/><path d="m59 25-13-12-12 7 12 19Z" fill="#16a86e"/><path d="m18 26 10-8q4-3 8 0l4 3 7 7-14 16q-3 3-6 0l-9-9Z" fill="#ffc27b"/><path d="m24 30 8 8q3 3 6 0l8-9" fill="none" stroke="#d9824c" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="11" r="9" fill="#f5b51b"/><text x="32" y="15" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">₹</text></svg>`,
-  pie: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 7a25 25 0 0 0 0 50V32Z" fill="#b64be8"/><path d="M35 7v22h22A25 25 0 0 0 35 7Z" fill="#1689ee"/><path d="M35 35v22a25 25 0 0 0 22-22Z" fill="#20b9d6"/><path d="M35 32h22" stroke="#fff" stroke-width="3"/></svg>`,
-  chart: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="35" width="9" height="20" rx="3" fill="#16a5ef"/><rect x="23" y="25" width="9" height="30" rx="3" fill="#1688e8"/><rect x="38" y="13" width="9" height="42" rx="3" fill="#0874d8"/><rect x="53" y="5" width="7" height="50" rx="3" fill="#25b7ee"/><path d="M5 59h55" stroke="#0874d8" stroke-width="4" stroke-linecap="round"/></svg>`,
-  calendar: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="13" width="48" height="45" rx="8" fill="#a936d5"/><rect x="13" y="20" width="38" height="32" rx="4" fill="#f8eaff"/><path d="M8 23h48" stroke="#d45bea" stroke-width="6"/><path d="M20 7v13M44 7v13" stroke="#8d27c2" stroke-width="6" stroke-linecap="round"/><g fill="#b64be1"><rect x="19" y="29" width="7" height="6" rx="2"/><rect x="29" y="29" width="7" height="6" rx="2"/><rect x="39" y="29" width="7" height="6" rx="2"/><rect x="19" y="39" width="7" height="6" rx="2"/><rect x="29" y="39" width="7" height="6" rx="2"/><rect x="39" y="39" width="7" height="6" rx="2"/></g></svg>`,
-  cash: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="22" width="45" height="34" rx="7" fill="#087fbd"/><path d="M14 22 40 9q5-2 8 3l5 10" fill="#76cf35"/><path d="m14 22 25-12q5-2 8 3l5 9" fill="#39b943"/><path d="M39 31h18v16H39a7 7 0 0 1 0-16Z" fill="#075f9e"/><circle cx="45" cy="39" r="3" fill="#fff"/></svg>`,
-  bank: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 22 32 7l27 15Z" fill="#246ce4"/><path d="M9 25h46v5H9Z" fill="#174fbe"/><path d="M13 31h7v21h-7Zm16 0h7v21h-7Zm16 0h7v21h-7Z" fill="#497df0"/><path d="M7 53h50v6H7Z" fill="#174fbe"/><circle cx="32" cy="17" r="3" fill="#9ed4ff"/></svg>`,
-  upi: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 7 29 32 10 57h11l20-25L21 7Z" fill="#f28a16"/><path d="M28 7 47 32 28 57h12l19-25L40 7Z" fill="#13a66b"/><path d="m39 17 17 15-17 15" fill="none" stroke="#0b8c5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+/* Uploaded premium PNG icon assets — all 8 uploaded icons are loaded by Vite */
+const imageIcons = {
+  walletGreen: incomeWalletIcon,
+  walletOrange: expenseWalletIcon,
+  transfer: transferIcon,
+  cart: shoppingBasketIcon,
+  handshake: debtHandshakeIcon,
+  pie: budgetPieIcon,
+  chart: reportsChartIcon,
+  calendar: calendarIcon,
+  cash: cashIcon,
+  bank: bankIcon,
+  upi: upiIcon
 };
 
-function illustratedIcon(name) {
-  return illustratedIcons[name] || illustratedIcons.walletGreen;
+function illustratedIcon(name, alt='') {
+  const src = imageIcons[name] || incomeWalletIcon;
+  return `<img src="${src}" alt="${esc(alt)}" loading="eager" decoding="async">`;
 }
 
 function actionButton(iconName,label,color,action) {
   return `
     <button class="action-btn" data-action="${esc(action)}" type="button">
-      <span class="action-icon ${color}" aria-hidden="true">${illustratedIcon(iconName)}</span>
+      <span class="action-icon ${color}" aria-hidden="true">${illustratedIcon(iconName,label)}</span>
       <span>${esc(label)}</span>
     </button>`;
 }
 
-/* হোম ড্যাশবোর্ড */
+/* হোম ড্যাশবোর্ড — সম্পূর্ণ এক স্ক্রিন, কোনো হোম স্ক্রল নয় */
 async function homePage() {
   const total = await first(
     'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
@@ -1155,9 +1372,14 @@ async function homePage() {
      AND substr(transaction_date,1,7)=?`, [month]
   );
   const accounts = await activeAccounts();
+  const familyCount = await first('SELECT COUNT(*) AS total FROM family_members');
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-  const accountIcons = { cash:'cash', bank:'bank', upi:'upi', other:'cash' };
-  const accountColors = { cash:'cash', bank:'bank', upi:'upi', other:'other' };
+  const homeMoney = value => '₹ ' + (Number(value || 0) / 100).toLocaleString('en-IN', {
+    minimumFractionDigits:0, maximumFractionDigits:2
+  });
+
+  const accountIcons = {cash:'cash',bank:'bank',upi:'upi',other:'cash'};
+  const accountColors = {cash:'cash',bank:'bank',upi:'upi',other:'other'};
   const preferred = ['cash','bank','upi'];
   const orderedAccounts = [...accounts].sort((a,b) => {
     const ai=preferred.indexOf(a.account_type), bi=preferred.indexOf(b.account_type);
@@ -1165,44 +1387,60 @@ async function homePage() {
   });
   const accountHTML = orderedAccounts.slice(0,3).map(a => `
     <button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">
-      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash')}</div>
-      <strong>${esc(a.account_type==='cash'?'নগদ':a.account_type==='bank'?'ব্যাঙ্ক':a.account_type==='upi'?'UPI':a.name)}</strong>
-      <b>${money(a.current_balance_paise)}</b>
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash',accountType(a.account_type))}</div>
+      <span class="account-copy">
+        <strong>${esc(a.account_type==='cash'?'নগদ (Cash)':a.account_type==='bank'?'ব্যাংক (Bank)':a.account_type==='upi'?'UPI':a.name)}</strong>
+        <b>${homeMoney(a.current_balance_paise)}</b>
+      </span>
     </button>
   `).join('');
   const missing = preferred.filter(type => !accounts.some(a=>a.account_type===type)).map(type=>({
-    account_type:type,name:type==='cash'?'নগদ':type==='bank'?'ব্যাঙ্ক':'UPI',current_balance_paise:0
+    account_type:type,name:type==='cash'?'নগদ (Cash)':type==='bank'?'ব্যাংক (Bank)':'UPI',current_balance_paise:0
   }));
   const tiles = accountHTML + missing.map(a=>`
     <button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">
-      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type])}</div><strong>${a.name}</strong><b>${money(0)}</b>
+      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type],a.name)}</div>
+      <span class="account-copy"><strong>${a.name}</strong><b>${homeMoney(0)}</b></span>
     </button>`).join('');
 
   render('হোম', `
+    <section class="welcome premium-welcome">
+      <div class="avatar" aria-hidden="true">👨‍👩‍👧</div>
+      <div class="welcome-copy">
+        <h2>স্বাগতম</h2>
+        <p>আপনার পরিবারের হিসাব</p>
+      </div>
+      <div class="date-chip">▦ ${todayEnglish()}</div>
+    </section>
+
     <form class="home-search" id="homeSearchForm">
-      <span class="search-symbol">⌕</span>
-      <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি বা পরিমাণ খুঁজুন" aria-label="দ্রুত সার্চ">
-      <button type="submit" aria-label="সার্চ করুন">🔍</button>
+      <span class="search-symbol" aria-hidden="true">⌕</span>
+      <input id="homeSearchInput" type="search" placeholder="দ্রুত সার্চ করুন (লেনদেন, ক্যাটাগরি, পরিমাণ...)" aria-label="দ্রুত সার্চ">
+      <button type="submit" aria-label="সার্চ করুন">⌕</button>
     </form>
+
     <section class="balance-card premium-balance">
-      <div class="balance-visual">💰</div>
+      <div class="balance-visual" aria-hidden="true">💰</div>
       <div class="balance-content">
-        <div class="balance-top"><span>মোট ব্যালেন্স</span>
-          <button class="balance-eye" id="toggleBalance" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
+        <div class="balance-top">
+          <span>মোট ব্যালেন্স</span>
+          <button class="balance-eye" id="toggleBalance" type="button" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
         </div>
-        <h1 id="totalBalance">${balanceVisible ? money(total?.total) : '₹ ••••••••'}</h1>
-        <div class="balance-footer"><span>সক্রিয় অ্যাকাউন্টের মোট টাকা</span><span>${accounts.length} টি অ্যাকাউন্ট</span></div>
+        <h1 id="totalBalance">${balanceVisible ? homeMoney(total?.total) : '₹ ••••••••'}</h1>
       </div>
     </section>
+
     <section class="section account-section">
       <div class="section-heading"><h3>আমার অ্যাকাউন্ট</h3><button class="text-action" data-action="accounts">সব দেখুন ›</button></div>
       <div class="account-grid">${tiles}</div>
     </section>
+
     <div class="summary-grid premium-summary">
-      <div class="summary-card income"><span>🟢 এই মাসের আয়</span><h2>${money(income?.total)}</h2><small>চলতি মাস</small></div>
-      <div class="summary-card expense"><span>🔴 এই মাসের ব্যয়</span><h2>${money(expense?.total)}</h2><small>চলতি মাস</small></div>
-      <div class="summary-card savings"><span>💎 এই মাসের সঞ্চয়</span><h2>${money(savings)}</h2><small>আয় − ব্যয়</small></div>
+      <div class="summary-card income"><span>▥ এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card expense"><span>▥ এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2><small>চলতি মাস</small></div>
+      <div class="summary-card savings"><span>₹ এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2><small>আয় − ব্যয়</small></div>
     </div>
+
     <section class="section quick-section">
       <div class="section-heading"><h3>দ্রুত কাজ</h3></div>
       <div class="action-grid">
@@ -1216,7 +1454,27 @@ async function homePage() {
         ${actionButton('calendar','ক্যালেন্ডার','violet','calendar')}
       </div>
     </section>
+
+    <button class="recent-launch" type="button" data-action="transactions">
+      <span class="recent-launch-icon" aria-hidden="true">📋</span>
+      <span class="recent-launch-copy"><strong>সাম্প্রতিক লেনদেন</strong><small>সর্বশেষ আয়-ব্যয়ের তালিকা দেখুন</small></span>
+      <span class="recent-launch-arrow" aria-hidden="true">›</span>
+    </button>
+
+    <div class="home-info-grid">
+      <button class="home-info-card" type="button" data-action="backup">
+        <span class="home-info-icon" aria-hidden="true">☁️</span>
+        <span><strong>ব্যাকআপ ও রিস্টোর</strong><small>ডেটা নিরাপদে সংরক্ষণ করুন</small></span>
+        <b aria-hidden="true">›</b>
+      </button>
+      <button class="home-info-card" type="button" data-action="family">
+        <span class="home-info-icon family-icon" aria-hidden="true">👨‍👩‍👧</span>
+        <span><strong>পরিবারের সদস্য</strong><small>মোট ${Number(familyCount?.total || 0)} জন</small></span>
+        <b aria-hidden="true">›</b>
+      </button>
+    </div>
   `);
+
   bindActions();
   $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
   $('homeSearchForm')?.addEventListener('submit', e => {
