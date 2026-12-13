@@ -934,56 +934,7 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
-    /* Bright illustrated icons: only account tiles + Quick Actions */
-    #pageContent.home-fixed .action-icon {
-      width:58px!important;
-      height:58px!important;
-      padding:3px!important;
-      border-radius:16px!important;
-      background:#f4f8ff!important;
-      box-shadow:none!important;
-    }
-    #pageContent.home-fixed .action-icon svg {
-      display:block;
-      width:100%;
-      height:100%;
-      overflow:visible;
-    }
-    #pageContent.home-fixed .action-icon.green { background:#e4f9ed!important; }
-    #pageContent.home-fixed .action-icon.orange { background:#fff0df!important; }
-    #pageContent.home-fixed .action-icon.blue { background:#e5f2ff!important; }
-    #pageContent.home-fixed .action-icon.purple { background:#f1eaff!important; }
-    #pageContent.home-fixed .action-icon.yellow { background:#fff5d9!important; }
-    #pageContent.home-fixed .action-icon.pink { background:#ffedf5!important; }
-    #pageContent.home-fixed .action-icon.cyan { background:#e5f8ff!important; }
-    #pageContent.home-fixed .action-icon.violet { background:#f1ebff!important; }
-    #pageContent.home-fixed .account-tile .tile-icon {
-      width:58px!important;
-      height:58px!important;
-      margin:0 auto 7px!important;
-      padding:5px!important;
-      border-radius:16px!important;
-      background:#ffffff!important;
-      border:0!important;
-      box-shadow:none!important;
-      font-size:0!important;
-    }
-    #pageContent.home-fixed .account-tile .tile-icon svg {
-      display:block;
-      width:100%;
-      height:100%;
-    }
-    #pageContent.home-fixed .account-tile.cash .tile-icon { background:#e8f6ff!important; }
-    #pageContent.home-fixed .account-tile.bank .tile-icon { background:#f0eaff!important; }
-    #pageContent.home-fixed .account-tile.upi .tile-icon { background:#fff5df!important; }
-    @media(max-width:380px) {
-      #pageContent.home-fixed .action-icon,
-      #pageContent.home-fixed .account-tile .tile-icon {
-        width:52px!important;
-        height:52px!important;
-      }
-    }
-
+    /* Flat override removed: preserve the approved premium 3D appearance. */
 
     /* FINAL REFERENCE-MATCHED HOME DESIGN — overrides older theme fragments */
     :root {
@@ -1187,6 +1138,45 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:35px!important; }
       .bottom-nav { min-height:58px!important; }
     }
+
+    /* FINAL ICON/TILE MATCH: transparent icon holders, larger artwork, premium tile gradients */
+    #pageContent.home-fixed .action-icon,
+    #pageContent.home-fixed .account-tile .tile-icon {
+      background:transparent!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      padding:0!important;
+      overflow:visible!important;
+    }
+    #pageContent.home-fixed .action-icon {
+      width:clamp(43px,11vw,62px)!important;
+      height:clamp(43px,11vw,62px)!important;
+      flex:none!important;
+    }
+    #pageContent.home-fixed .account-tile .tile-icon {
+      width:clamp(38px,9.5vw,54px)!important;
+      height:clamp(38px,9.5vw,54px)!important;
+      flex:none!important;
+    }
+    #pageContent.home-fixed .action-icon img,
+    #pageContent.home-fixed .account-tile .tile-icon img {
+      display:block!important;
+      width:100%!important;
+      height:100%!important;
+      object-fit:contain!important;
+      background:transparent!important;
+      mix-blend-mode:multiply;
+      filter:drop-shadow(0 3px 3px #102b5c22);
+    }
+    #pageContent.home-fixed .action-btn:nth-child(1) { background:linear-gradient(145deg,#d8ffe2,#a5efbd)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(2) { background:linear-gradient(145deg,#ffe0df,#ffbfc4)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(3) { background:linear-gradient(145deg,#e5e4ff,#bfc8ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(4) { background:linear-gradient(145deg,#f3e2ff,#d9b9ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(5) { background:linear-gradient(145deg,#fff1c9,#ffdc83)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(6) { background:linear-gradient(145deg,#ffe2f7,#f4bce9)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(7) { background:linear-gradient(145deg,#dcf5ff,#a8ddff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(8) { background:linear-gradient(145deg,#f0e5ff,#d4c0ff)!important; }
 
   `;
   document.head.appendChild(style);
@@ -1560,57 +1550,76 @@ async function saveEntry(event) {
 
   const amount = toPaise($('amount').value);
   const accountId = Number($('account').value);
-  const categoryId = $('category').value ? Number($('category').value) : null;
+  const categoryId = $('category').value
+    ? Number($('category').value)
+    : null;
+
   const title = $('title').value.trim();
   const note = $('note').value.trim();
   const date = $('date').value || today();
 
-  if (amount === null || amount <= 0) return alert('সঠিক পরিমাণ লিখুন।');
+  if (amount===null || amount<=0) {
+    return alert('সঠিক পরিমাণ লিখুন।');
+  }
+
+  const account = await first(
+    'SELECT * FROM accounts WHERE id=? AND is_active=1',
+    [accountId]
+  );
+
+  if (!account) {
+    return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+  }
 
   try {
-    const account = await first(
-      'SELECT * FROM accounts WHERE id=? AND is_active=1', [accountId]
-    );
-    if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
-
-    const statements = [];
-    let old = null;
     if (editingTransactionId) {
-      old = await first(
+      const old = await first(
         'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
         [editingTransactionId]
       );
+
       if (!old) throw new Error('পুরোনো লেনদেন পাওয়া যায়নি।');
 
-      const oldEffect = old.transaction_type === 'income'
-        ? Number(old.amount_paise) : -Number(old.amount_paise);
-      const newEffect = entryType === 'income' ? amount : -amount;
+      const oldEffect = old.transaction_type==='income'
+        ? Number(old.amount_paise)
+        : -Number(old.amount_paise);
 
-      statements.push(
-        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [-oldEffect, Number(old.account_id)] },
-        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [newEffect, accountId] },
-        { statement: `UPDATE transactions
-          SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,
-          title=?,note=?,transaction_date=?,updated_at=CURRENT_TIMESTAMP
-          WHERE id=?`, values: [entryType, amount, accountId, categoryId, title, note, date, editingTransactionId] }
+      const newEffect = entryType==='income'
+        ? amount
+        : -amount;
+
+      await changeBalance(old.account_id,-oldEffect);
+      await changeBalance(accountId,newEffect);
+
+      await run(
+        `UPDATE transactions
+         SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,
+         title=?,note=?,transaction_date=?,updated_at=CURRENT_TIMESTAMP
+         WHERE id=?`,
+        [entryType,amount,accountId,categoryId,title,note,date,editingTransactionId]
       );
     } else {
-      const effect = entryType === 'income' ? amount : -amount;
-      statements.push(
-        { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [effect, accountId] },
-        { statement: `INSERT INTO transactions(
-          transaction_type,amount_paise,account_id,category_id,title,note,transaction_date
-        ) VALUES(?,?,?,?,?,?,?)`, values: [entryType, amount, accountId, categoryId, title, note, date] }
+      await run(
+        `INSERT INTO transactions(
+          transaction_type,amount_paise,account_id,category_id,
+          title,note,transaction_date
+        ) VALUES(?,?,?,?,?,?,?)`,
+        [entryType,amount,accountId,categoryId,title,note,date]
+      );
+
+      await changeBalance(
+        accountId,
+        entryType==='income'?amount:-amount
       );
     }
 
-    await db.executeSet(statements, true);
-    editingTransactionId = null;
+    editingTransactionId=null;
     alert('সফলভাবে সংরক্ষণ হয়েছে।');
     await homePage();
-  } catch (error) {
+
+  } catch(error) {
     console.error(error);
-    alert('সংরক্ষণ করা যায়নি: ' + error.message);
+    alert('সংরক্ষণ করা যায়নি: '+error.message);
   }
 }
 
@@ -1695,24 +1704,36 @@ async function transactionsPage() {
 
 /* রিসাইকেল বিন */
 async function deleteTransaction(id) {
-  const t = await first(
-    'SELECT * FROM transactions WHERE id=? AND is_deleted=0', [id]
+  const t=await first(
+    'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
+    [id]
   );
-  if (!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
+
+  if(!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
 
   try {
-    const balanceEffect = t.transaction_type === 'income'
-      ? -Number(t.amount_paise) : Number(t.amount_paise);
-    await db.executeSet([
-      { statement: "INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('transactions',?,?)", values: [id, JSON.stringify(t)] },
-      { statement: 'UPDATE transactions SET is_deleted=1 WHERE id=?', values: [id] },
-      { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [balanceEffect, Number(t.account_id)] }
-    ], true);
+    await run(
+      "INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('transactions',?,?)",
+      [id,JSON.stringify(t)]
+    );
+
+    await run(
+      'UPDATE transactions SET is_deleted=1 WHERE id=?',
+      [id]
+    );
+
+    await changeBalance(
+      t.account_id,
+      t.transaction_type==='income'
+        ? -Number(t.amount_paise)
+        : Number(t.amount_paise)
+    );
+
     alert('রিসাইকেল বিনে পাঠানো হয়েছে।');
     await transactionsPage();
-  } catch (e) {
-    console.error(e);
-    alert('মুছতে সমস্যা: ' + e.message);
+
+  } catch(e) {
+    alert('মুছতে সমস্যা: '+e.message);
   }
 }
 
@@ -1762,45 +1783,63 @@ async function recycleBinPage() {
 }
 
 async function restoreTransaction(id) {
-  const item = await first('SELECT * FROM recycle_bin WHERE id=?', [id]);
-  if (!item) return;
+  const item=await first(
+    'SELECT * FROM recycle_bin WHERE id=?',
+    [id]
+  );
+
+  if(!item)return;
 
   try {
-    const r = JSON.parse(item.record_data);
-    const account = await first('SELECT id FROM accounts WHERE id=?', [Number(r.account_id)]);
-    if (!account) throw new Error('মূল অ্যাকাউন্টটি পাওয়া যায়নি।');
-    const balanceEffect = r.transaction_type === 'income'
-      ? Number(r.amount_paise) : -Number(r.amount_paise);
+    const r=JSON.parse(item.record_data);
 
-    await db.executeSet([
-      { statement: 'UPDATE transactions SET is_deleted=0 WHERE id=?', values: [Number(item.original_id)] },
-      { statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?', values: [balanceEffect, Number(r.account_id)] },
-      { statement: 'DELETE FROM recycle_bin WHERE id=?', values: [id] }
-    ], true);
+    await run(
+      'UPDATE transactions SET is_deleted=0 WHERE id=?',
+      [item.original_id]
+    );
+
+    await changeBalance(
+      r.account_id,
+      r.transaction_type==='income'
+        ? Number(r.amount_paise)
+        : -Number(r.amount_paise)
+    );
+
+    await run(
+      'DELETE FROM recycle_bin WHERE id=?',
+      [id]
+    );
+
     alert('লেনদেন ফিরিয়ে আনা হয়েছে।');
     await recycleBinPage();
-  } catch (e) {
-    console.error(e);
-    alert('Restore করা যায়নি: ' + e.message);
+
+  } catch(e) {
+    alert('Restore করা যায়নি: '+e.message);
   }
 }
 
 async function permanentlyDelete(id) {
-  if (!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?')) return;
-  const item = await first('SELECT * FROM recycle_bin WHERE id=?', [id]);
-  if (!item) return;
+  if(!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?'))return;
 
-  try {
-    await db.executeSet([
-      { statement: 'DELETE FROM transactions WHERE id=?', values: [Number(item.original_id)] },
-      { statement: 'DELETE FROM recycle_bin WHERE id=?', values: [id] }
-    ], true);
-    alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
-    await recycleBinPage();
-  } catch (e) {
-    console.error(e);
-    alert('স্থায়ীভাবে মুছতে সমস্যা হয়েছে: ' + e.message);
-  }
+  const item=await first(
+    'SELECT * FROM recycle_bin WHERE id=?',
+    [id]
+  );
+
+  if(!item)return;
+
+  await run(
+    'DELETE FROM transactions WHERE id=?',
+    [item.original_id]
+  );
+
+  await run(
+    'DELETE FROM recycle_bin WHERE id=?',
+    [id]
+  );
+
+  alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+  await recycleBinPage();
 }
 
 
