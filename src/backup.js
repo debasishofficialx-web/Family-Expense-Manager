@@ -193,7 +193,11 @@ export function renderBackupPage(db, render) {
 
       const statements = [];
       for (const table of RESTORE_DELETE_ORDER) {
-        statements.push({ statement: `DELETE FROM ${table}` });
+        // Capacitor SQLite ExecuteSet expects a values array on every statement.
+        statements.push({
+          statement: `DELETE FROM ${table}`,
+          values: []
+        });
       }
 
       for (const table of BACKUP_TABLES) {
