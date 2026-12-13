@@ -1,5 +1,6 @@
 import './style.css';
 import { initializeDatabase, getDatabase } from './database.js';
+import { renderBackupPage } from './backup.js';
 
 let db;
 let currentPage = 'home';
@@ -2092,10 +2093,15 @@ function morePage() {
       if(p==='accounts')accountsPage();
       else if(p==='transfer')transferPage();
       else if(p==='recycle')recycleBinPage();
+      else if(p==='backup')backupPage();
       else if(p==='about')aboutPage();
       else comingSoon(p);
     });
   });
+}
+
+function backupPage() {
+  renderBackupPage(db, render);
 }
 
 function aboutPage() {
@@ -2136,7 +2142,7 @@ function openPage(page) {
   else if(page==='accounts')accountsPage();
   else if(page==='transfer')transferPage();
   else if(page==='recycle')recycleBinPage();
-  else if(page==='backup')comingSoon('backup');
+  else if(page==='backup')backupPage();
   else if(page==='family')comingSoon('family');
   else if(page==='income')openEntry('income');
   else if(page==='expense')openEntry('expense');
