@@ -12,6 +12,15 @@ import calendarIcon from './assets/icons/08_calendar.png';
 import cashIcon from './assets/icons/09_cash.png';
 import bankIcon from './assets/icons/10_bank.png';
 import upiIcon from './assets/icons/11_upi.png';
+import familyLogoIcon from './assets/icons/12_family_logo.png';
+import familyAvatarIcon from './assets/icons/13_family_avatar.png';
+import balanceWalletIcon from './assets/icons/14_balance_wallet.png';
+import monthIncomeIcon from './assets/icons/15_month_income.png';
+import monthExpenseIcon from './assets/icons/16_month_expense.png';
+import monthSavingsIcon from './assets/icons/17_month_savings.png';
+import recentClipboardIcon from './assets/icons/18_recent_clipboard.png';
+import backupCloudIcon from './assets/icons/19_backup_cloud.png';
+import familyMembersIcon from './assets/icons/20_family_members.png';
 
 let db;
 let currentPage = 'home';
@@ -22,6 +31,10 @@ let editingTransferId = null;
 let transactionFilter = 'all';
 let balanceVisible = true;
 let transactionSearchQuery = '';
+let transactionDateFrom = '';
+let transactionDateTo = '';
+let transactionCategoryId = '';
+let homeFilterOpen = false;
 
 const $ = id => document.getElementById(id);
 
@@ -934,129 +947,7 @@ function installPremiumTheme() {
       #pageContent.home-fixed .home-info-card { min-height:40px!important; }
     }
 
-    /* FINAL FLAT DESIGN: no 3D, glow, image icons or decorative shadows */
-    body, #app { background:#f4f7fb!important; }
-    .topbar {
-      background:#173866!important;
-      box-shadow:none!important;
-    }
-    .welcome, .premium-welcome, .transaction-card, .summary-card,
-    .account-tile, .action-btn, .recent-launch, .home-info-card,
-    .entry-form, .empty-state, .more-list button {
-      box-shadow:none!important;
-      background-image:none!important;
-    }
-    .premium-welcome, .welcome { background:#ffffff!important; border:1px solid #e5ebf3!important; }
-    .balance-card, .premium-balance {
-      background:#17477f!important;
-      border:0!important;
-      box-shadow:none!important;
-    }
-    .balance-card:after { display:none!important; }
-    .balance-visual {
-      background:#ffffff20!important;
-      border:1px solid #ffffff35!important;
-      box-shadow:none!important;
-    }
-    .account-tile.cash { background:#e3f7fb!important; }
-    .account-tile.bank { background:#f0eaff!important; }
-    .account-tile.upi { background:#fff5d9!important; }
-    .account-tile.other { background:#e5f7ed!important; }
-    .account-tile .tile-icon { background:#ffffff!important; box-shadow:none!important; }
-    .summary-card.income { background:#e8f8ef!important; }
-    .summary-card.expense { background:#fff0f1!important; }
-    .summary-card.savings { background:#e7f4ff!important; }
-    .action-btn {
-      background:#ffffff!important;
-      border:1px solid #e5ebf3!important;
-      transform:none!important;
-    }
-    .action-btn:active { transform:none!important; }
-    .action-icon {
-      width:46px!important;
-      height:46px!important;
-      display:grid!important;
-      place-items:center!important;
-      border:0!important;
-      border-radius:13px!important;
-      font-size:27px!important;
-      line-height:1!important;
-      box-shadow:none!important;
-      background-image:none!important;
-    }
-    .action-icon.green { background:#dff5e7!important; }
-    .action-icon.orange { background:#fff0df!important; }
-    .action-icon.blue { background:#e2efff!important; }
-    .action-icon.purple { background:#eee7ff!important; }
-    .action-icon.yellow { background:#fff4d8!important; }
-    .action-icon.pink { background:#ffeaf2!important; }
-    .action-icon.cyan { background:#e2f7fc!important; }
-    .action-icon.violet { background:#f0eaff!important; }
-    .recent-launch {
-      background:#e8f1fc!important;
-      border:1px solid #d9e6f5!important;
-    }
-    .recent-launch-icon, .recent-launch-arrow {
-      background:#ffffff!important;
-      color:#17477f!important;
-      box-shadow:none!important;
-    }
-    .home-info-card { background:#ffffff!important; border:1px solid #e5ebf3!important; }
-    .home-info-icon { background:#e8f1fc!important; }
-    .transaction-card { border:1px solid #e5ebf3!important; }
-    .summary-card { border:1px solid #e5ebf3!important; }
-    .save-btn { background:#245b9e!important; }
-
-    /* Bright illustrated icons: only account tiles + Quick Actions */
-    #pageContent.home-fixed .action-icon {
-      width:58px!important;
-      height:58px!important;
-      padding:3px!important;
-      border-radius:16px!important;
-      background:#f4f8ff!important;
-      box-shadow:none!important;
-    }
-    #pageContent.home-fixed .action-icon svg {
-      display:block;
-      width:100%;
-      height:100%;
-      overflow:visible;
-    }
-    #pageContent.home-fixed .action-icon.green { background:#e4f9ed!important; }
-    #pageContent.home-fixed .action-icon.orange { background:#fff0df!important; }
-    #pageContent.home-fixed .action-icon.blue { background:#e5f2ff!important; }
-    #pageContent.home-fixed .action-icon.purple { background:#f1eaff!important; }
-    #pageContent.home-fixed .action-icon.yellow { background:#fff5d9!important; }
-    #pageContent.home-fixed .action-icon.pink { background:#ffedf5!important; }
-    #pageContent.home-fixed .action-icon.cyan { background:#e5f8ff!important; }
-    #pageContent.home-fixed .action-icon.violet { background:#f1ebff!important; }
-    #pageContent.home-fixed .account-tile .tile-icon {
-      width:58px!important;
-      height:58px!important;
-      margin:0 auto 7px!important;
-      padding:5px!important;
-      border-radius:16px!important;
-      background:#ffffff!important;
-      border:0!important;
-      box-shadow:none!important;
-      font-size:0!important;
-    }
-    #pageContent.home-fixed .account-tile .tile-icon svg {
-      display:block;
-      width:100%;
-      height:100%;
-    }
-    #pageContent.home-fixed .account-tile.cash .tile-icon { background:#e8f6ff!important; }
-    #pageContent.home-fixed .account-tile.bank .tile-icon { background:#f0eaff!important; }
-    #pageContent.home-fixed .account-tile.upi .tile-icon { background:#fff5df!important; }
-    @media(max-width:380px) {
-      #pageContent.home-fixed .action-icon,
-      #pageContent.home-fixed .account-tile .tile-icon {
-        width:52px!important;
-        height:52px!important;
-      }
-    }
-
+    /* Flat override removed: preserve the approved premium 3D appearance. */
 
     /* FINAL REFERENCE-MATCHED HOME DESIGN — overrides older theme fragments */
     :root {
@@ -1261,29 +1152,223 @@ function installPremiumTheme() {
       .bottom-nav { min-height:58px!important; }
     }
 
-    /* Final fixes: clean search, functional filter, visible eye, balanced navigation */
-    .home-search { width:calc(100% - 112px)!important; display:inline-flex!important; vertical-align:middle!important; }
-    .home-search button svg,.home-filter-button svg,.balance-eye svg { width:22px;height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-    .home-search button { display:grid!important;place-items:center!important; }
-    .home-filter-button { width:104px;min-height:42px;margin-left:6px;display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;gap:7px;border:1px solid #9ed4ff;border-radius:15px;background:linear-gradient(145deg,#167ce5,#073f9c);color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 10px #0755a633; }
-    .home-filter-button svg { width:21px;height:21px; }
-    .home-filter-panel { margin:6px 0 8px;padding:10px 12px;border:1px solid #c8e0ff;border-radius:14px;background:#fff;box-shadow:0 5px 12px #174c8b18; }
+    /* FINAL ICON/TILE MATCH: transparent icon holders, larger artwork, premium tile gradients */
+    #pageContent.home-fixed .action-icon,
+    #pageContent.home-fixed .account-tile .tile-icon {
+      background:transparent!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      padding:0!important;
+      overflow:visible!important;
+    }
+    #pageContent.home-fixed .action-icon {
+      width:clamp(43px,11vw,62px)!important;
+      height:clamp(43px,11vw,62px)!important;
+      flex:none!important;
+    }
+    #pageContent.home-fixed .account-tile .tile-icon {
+      width:clamp(38px,9.5vw,54px)!important;
+      height:clamp(38px,9.5vw,54px)!important;
+      flex:none!important;
+    }
+    #pageContent.home-fixed .action-icon img,
+    #pageContent.home-fixed .account-tile .tile-icon img {
+      display:block!important;
+      width:100%!important;
+      height:100%!important;
+      object-fit:contain!important;
+      background:transparent!important;
+      mix-blend-mode:multiply;
+      filter:drop-shadow(0 3px 3px #102b5c22);
+    }
+    #pageContent.home-fixed .action-btn:nth-child(1) { background:linear-gradient(145deg,#d8ffe2,#a5efbd)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(2) { background:linear-gradient(145deg,#ffe0df,#ffbfc4)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(3) { background:linear-gradient(145deg,#e5e4ff,#bfc8ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(4) { background:linear-gradient(145deg,#f3e2ff,#d9b9ff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(5) { background:linear-gradient(145deg,#fff1c9,#ffdc83)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(6) { background:linear-gradient(145deg,#ffe2f7,#f4bce9)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(7) { background:linear-gradient(145deg,#dcf5ff,#a8ddff)!important; }
+    #pageContent.home-fixed .action-btn:nth-child(8) { background:linear-gradient(145deg,#f0e5ff,#d4c0ff)!important; }
+
+
+    /* Final refinements: compact home controls, larger account art, premium bottom navigation */
+    .home-search-row { display:flex; align-items:stretch; gap:8px; width:100%; flex:0 0 auto; }
+    .home-search-row .home-search { flex:1; min-width:0; }
+    .home-filter-button { flex:0 0 auto; min-width:86px; border:1px solid #ffffff!important; border-radius:16px!important; padding:0 11px!important; color:#fff!important; font-weight:900!important; background:linear-gradient(145deg,#267df0,#073f9d)!important; box-shadow:0 4px 10px #0758bd38!important; }
+    .home-filter-button span { font-size:19px; margin-right:3px; }
+    .home-filter-panel { flex:0 0 auto; padding:10px; border:1px solid #c8defb; border-radius:16px; background:linear-gradient(145deg,#fff,#eaf3ff); box-shadow:0 5px 13px #173d7020; }
     .home-filter-panel[hidden] { display:none!important; }
-    .home-filter-options { display:flex;gap:8px;margin-top:8px; }
-    .home-filter-options button { flex:1;border:1px solid #cbdcf3;border-radius:10px;background:#f3f7ff;color:#12396e;padding:8px;font-weight:800; }
-    .home-filter-options button.selected { background:#0756b8;color:#fff; }
-    .balance-eye { display:grid!important;place-items:center!important;width:44px!important;height:44px!important;border:2px solid #8be7ff!important;background:#ffffff22!important;box-shadow:0 0 12px #00baff55!important; }
-    .balance-eye svg { width:25px;height:25px; }
-    #pageContent.home-fixed .account-tile .tile-icon { width:clamp(43px,11vw,62px)!important;height:clamp(43px,11vw,62px)!important; }
-    .bottom-nav { min-height:72px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(115deg,#05265f,#064da5,#06377f)!important;border:2px solid #38baff!important;border-radius:25px 25px 0 0!important;box-shadow:0 -5px 20px #087bdf44!important; }
-    .bottom-nav button { min-height:58px!important;border-radius:17px!important;color:#eaf5ff!important;gap:4px!important;font-size:12px!important; }
-    .bottom-nav button svg { width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
-    .bottom-nav button[data-nav="reports"] svg rect,.bottom-nav button[data-nav="more"] svg rect { fill:currentColor;stroke:none; }
-    .bottom-nav button.active { color:#fff!important;background:linear-gradient(145deg,#16baff,#0871e5)!important;box-shadow:0 0 0 2px #8deaff,0 0 17px #00baffaa,inset 0 1px 5px #ffffff88!important; }
-    @media(max-width:380px) { .home-search { width:calc(100% - 100px)!important; } .home-filter-button { width:92px;font-size:12px; } .bottom-nav button svg { width:24px;height:24px; } }
+    .home-filter-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .home-filter-fields label { display:flex; flex-direction:column; gap:4px; min-width:0; color:#12366b; font-size:11px; font-weight:850; }
+    .home-filter-fields select,.home-filter-fields input { width:100%; min-width:0; border:1px solid #c9d9ef; border-radius:9px; padding:8px 6px; background:#fff; color:#10284d; font-size:11px; }
+    .home-filter-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:9px; }
+    .home-filter-actions button { border:0; border-radius:10px; padding:8px 13px; font-weight:850; color:#17447f; background:#dceaff; }
+    .home-filter-actions button:last-child { color:#fff; background:linear-gradient(120deg,#1769d2,#0750b7); }
+    #pageContent.home-fixed .account-tile .tile-icon { width:clamp(48px,13vw,78px)!important; height:clamp(48px,13vw,78px)!important; }
+    #pageContent.home-fixed .account-tile .tile-icon img { width:100%!important; height:100%!important; object-fit:contain!important; }
+    #pageContent.home-fixed .account-tile { gap:7px!important; }
+    .bottom-nav { border-radius:26px 26px 0 0!important; border:2px solid #28baff!important; background:linear-gradient(110deg,#05245f 0%,#0750a9 55%,#06286e 100%)!important; }
+    .bottom-nav button { min-height:60px!important; border-radius:20px!important; color:#f5f9ff!important; }
+    .bottom-nav .nav-symbol { font-size:clamp(27px,7vw,38px)!important; line-height:1!important; }
+    .bottom-nav .nav-symbol svg { width:clamp(25px,7vw,34px); height:clamp(25px,7vw,34px); display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+    .bottom-nav button:last-child .nav-symbol svg rect { fill:currentColor; stroke:currentColor; }
+    .home-filter-button { display:flex; align-items:center; justify-content:center; gap:6px; }
+    .home-filter-button .filter-icon { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+    .home-filter-button span { font-size:15px!important; margin:0!important; }
+    .home-search button { min-width:52px!important; width:auto!important; padding:0 10px!important; font-size:11px!important; font-weight:850!important; }
+    .bottom-nav button.active { background:linear-gradient(145deg,#14baff,#0871e8)!important; box-shadow:0 0 0 2px #8cecff,0 0 16px #00cfff88,inset 0 2px 5px #ffffff88!important; }
+    @media(max-width:380px) { .home-filter-button { min-width:76px; padding:0 7px!important; font-size:11px!important; } #pageContent.home-fixed .account-tile .tile-icon { width:44px!important;height:44px!important; } }
 
   `;
   document.head.appendChild(style);
+
+  const referenceStyle = document.createElement('style');
+  referenceStyle.id = 'finalMasterReference';
+  referenceStyle.textContent = `
+    :root {
+      --master-blue:#003b98; --master-cyan:#00bfff; --master-ink:#071d55;
+    }
+    .topbar {
+      min-height:clamp(62px,8vh,84px)!important;
+      background:linear-gradient(110deg,#06235f 0%,#0648a7 58%,#087fe0 100%)!important;
+      border-bottom:2px solid #48caff!important;
+      box-shadow:0 5px 18px #063d963d!important;
+    }
+    .topbar .brand strong {font-size:clamp(15px,4.1vw,22px)!important;letter-spacing:.1px!important;}
+    .topbar .brand small {font-size:clamp(9px,2.8vw,13px)!important;}
+    .header-family-logo {width:clamp(42px,12vw,64px)!important;height:clamp(42px,12vw,64px)!important;object-fit:contain!important;font-size:0!important;}
+    .notification {font-size:27px!important;filter:drop-shadow(0 2px 3px #001b4b66);}
+    #pageContent.home-fixed {
+      padding:clamp(5px,.8vh,10px) clamp(10px,2.4vw,18px)!important;
+      gap:clamp(4px,.7vh,8px)!important;
+      justify-content:space-between!important;
+    }
+    #pageContent.home-fixed .welcome {
+      min-height:clamp(60px,8vh,82px)!important;padding:5px 12px!important;
+      border:1px solid #d5e8ff!important;border-radius:24px!important;
+      background:linear-gradient(110deg,#ffffff 0%,#eaf5ff 64%,#c9e7ff 100%)!important;
+      box-shadow:0 5px 16px #1769d225,inset 0 1px 0 #fff!important;
+    }
+    #pageContent.home-fixed .avatar {width:clamp(48px,13vw,72px)!important;height:clamp(48px,13vw,72px)!important;border:2px solid #8d64ff!important;background:#fff!important;overflow:hidden!important;}
+    #pageContent.home-fixed .avatar img {width:100%;height:100%;object-fit:contain;}
+    #pageContent.home-fixed .welcome h2 {font-size:clamp(15px,4.4vw,23px)!important;color:#071d55!important;font-weight:950!important;}
+    #pageContent.home-fixed .welcome p {font-size:clamp(10px,2.8vw,14px)!important;color:#15356a!important;font-weight:750!important;}
+    .date-chip {background:linear-gradient(180deg,#fff,#eaf4ff)!important;border:1px solid #c7e0ff!important;border-radius:30px!important;padding:8px 12px!important;color:#092b68!important;box-shadow:0 4px 10px #164c9225!important;font-weight:850!important;}
+    .date-icon {color:#0874e9;font-size:18px;margin-right:5px;}
+    #pageContent.home-fixed .home-search {min-height:clamp(40px,5.8vh,54px)!important;border:2px solid #1685ee!important;border-radius:24px!important;background:#fff!important;box-shadow:0 3px 8px #0a58ac2b!important;}
+    .home-search input {font-size:clamp(11px,3.1vw,15px)!important;font-weight:700!important;color:#203b67!important;}
+    #pageContent.home-fixed .balance-card {
+      min-height:clamp(88px,12vh,124px)!important;padding:10px 14px!important;
+      border:2px solid #45caff!important;border-radius:28px!important;
+      background:linear-gradient(110deg,#052b79 0%,#0753b8 65%,#00a8f2 100%)!important;
+      box-shadow:0 7px 16px #06489b45,inset 0 1px 0 #8de6ff!important;
+      position:relative!important;overflow:hidden!important;
+    }
+    .balance-card:after {content:'';position:absolute;right:-8%;bottom:-48%;width:55%;height:95%;border:7px solid #2bc9ff55;border-radius:50%;transform:rotate(-15deg);pointer-events:none;}
+    #pageContent.home-fixed .balance-visual {width:clamp(78px,22vw,120px)!important;height:clamp(66px,10vh,100px)!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;}
+    .balance-visual img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #001c4d70);}
+    .balance-content {position:relative;z-index:1;}
+    .balance-top span {font-size:clamp(14px,4vw,21px)!important;font-weight:950!important;color:#fff!important;}
+    #pageContent.home-fixed .balance-card h1 {font-size:clamp(27px,7.7vw,43px)!important;font-weight:950!important;color:#fff!important;letter-spacing:.3px!important;}
+    .balance-eye {background:#ffffff22!important;border:1px solid #a8eaff!important;color:#fff!important;}
+    #pageContent.home-fixed .account-grid {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;}
+    #pageContent.home-fixed .account-tile {
+      min-height:clamp(66px,9.6vh,92px)!important;display:flex!important;flex-direction:row!important;
+      align-items:center!important;justify-content:center!important;gap:5px!important;padding:6px 5px!important;
+      border:2px solid #fff!important;border-radius:23px!important;
+      box-shadow:0 4px 10px #183e7827,inset 0 1px 0 #fff!important;
+    }
+    .account-tile.cash {background:linear-gradient(135deg,#a8ffdc,#49dfaa)!important;}
+    .account-tile.bank {background:linear-gradient(135deg,#f1d5ff,#c98cf3)!important;}
+    .account-tile.upi {background:linear-gradient(135deg,#fff0a3,#ffc928)!important;}
+    #pageContent.home-fixed .tile-icon {width:clamp(46px,13vw,76px)!important;height:clamp(46px,13vw,76px)!important;flex:none!important;margin:0!important;}
+    .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 3px 3px #233a5c35);}
+    .account-copy {min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;}
+    #pageContent.home-fixed .account-tile strong {font-size:clamp(9px,2.7vw,14px)!important;line-height:1.12!important;font-weight:950!important;}
+    #pageContent.home-fixed .account-tile b {font-size:clamp(11px,3.2vw,17px)!important;line-height:1.1!important;font-weight:950!important;white-space:nowrap!important;}
+    #pageContent.home-fixed .summary-grid {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;}
+    #pageContent.home-fixed .summary-card {
+      min-height:clamp(68px,9.4vh,88px)!important;display:flex!important;flex-direction:row!important;
+      align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:6px!important;
+      border:2px solid #fff!important;border-radius:22px!important;
+      box-shadow:0 4px 10px #163e7a26,inset 0 1px 0 #fff!important;
+    }
+    .summary-card.income {background:linear-gradient(135deg,#c8ffd1,#71f18e)!important;color:#064c20!important;}
+    .summary-card.expense {background:linear-gradient(135deg,#ffd8df,#ff9eb2)!important;color:#8b1229!important;}
+    .summary-card.savings {background:linear-gradient(135deg,#c6f2ff,#70d7ff)!important;color:#073a80!important;}
+    .summary-icon {width:clamp(42px,12vw,70px);height:clamp(42px,12vw,70px);flex:none;display:grid;place-items:center;}
+    .summary-icon img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #143d6a40);}
+    .summary-copy {min-width:0;display:flex;flex-direction:column;gap:2px;}
+    #pageContent.home-fixed .summary-copy>span {font-size:clamp(8px,2.4vw,13px)!important;font-weight:950!important;line-height:1.15!important;}
+    #pageContent.home-fixed .summary-copy h2 {font-size:clamp(12px,3.8vw,20px)!important;line-height:1.1!important;font-weight:950!important;white-space:nowrap!important;}
+    #pageContent.home-fixed .action-grid {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;}
+    #pageContent.home-fixed .action-btn {
+      min-height:clamp(76px,10.8vh,105px)!important;padding:5px 3px!important;gap:3px!important;
+      border:2px solid #fff!important;border-radius:23px!important;
+      box-shadow:0 5px 12px #183d7b35,inset 0 1px 0 #fff!important;
+      font-size:clamp(10px,3vw,15px)!important;font-weight:950!important;color:#071d55!important;
+    }
+    #pageContent.home-fixed .action-icon {width:clamp(48px,14vw,78px)!important;height:clamp(48px,14vw,78px)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;}
+    #pageContent.home-fixed .action-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 4px 3px #1a3e6b35)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(1) {background:linear-gradient(145deg,#d7ffdf,#91f5a9)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(2) {background:linear-gradient(145deg,#ffe0e4,#ffb0c0)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(3) {background:linear-gradient(145deg,#d9f2ff,#9bdcff)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(4) {background:linear-gradient(145deg,#f3dfff,#d8b5ff)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(5) {background:linear-gradient(145deg,#fff2c8,#ffda76)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(6) {background:linear-gradient(145deg,#ffe0f5,#f5b4e7)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(7) {background:linear-gradient(145deg,#d7f4ff,#9edfff)!important;}
+    #pageContent.home-fixed .action-btn:nth-child(8) {background:linear-gradient(145deg,#f0e2ff,#d4b9ff)!important;}
+    #pageContent.home-fixed .recent-launch {
+      min-height:clamp(58px,8vh,78px)!important;padding:6px 10px!important;
+      border:2px solid #fff!important;border-radius:22px!important;
+      background:linear-gradient(105deg,#e5f0ff,#b7d8ff)!important;
+      box-shadow:0 4px 11px #16447d2e,inset 0 1px 0 #fff!important;
+    }
+    .recent-launch-icon {width:clamp(44px,12vw,70px)!important;height:clamp(44px,12vw,70px)!important;background:transparent!important;box-shadow:none!important;}
+    .recent-launch-icon img,.home-info-icon img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #153b7540);}
+    .recent-launch-copy strong {font-size:clamp(13px,3.8vw,20px)!important;color:#061d58!important;font-weight:950!important;}
+    .recent-launch-copy small {font-size:clamp(10px,2.8vw,14px)!important;color:#173b71!important;font-weight:750!important;}
+    #pageContent.home-fixed .home-info-grid {display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;}
+    #pageContent.home-fixed .home-info-card {
+      min-height:clamp(54px,7.5vh,74px)!important;padding:5px 8px!important;
+      border:1px solid #d5e7ff!important;border-radius:20px!important;
+      background:linear-gradient(120deg,#fff,#eaf4ff)!important;
+      box-shadow:0 4px 10px #183d7b24!important;
+    }
+    .home-info-icon {width:clamp(38px,10vw,58px)!important;height:clamp(38px,10vw,58px)!important;background:transparent!important;box-shadow:none!important;flex:none!important;}
+    .home-info-card strong {font-size:clamp(10px,2.8vw,14px)!important;color:#071d55!important;font-weight:950!important;}
+    .home-info-card small {font-size:clamp(8px,2.3vw,11px)!important;color:#25436c!important;}
+    .home-info-card b {color:#0874df!important;font-size:21px!important;}
+    .bottom-nav {
+      min-height:clamp(70px,10vh,94px)!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+      padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;
+      border:2px solid #35bfff!important;border-radius:28px 28px 0 0!important;
+      background:linear-gradient(105deg,#05246c 0%,#064ca9 55%,#052a7a 100%)!important;
+      box-shadow:0 -4px 16px #064a9b38!important;
+    }
+    .bottom-nav button {color:#fff!important;min-height:58px!important;border-radius:23px!important;gap:1px!important;font-size:22px!important;}
+    .bottom-nav button.active {background:linear-gradient(145deg,#05aaff,#0872e8)!important;color:#fff!important;box-shadow:0 0 0 2px #75eaff,0 0 16px #00d9ff99,inset 0 2px 5px #ffffff88!important;}
+    .bottom-nav button small {font-size:clamp(10px,2.8vw,14px)!important;color:#fff!important;font-weight:950!important;}
+    .nav-symbol {font-size:clamp(23px,6.2vw,34px);line-height:1.05;font-weight:900;filter:drop-shadow(0 2px 2px #001b4b66);}
+    @media(max-height:760px) {
+      #pageContent.home-fixed {gap:3px!important;padding-top:3px!important;padding-bottom:3px!important;}
+      #pageContent.home-fixed .welcome {min-height:54px!important;}
+      #pageContent.home-fixed .balance-card {min-height:72px!important;}
+      #pageContent.home-fixed .account-tile,#pageContent.home-fixed .summary-card {min-height:58px!important;}
+      #pageContent.home-fixed .action-btn {min-height:65px!important;}
+      #pageContent.home-fixed .recent-launch {min-height:48px!important;}
+      #pageContent.home-fixed .home-info-card {min-height:45px!important;}
+    }
+    @media(max-width:370px) {
+      #pageContent.home-fixed .tile-icon {width:40px!important;height:40px!important;}
+      #pageContent.home-fixed .summary-icon {width:38px;height:38px;}
+      #pageContent.home-fixed .action-icon {width:44px!important;height:44px!important;}
+      #pageContent.home-fixed .account-tile strong {font-size:8px!important;}
+      #pageContent.home-fixed .account-tile b {font-size:10px!important;}
+    }
+  `;
+  document.head.appendChild(referenceStyle);
 }
 
 /* সাধারণ পেজ কাঠামো */
@@ -1301,7 +1386,7 @@ function render(title, content, back = false, nav = true) {
   app.innerHTML = `
     <header class="topbar">
       <button class="icon-btn" id="headerBack" aria-label="${back?'ফিরে যান':'মেনু'}">${back ? '‹' : '☰'}</button>
-      ${title === 'হোম' ? '<span class="header-family-logo" aria-hidden="true">🏠👨‍👩‍👧</span>' : ''}
+      ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
         <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
@@ -1313,11 +1398,11 @@ function render(title, content, back = false, nav = true) {
 
     ${nav ? `
       <nav class="bottom-nav">
-        <button data-nav="home" class="${navActive==='home'?'active':''}"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><small>হোম</small></button>
-        <button data-nav="transactions" class="${navActive==='transactions'?'active':''}"><svg viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><small>লেনদেন</small></button>
-        <button data-nav="reports" class="${navActive==='reports'?'active':''}"><svg viewBox="0 0 24 24"><path d="M4 20V11h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg><small>রিপোর্ট</small></button>
-        <button data-nav="budget" class="${navActive==='budget'?'active':''}"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM14 3v7h7a9 9 0 0 0-7-7z"/></svg><small>বাজেট</small></button>
-        <button data-nav="more" class="${navActive==='more'?'active':''}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><small>আরও</small></button>
+        <button data-nav="home" class="${navActive==='home'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg></span><small>হোম</small></button>
+        <button data-nav="transactions" class="${navActive==='transactions'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg></span><small>লেনদেন</small></button>
+        <button data-nav="reports" class="${navActive==='reports'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7"/></svg></span><small>রিপোর্ট</small></button>
+        <button data-nav="budget" class="${navActive==='budget'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/><path d="M15 3.5A8 8 0 0 1 20.5 9H15z"/></svg></span><small>বাজেট</small></button>
+        <button data-nav="more" class="${navActive==='more'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>আরও</small></button>
       </nav>` : ''}
   `;
 
@@ -1393,9 +1478,10 @@ async function homePage() {
      AND substr(transaction_date,1,7)=?`, [month]
   );
   const accounts = await activeAccounts();
+  const homeCategories = await rows('SELECT id,name FROM categories WHERE is_active=1 ORDER BY name');
   const familyCount = await first('SELECT COUNT(*) AS total FROM family_members');
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
-  const homeMoney = value => '₹ ' + (Number(value || 0) / 100).toLocaleString('en-IN', {
+  const homeMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
     minimumFractionDigits:0, maximumFractionDigits:2
   });
 
@@ -1426,36 +1512,38 @@ async function homePage() {
 
   render('হোম', `
     <section class="welcome premium-welcome">
-      <div class="avatar" aria-hidden="true">👨‍👩‍👧</div>
+      <div class="avatar"><img src="${familyAvatarIcon}" alt="পরিবার"></div>
       <div class="welcome-copy">
-        <h2>স্বাগতম</h2>
+        <h2>স্বাগতম, দেবাশিষ</h2>
         <p>আপনার পরিবারের হিসাব</p>
       </div>
-      <div class="date-chip">▦ ${todayEnglish()}</div>
+      <div class="date-chip"><span class="date-icon">▦</span>${todayEnglish()}</div>
     </section>
 
-    <form class="home-search" id="homeSearchForm">
-      <input id="homeSearchInput" type="search" placeholder="দ্রুত সার্চ করুন (লেনদেন, ক্যাটাগরি, পরিমাণ...)" aria-label="দ্রুত সার্চ">
-      <button type="submit" aria-label="সার্চ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg></button>
-    </form>
-    <button class="home-filter-button" id="homeFilterToggle" type="button" aria-expanded="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg><span>ফিল্টার</span>
-    </button>
-    <div class="home-filter-panel" id="homeFilterPanel" hidden>
-      <strong>লেনদেন ফিল্টার</strong>
-      <div class="home-filter-options">
-        <button type="button" data-home-filter="all" class="selected">সব</button>
-        <button type="button" data-home-filter="income">আয়</button>
-        <button type="button" data-home-filter="expense">ব্যয়</button>
-      </div>
+    <div class="home-search-row">
+      <form class="home-search" id="homeSearchForm">
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+        <input id="homeSearchInput" type="search" placeholder="লেনদেন, ক্যাটাগরি, পরিমাণ খুঁজুন..." aria-label="দ্রুত সার্চ">
+        <button type="submit" aria-label="সার্চ করুন">খুঁজুন</button>
+      </form>
+      <button class="home-filter-button" id="toggleHomeFilter" type="button" aria-expanded="${homeFilterOpen}"><svg class="filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg><span>ফিল্টার</span></button>
     </div>
+    <section class="home-filter-panel" id="homeFilterPanel" ${homeFilterOpen?'':'hidden'}>
+      <div class="home-filter-fields">
+        <label>ধরন<select id="homeFilterType"><option value="all">সব লেনদেন</option><option value="income" ${transactionFilter==='income'?'selected':''}>শুধু আয়</option><option value="expense" ${transactionFilter==='expense'?'selected':''}>শুধু ব্যয়</option></select></label>
+        <label>ক্যাটাগরি<select id="homeFilterCategory"><option value="">সব ক্যাটাগরি</option>${homeCategories.map(c=>`<option value="${c.id}" ${String(transactionCategoryId)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>শুরুর তারিখ<input id="homeFilterFrom" type="date" value="${esc(transactionDateFrom)}"></label>
+        <label>শেষ তারিখ<input id="homeFilterTo" type="date" value="${esc(transactionDateTo)}"></label>
+      </div>
+      <div class="home-filter-actions"><button type="button" id="clearHomeFilter">রিসেট</button><button type="button" id="applyHomeFilter">ফিল্টার প্রয়োগ</button></div>
+    </section>
 
     <section class="balance-card premium-balance">
-      <div class="balance-visual" aria-hidden="true">💰</div>
+      <div class="balance-visual"><img src="${balanceWalletIcon}" alt="ওয়ালেট ও কয়েন"></div>
       <div class="balance-content">
         <div class="balance-top">
           <span>মোট ব্যালেন্স</span>
-          <button class="balance-eye" id="toggleBalance" type="button" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"/></svg>'}</button>
+          <button class="balance-eye" id="toggleBalance" type="button" aria-label="ব্যালেন্স দেখান বা লুকান">${balanceVisible?'◉':'◎'}</button>
         </div>
         <h1 id="totalBalance">${balanceVisible ? homeMoney(total?.total) : '₹ ••••••••'}</h1>
       </div>
@@ -1467,9 +1555,9 @@ async function homePage() {
     </section>
 
     <div class="summary-grid premium-summary">
-      <div class="summary-card income"><span>▥ এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2><small>চলতি মাস</small></div>
-      <div class="summary-card expense"><span>▥ এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2><small>চলতি মাস</small></div>
-      <div class="summary-card savings"><span>₹ এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2><small>আয় − ব্যয়</small></div>
+      <div class="summary-card income"><span class="summary-icon"><img src="${monthIncomeIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2></span></div>
+      <div class="summary-card expense"><span class="summary-icon"><img src="${monthExpenseIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2></span></div>
+      <div class="summary-card savings"><span class="summary-icon"><img src="${monthSavingsIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2></span></div>
     </div>
 
     <section class="section quick-section">
@@ -1490,21 +1578,28 @@ async function homePage() {
   `);
 
   bindActions();
-  $('homeFilterToggle')?.addEventListener('click', () => {
-    const panel = $('homeFilterPanel');
-    const open = panel?.hasAttribute('hidden');
-    if (!panel) return;
-    if (open) panel.removeAttribute('hidden'); else panel.setAttribute('hidden','');
-    $('homeFilterToggle')?.setAttribute('aria-expanded', String(!!open));
-  });
-  document.querySelectorAll('[data-home-filter]').forEach(button => button.addEventListener('click', () => {
-    transactionFilter = button.dataset.homeFilter;
-    transactionSearchQuery = $('homeSearchInput')?.value?.trim() || '';
-    transactionsPage();
-  }));
   $('toggleBalance')?.addEventListener('click', () => { balanceVisible = !balanceVisible; homePage(); });
   $('homeSearchForm')?.addEventListener('submit', e => {
     e.preventDefault(); transactionSearchQuery = $('homeSearchInput')?.value?.trim() || ''; transactionsPage();
+  });
+  $('toggleHomeFilter')?.addEventListener('click', () => {
+    homeFilterOpen = !homeFilterOpen;
+    const panel = $('homeFilterPanel');
+    if (panel) panel.hidden = !homeFilterOpen;
+    $('toggleHomeFilter')?.setAttribute('aria-expanded', String(homeFilterOpen));
+  });
+  $('applyHomeFilter')?.addEventListener('click', () => {
+    transactionFilter = $('homeFilterType')?.value || 'all';
+    transactionCategoryId = $('homeFilterCategory')?.value || '';
+    transactionDateFrom = $('homeFilterFrom')?.value || '';
+    transactionDateTo = $('homeFilterTo')?.value || '';
+    homeFilterOpen = false;
+    transactionsPage();
+  });
+  $('clearHomeFilter')?.addEventListener('click', () => {
+    transactionFilter = 'all'; transactionCategoryId = '';
+    transactionDateFrom = ''; transactionDateTo = '';
+    homeFilterOpen = false; transactionsPage();
   });
 }
 
@@ -1757,8 +1852,10 @@ async function transactionsPage() {
   const q = transactionSearchQuery.trim().toLowerCase();
   const filtered = all.filter(t => {
     const typeMatch = transactionFilter === 'all' || t.transaction_type === transactionFilter;
+    const categoryMatch = !transactionCategoryId || String(t.category_id || '') === String(transactionCategoryId);
+    const dateMatch = (!transactionDateFrom || String(t.transaction_date) >= transactionDateFrom) && (!transactionDateTo || String(t.transaction_date) <= transactionDateTo);
     const haystack = [t.title, t.note, t.category_name, t.account_name, t.amount_paise, dateText(t.transaction_date)].join(' ').toLowerCase();
-    return typeMatch && (!q || haystack.includes(q));
+    return typeMatch && categoryMatch && dateMatch && (!q || haystack.includes(q));
   });
 
   render('লেনদেন',`
