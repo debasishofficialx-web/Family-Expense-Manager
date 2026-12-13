@@ -1,4 +1,3 @@
-
 {
   "name": "family-expense-manager",
   "version": "1.0.0",
@@ -13,6 +12,8 @@
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@capacitor-community/sqlite": "^7.0.3",
+    "@capacitor/filesystem": "^7.1.4",
+    "@capacitor/share": "^7.0.2",
     "jeep-sqlite": "2.8.0",
     "sql.js": "^1.11.0"
   },
