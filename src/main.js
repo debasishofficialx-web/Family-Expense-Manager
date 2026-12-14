@@ -992,9 +992,24 @@ function installPremiumTheme() {
         /* Flat override removed: preserve the approved premium 3D appearance. */
 
     /* Reports page: polished reference layout and safe scroll clearance */
-    #pageContent.reports-page { padding:14px 13px 42px!important; }
-    #pageContent.reports-page [data-report-tab] { min-height:66px; }
+    #pageContent.reports-page { padding:12px 12px calc(24px + env(safe-area-inset-bottom))!important; }
+    #pageContent.reports-page [data-report-tab] { min-height:58px; padding:6px 1px!important; }
+    #pageContent.reports-page [data-report-tab] small { font-size:clamp(8px,2.25vw,11px)!important; white-space:nowrap; }
+    #pageContent.reports-page .report-tabs-row { width:100%; }
+    #pageContent.reports-page section { margin-bottom:11px!important; }
+    #pageContent.reports-page section[style*="border-radius:20px"] { padding:12px!important; }
+    #pageContent.reports-page .transaction-card { padding:8px!important; margin-bottom:6px!important; }
     #pageContent.reports-page .transaction-card:last-child { margin-bottom:0!important; }
+
+    @media(max-width:390px) {
+      #pageContent.reports-page { padding-left:9px!important;padding-right:9px!important; }
+      #pageContent.reports-page .report-tabs-row { gap:4px!important; }
+      #pageContent.reports-page [data-report-tab] { border-radius:12px!important;min-height:55px!important; }
+      #pageContent.reports-page [data-report-tab] small { font-size:8px!important; }
+      #pageContent.reports-page .report-summary-card img { width:42px!important;height:42px!important; }
+      #pageContent.reports-page .report-summary-card .report-value { font-size:clamp(14px,4vw,20px)!important; }
+    }
+
     @media(max-width:380px) {
       #pageContent.reports-page [data-report-tab] { min-height:60px;padding:7px 2px!important; }
       #pageContent.reports-page [data-report-tab] small { font-size:9px!important; }
@@ -3022,6 +3037,7 @@ async function reportsPage() {
             </div>`;
           }).join('')}
         </div>
+        ${chartMonths.every(x => Number(x.income||0)===0 && Number(x.expense||0)===0) ? `<div style="text-align:center;color:#8190a5;font-size:12px;padding:4px 0">এই তিন মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই</div>` : ''}
         <div style="display:flex;justify-content:space-around;gap:8px;padding-top:6px">
           ${chartMonths.map(x=>`<small style="flex:1;text-align:center;color:#304b70;font-weight:850">${x.label}</small>`).join('')}
         </div>
@@ -3032,11 +3048,11 @@ async function reportsPage() {
   let body = '';
   if (reportSection === 'overview') body = `
     <section style="background:#fff;border-radius:20px;padding:14px;box-shadow:0 5px 15px #173d7012">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0;color:#102b5c">📊 আয় বনাম ব্যয়</h3><small style="color:#60758f">গত ৩ মাসের তুলনা</small></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0;color:#102b5c;display:flex;align-items:center;gap:8px"><img src="${reportsChartIcon}" alt="" style="width:30px;height:30px;object-fit:contain">আয় বনাম ব্যয়</h3><small style="color:#60758f">গত ৩ মাসের তুলনা</small></div>
       <div style="display:flex;gap:8px;align-items:flex-end">${chartHTML}</div>
       <div style="display:flex;justify-content:center;gap:18px;margin-top:12px;font-size:12px;font-weight:800"><span style="color:#159b65">🟩 মোট আয়</span><span style="color:#1769d2">🟦 মোট ব্যয়</span></div>
     </section>
-    <section style="background:#fff;border-radius:20px;padding:14px;margin-top:12px"><h3 style="margin:0 0 8px;color:#102b5c">📋 সাম্প্রতিক লেনদেন</h3>${recentHTML}</section>`;
+    <section style="background:#fff;border-radius:20px;padding:14px;margin-top:12px"><h3 style="margin:0 0 8px;color:#102b5c;display:flex;align-items:center;gap:8px"><img src="${recentClipboardIcon}" alt="" style="width:30px;height:30px;object-fit:contain">সাম্প্রতিক লেনদেন</h3>${recentHTML}</section>`;
   else if (reportSection === 'income') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">আয়ের ক্যাটাগরি</h3>${rowsHTML(incomeCats,'এই সময়ে কোনো আয় নেই')}</section>`;
   else if (reportSection === 'expense') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">ব্যয়ের ক্যাটাগরি</h3>${rowsHTML(expenseCats,'এই সময়ে কোনো ব্যয় নেই')}</section>`;
   else if (reportSection === 'members') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">সদস্যভিত্তিক ব্যয়</h3>${membersHTML}<small style="color:#73839a">সদস্য নির্ধারিত নয় এমন পুরোনো ব্যয় এই তালিকায় অন্তর্ভুক্ত নয়।</small></section>`;
@@ -3048,12 +3064,12 @@ async function reportsPage() {
       ${[['month','এই মাস'],['previous','গত মাস'],['year','এই বছর']].map(([key,label])=>`<button type="button" data-report-period="${key}" style="flex:1;padding:10px 5px;border:1px solid ${reportPeriod===key?'#0b56b5':'#dce8f8'};border-radius:22px;background:${reportPeriod===key?'linear-gradient(120deg,#0785ef,#0649a7)':'#fff'};color:${reportPeriod===key?'#fff':'#102b5c'};font-weight:850">${label}</button>`).join('')}
     </div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px">
-      <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#e8fff2,#d7f8e6);border:1px solid #fff;border-radius:19px;padding:11px 9px;min-width:0;box-shadow:0 4px 12px #173d7018"><span style="width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffffa8;font-size:24px">💰</span><div style="min-width:0"><small style="color:#28694c;font-weight:850">মোট আয়</small><div style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#078348;white-space:nowrap">${reportMoney(totalIncome)}</div></div></div>
-      <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#fff0f2,#ffe1e6);border:1px solid #fff;border-radius:19px;padding:11px 9px;min-width:0;box-shadow:0 4px 12px #173d7018"><span style="width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffffa8;font-size:24px">👛</span><div style="min-width:0"><small style="color:#9a4b59;font-weight:850">মোট ব্যয়</small><div style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#d43b51;white-space:nowrap">${reportMoney(totalExpense)}</div></div></div>
-      <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#e5f7ff,#d5efff);border:1px solid #fff;border-radius:19px;padding:11px 9px;min-width:0;box-shadow:0 4px 12px #173d7018"><span style="width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffffa8;font-size:24px">🪙</span><div style="min-width:0"><small style="color:#285d84;font-weight:850">নিট সঞ্চয়</small><div style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:${net>=0?'#07549c':'#d43b51'};white-space:nowrap">${reportMoney(net)}</div></div></div>
-      <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#f1eaff,#e7ddff);border:1px solid #fff;border-radius:19px;padding:11px 9px;min-width:0;box-shadow:0 4px 12px #173d7018"><span style="width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffffa8;font-size:24px">👛</span><div style="min-width:0"><small style="color:#61458c;font-weight:850">বর্তমান ব্যালেন্স</small><div style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#6036a7;white-space:nowrap">${reportMoney((await first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'))?.total)}</div></div></div>
+      <div class="report-summary-card" style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#e8fff2,#d7f8e6);border:1px solid #fff;border-radius:20px;padding:12px 10px;min-width:0;min-height:88px;box-shadow:0 4px 12px #173d7018"><img src="${monthIncomeIcon}" alt="" style="width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 3px #173d7022)"><div style="min-width:0"><small style="color:#28694c;font-weight:850">মোট আয়</small><div class="report-value" style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#078348;white-space:nowrap">${reportMoney(totalIncome)}</div></div></div>
+      <div class="report-summary-card" style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#fff0f2,#ffe1e6);border:1px solid #fff;border-radius:20px;padding:12px 10px;min-width:0;min-height:88px;box-shadow:0 4px 12px #173d7018"><img src="${monthExpenseIcon}" alt="" style="width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 3px #173d7022)"><div style="min-width:0"><small style="color:#9a4b59;font-weight:850">মোট ব্যয়</small><div class="report-value" style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#d43b51;white-space:nowrap">${reportMoney(totalExpense)}</div></div></div>
+      <div class="report-summary-card" style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#e5f7ff,#d5efff);border:1px solid #fff;border-radius:20px;padding:12px 10px;min-width:0;min-height:88px;box-shadow:0 4px 12px #173d7018"><img src="${monthSavingsIcon}" alt="" style="width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 3px #173d7022)"><div style="min-width:0"><small style="color:#285d84;font-weight:850">নিট সঞ্চয়</small><div class="report-value" style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:${net>=0?'#07549c':'#d43b51'};white-space:nowrap">${reportMoney(net)}</div></div></div>
+      <div class="report-summary-card" style="display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#f1eaff,#e7ddff);border:1px solid #fff;border-radius:20px;padding:12px 10px;min-width:0;min-height:88px;box-shadow:0 4px 12px #173d7018"><img src="${balanceWalletIcon}" alt="" style="width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 3px #173d7022)"><div style="min-width:0"><small style="color:#61458c;font-weight:850">বর্তমান ব্যালেন্স</small><div class="report-value" style="font-size:clamp(16px,4.5vw,24px);font-weight:950;color:#6036a7;white-space:nowrap">${reportMoney((await first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'))?.total)}</div></div></div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:2px 0 12px">
+    <div class="report-tabs-row" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:2px 0 12px">
 
       ${tab('overview','সামগ্রিক','📊')}${tab('income','আয়','📈')}${tab('expense','ব্যয়','📉')}${tab('members','সদস্য','👨‍👩‍👧')}${tab('accounts','অ্যাকাউন্ট','💳')}${tab('debt','ঋণ','🤝')}
     </div>
