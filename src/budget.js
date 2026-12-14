@@ -127,9 +127,6 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       <h3>মাসিক বাজেট</h3>
       <input id="budgetPeriod" type="month" value="${esc(activeBudgetPeriod)}" aria-label="বাজেটের মাস">
     </section>
-    <div style="display:flex;justify-content:flex-end;margin:0 0 8px">
-      <button type="button" class="text-action" id="budgetOpenCategories">ক্যাটেগরি যোগ / সম্পাদনা ›</button>
-    </div>
     <section class="budget-summary-compact">
       <div><small>মোট বাজেট</small><strong>${money(totalBudget)}</strong></div>
       <div class="spent"><small>মোট খরচ</small><strong>${money(totalSpent)}</strong></div>
@@ -170,11 +167,6 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     if ($('budgetSave')) $('budgetSave').textContent = 'বাজেট সংরক্ষণ করুন';
     if ($('budgetCancel')) $('budgetCancel').style.display = 'none';
   };
-
-  $('budgetOpenCategories')?.addEventListener('click', () => {
-    if (typeof openPage === 'function') openPage('categories');
-    else console.error('Budget category navigation is unavailable.');
-  });
 
   $('budgetPeriod')?.addEventListener('change', event => {
     if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
