@@ -1521,7 +1521,7 @@ function render(title, content, back = false, nav = true) {
         <button data-nav="home" class="${navActive==='home'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg></span><small>হোম</small></button>
         <button data-nav="transactions" class="${navActive==='transactions'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg></span><small>লেনদেন</small></button>
         <button data-nav="reports" class="${navActive==='reports'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7"/></svg></span><small>রিপোর্ট</small></button>
-        ${title === 'রিপোর্ট' ? '' : `<button data-nav="budget" class="${navActive==='budget'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/><path d="M15 3.5A8 8 0 0 1 20.5 9H15z"/></svg></span><small>বাজেট</small></button>`}
+        <button data-nav="budget" class="${navActive==='budget'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/><path d="M15 3.5A8 8 0 0 1 20.5 9H15z"/></svg></span><small>বাজেট</small></button>
         <button data-nav="more" class="${navActive==='more'?'active':''}"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>আরও</small></button>
       </nav>` : ''}
   `;
