@@ -2877,6 +2877,159 @@ async function shoppingItemsPage(listId) {
 
 function backupPage() { renderBackupPage(db, render); }
 
+
+/* পূর্ণাঙ্গ রিপোর্টস — একই SQLite লেজার থেকে লাইভ হিসাব */
+let reportPeriod = 'month';
+let reportSection = 'overview';
+
+function reportRange(period) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  if (period === 'previous') {
+    const start = new Date(y, m - 1, 1);
+    const end = new Date(y, m, 0);
+    return {
+      from: `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-01`,
+      to: `${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`,
+      label: 'গত মাস'
+    };
+  }
+  if (period === 'year') return { from: `${y}-01-01`, to: `${y}-12-31`, label: 'এই বছর' };
+  return { from: `${y}-${String(m+1).padStart(2,'0')}-01`, to: today(), label: 'এই মাস' };
+}
+
+const reportMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
+  maximumFractionDigits: 0
+});
+
+async function reportsPage() {
+  const range = reportRange(reportPeriod);
+  const [summary, incomeCats, expenseCats, members, accounts, recent, monthly] = await Promise.all([
+    first(`SELECT
+      COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income,
+      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense,
+      COUNT(*) AS count
+      FROM transactions WHERE is_deleted=0 AND transaction_date BETWEEN ? AND ?`, [range.from, range.to]),
+    rows(`SELECT c.name, COALESCE(SUM(t.amount_paise),0) AS total
+      FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
+      WHERE t.is_deleted=0 AND t.transaction_type='income' AND t.transaction_date BETWEEN ? AND ?
+      GROUP BY t.category_id,c.name ORDER BY total DESC`, [range.from, range.to]),
+    rows(`SELECT c.name, COALESCE(SUM(t.amount_paise),0) AS total
+      FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
+      WHERE t.is_deleted=0 AND t.transaction_type='expense' AND t.transaction_date BETWEEN ? AND ?
+      GROUP BY t.category_id,c.name ORDER BY total DESC`, [range.from, range.to]),
+    rows(`SELECT fm.id,fm.name,COALESCE(SUM(t.amount_paise),0) AS total,COUNT(t.id) AS count
+      FROM family_members fm LEFT JOIN transactions t ON t.member_id=fm.id
+      AND t.is_deleted=0 AND t.transaction_type='expense' AND t.transaction_date BETWEEN ? AND ?
+      GROUP BY fm.id,fm.name ORDER BY total DESC`, [range.from, range.to]),
+    rows(`SELECT a.id,a.name,a.account_type,a.current_balance_paise,
+      COALESCE(SUM(CASE WHEN t.transaction_type='income' THEN t.amount_paise ELSE 0 END),0) AS income,
+      COALESCE(SUM(CASE WHEN t.transaction_type='expense' THEN t.amount_paise ELSE 0 END),0) AS expense
+      FROM accounts a LEFT JOIN transactions t ON t.account_id=a.id AND t.is_deleted=0
+      AND t.transaction_date BETWEEN ? AND ? WHERE a.is_active=1
+      GROUP BY a.id,a.name,a.account_type,a.current_balance_paise ORDER BY a.id`, [range.from, range.to]),
+    rows(`SELECT t.*,c.name AS category_name,a.name AS account_name,fm.name AS member_name
+      FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
+      LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN family_members fm ON fm.id=t.member_id
+      WHERE t.is_deleted=0 AND t.transaction_date BETWEEN ? AND ?
+      ORDER BY t.transaction_date DESC,t.id DESC LIMIT 5`, [range.from, range.to]),
+    rows(`SELECT substr(transaction_date,1,7) AS month,
+      COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income,
+      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense
+      FROM transactions WHERE is_deleted=0 AND transaction_date BETWEEN ? AND ?
+      GROUP BY substr(transaction_date,1,7) ORDER BY month`, [range.from, range.to])
+  ]);
+
+  const totalIncome = Number(summary?.income || 0);
+  const totalExpense = Number(summary?.expense || 0);
+  const net = totalIncome - totalExpense;
+  const maxBar = Math.max(1, ...monthly.flatMap(x => [Number(x.income||0),Number(x.expense||0)]));
+  const tab = (key,label,icon) => `<button type="button" data-report-tab="${key}" style="flex:1;min-width:82px;border:1px solid ${reportSection===key?'#0b56b5':'#dce8f8'};border-radius:14px;padding:10px 8px;background:${reportSection===key?'linear-gradient(145deg,#087be8,#0649a7)':'#fff'};color:${reportSection===key?'#fff':'#102b5c'};font-weight:850;box-shadow:0 3px 9px #173d7012">${icon}<br><small>${label}</small></button>`;
+  const rowsHTML = (items, empty) => items.length ? items.map(item => {
+    const total = Number(item.total || 0);
+    const pct = Math.round(total / Math.max(1, ...items.map(x=>Number(x.total||0))) * 100);
+    return `<div style="padding:10px 0;border-bottom:1px solid #e7eef8">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;color:#17345f"><span>${esc(item.name || 'ক্যাটাগরি নির্ধারিত নয়')}</span><b>${reportMoney(total)}</b></div>
+      <div style="height:7px;background:#edf2fa;border-radius:9px;overflow:hidden;margin-top:7px"><i style="display:block;width:${pct}%;height:100%;background:linear-gradient(90deg,#1685ee,#10a8d5);border-radius:9px"></i></div>
+    </div>`;
+  }).join('') : emptyState(empty);
+  const accountsHTML = accounts.length ? accounts.map(a => `
+    <article class="transaction-card">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+        <div><strong>${esc(a.name)}</strong><small style="display:block;color:#71819a">${accountType(a.account_type)}</small></div>
+        <strong style="color:#102b5c">${reportMoney(a.current_balance_paise)}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px">
+        <span style="color:#159b65">আয় ${reportMoney(a.income)}</span><span style="color:#dc5865">ব্যয় ${reportMoney(a.expense)}</span>
+      </div>
+    </article>`).join('') : emptyState('কোনো সক্রিয় অ্যাকাউন্ট নেই');
+  const membersHTML = members.length ? members.map(m => `
+    <div style="display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #e7eef8">
+      <span style="font-weight:800;color:#17345f">${esc(m.name)}</span><b>${reportMoney(m.total)}</b>
+    </div>`).join('') : emptyState('পরিবারের সদস্য যোগ করা হয়নি');
+  const recentHTML = recent.length ? recent.map(t => `
+    <article class="transaction-card">
+      <div class="transaction-card-main">
+        <div class="transaction-card-icon ${t.transaction_type==='income'?'income':'expense'}">${t.transaction_type==='income'?'＋':'−'}</div>
+        <div class="transaction-card-info"><strong>${esc(t.title || t.category_name || (t.transaction_type==='income'?'আয়':'ব্যয়'))}</strong>
+          <small>${esc(t.category_name || 'ক্যাটাগরি নেই')} · ${dateText(t.transaction_date)}</small>
+          <small>${esc(t.account_name || '')}${t.member_name?' · '+esc(t.member_name):''}</small></div>
+        <strong class="transaction-amount ${t.transaction_type==='income'?'income':'expense'}">${t.transaction_type==='income'?'+':'−'}${money(t.amount_paise)}</strong>
+      </div>
+    </article>`).join('') : emptyState('এই সময়ের মধ্যে কোনো লেনদেন নেই');
+  const chartHTML = monthly.length ? monthly.map(x => {
+    const inc = Number(x.income||0), exp = Number(x.expense||0);
+    const shortMonth = x.month.slice(5,7);
+    return `<div style="flex:1;min-width:0;text-align:center">
+      <div style="height:142px;display:flex;align-items:flex-end;justify-content:center;gap:5px;border-bottom:1px solid #aab9ce;padding:0 3px">
+        <i title="আয় ${reportMoney(inc)}" style="width:28%;height:${Math.max(2,inc/maxBar*100)}%;background:linear-gradient(180deg,#35cb75,#07964d);border-radius:8px 8px 2px 2px"></i>
+        <i title="ব্যয় ${reportMoney(exp)}" style="width:28%;height:${Math.max(2,exp/maxBar*100)}%;background:linear-gradient(180deg,#2997f4,#075ac0);border-radius:8px 8px 2px 2px"></i>
+      </div><small style="display:block;margin-top:7px;color:#304b70;font-weight:800">${shortMonth}</small>
+    </div>`;
+  }).join('') : emptyState('চার্ট দেখানোর মতো ডেটা নেই');
+
+  let body = '';
+  if (reportSection === 'overview') body = `
+    <section style="background:#fff;border-radius:20px;padding:14px;box-shadow:0 5px 15px #173d7012">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0;color:#102b5c">আয় বনাম ব্যয়</h3><small style="color:#60758f">মাসিক তুলনা</small></div>
+      <div style="display:flex;gap:8px;align-items:flex-end">${chartHTML}</div>
+      <div style="display:flex;justify-content:center;gap:18px;margin-top:12px;font-size:12px;font-weight:800"><span style="color:#159b65">🟩 মোট আয়</span><span style="color:#1769d2">🟦 মোট ব্যয়</span></div>
+    </section>
+    <section style="background:#fff;border-radius:20px;padding:14px;margin-top:12px"><h3 style="margin:0 0 8px;color:#102b5c">সাম্প্রতিক লেনদেন</h3>${recentHTML}</section>`;
+  else if (reportSection === 'income') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">আয়ের ক্যাটাগরি</h3>${rowsHTML(incomeCats,'এই সময়ে কোনো আয় নেই')}</section>`;
+  else if (reportSection === 'expense') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">ব্যয়ের ক্যাটাগরি</h3>${rowsHTML(expenseCats,'এই সময়ে কোনো ব্যয় নেই')}</section>`;
+  else if (reportSection === 'members') body = `<section style="background:#fff;border-radius:20px;padding:14px"><h3 style="margin:0 0 8px;color:#102b5c">সদস্যভিত্তিক ব্যয়</h3>${membersHTML}<small style="color:#73839a">সদস্য নির্ধারিত নয় এমন পুরোনো ব্যয় এই তালিকায় অন্তর্ভুক্ত নয়।</small></section>`;
+  else if (reportSection === 'accounts') body = `<section><h3 style="margin:0 0 8px;color:#102b5c">অ্যাকাউন্টের হিসাব</h3>${accountsHTML}</section>`;
+  else body = `<section style="background:#fff;border-radius:20px;padding:18px;text-align:center"><div style="font-size:38px">🤝</div><h3 style="color:#102b5c">ঋণ রিপোর্ট</h3><p style="color:#71819a">ধার-দেনা মডিউলটি সম্পূর্ণ হলে এখানে পাওনা, দেনা ও পরিশোধের রিপোর্ট যুক্ত হবে। বর্তমানে এই অ্যাপে ঋণের আলাদা হিসাব সংরক্ষণের টেবিল নেই।</p></section>`;
+
+  render('রিপোর্ট', `
+    <div style="display:flex;gap:8px;margin-bottom:13px">
+      ${[['month','এই মাস'],['previous','গত মাস'],['year','এই বছর']].map(([key,label])=>`<button type="button" data-report-period="${key}" style="flex:1;padding:10px 5px;border:1px solid ${reportPeriod===key?'#0b56b5':'#dce8f8'};border-radius:22px;background:${reportPeriod===key?'linear-gradient(120deg,#0785ef,#0649a7)':'#fff'};color:${reportPeriod===key?'#fff':'#102b5c'};font-weight:850">${label}</button>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px">
+      <div style="background:linear-gradient(135deg,#e8fff2,#d7f8e6);border:1px solid #fff;border-radius:18px;padding:13px;box-shadow:0 4px 12px #173d7018"><small style="color:#28694c;font-weight:800">মোট আয়</small><div style="font-size:clamp(18px,5vw,25px);font-weight:950;color:#078348">${reportMoney(totalIncome)}</div></div>
+      <div style="background:linear-gradient(135deg,#fff0f2,#ffe1e6);border:1px solid #fff;border-radius:18px;padding:13px;box-shadow:0 4px 12px #173d7018"><small style="color:#9a4b59;font-weight:800">মোট ব্যয়</small><div style="font-size:clamp(18px,5vw,25px);font-weight:950;color:#d43b51">${reportMoney(totalExpense)}</div></div>
+      <div style="background:linear-gradient(135deg,#e5f7ff,#d5efff);border:1px solid #fff;border-radius:18px;padding:13px;box-shadow:0 4px 12px #173d7018"><small style="color:#285d84;font-weight:800">নিট সঞ্চয়</small><div style="font-size:clamp(18px,5vw,25px);font-weight:950;color:${net>=0?'#07549c':'#d43b51'}">${reportMoney(net)}</div></div>
+      <div style="background:linear-gradient(135deg,#f1eaff,#e7ddff);border:1px solid #fff;border-radius:18px;padding:13px;box-shadow:0 4px 12px #173d7018"><small style="color:#61458c;font-weight:800">বর্তমান ব্যালেন্স</small><div style="font-size:clamp(18px,5vw,25px);font-weight:950;color:#6036a7">${reportMoney((await first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'))?.total)}</div></div>
+    </div>
+    <div style="display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px">
+      ${tab('overview','সামগ্রিক','📊')}${tab('income','আয়','📈')}${tab('expense','ব্যয়','📉')}${tab('members','সদস্য','👨‍👩‍👧')}${tab('accounts','অ্যাকাউন্ট','💳')}${tab('debt','ঋণ','🤝')}
+    </div>
+    <div style="font-size:11px;color:#70819a;margin:-3px 2px 10px">${range.label}: ${dateText(range.from)} – ${dateText(range.to)} · ${Number(summary?.count||0)} টি লেনদেন</div>
+    ${body}
+  `, true);
+
+  document.querySelectorAll('[data-report-period]').forEach(b => b.addEventListener('click', () => {
+    reportPeriod = b.dataset.reportPeriod;
+    reportsPage();
+  }));
+  document.querySelectorAll('[data-report-tab]').forEach(b => b.addEventListener('click', () => {
+    reportSection = b.dataset.reportTab;
+    reportsPage();
+  }));
+}
+
 /* নেভিগেশন */
 function openPage(page) {
   if(page==='home')homePage();
@@ -2898,7 +3051,8 @@ function openPage(page) {
   else if(page==='expense')openEntry('expense');
   else if(page==='budget')budgetPage({ rows, first, run, render, money, toPaise, today, esc, openPage });
   else if(page==='budgetHistory')budgetHistoryPage({ rows, render, money, today, esc });
-  else if(page==='reports' || page==='debts')comingSoon(page);
+  else if(page==='reports')reportsPage();
+  else if(page==='debts')comingSoon(page);
 }
 
 function comingSoon(page) {
