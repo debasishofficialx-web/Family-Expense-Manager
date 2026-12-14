@@ -1750,7 +1750,9 @@ async function openEntry(type, transaction=null) {
     'SELECT * FROM categories WHERE category_type=? AND is_active=1 ORDER BY name',
     [type]
   );
-  const familyMembers = await rows('SELECT * FROM family_members ORDER BY id');
+  const familyMembers = type === 'expense'
+    ? await rows('SELECT * FROM family_members ORDER BY id')
+    : [];
 
   if (!accounts.length) {
     alert('প্রথমে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।');
@@ -1780,10 +1782,10 @@ async function openEntry(type, transaction=null) {
         required
         value="${transaction?(Number(transaction.amount_paise)/100).toFixed(2):''}">
 
-      <label>${type==='income'?'আয়ের খাত':'ব্যয়ের খাত'}</label>
+      <label>${type==='income'?'আয়ের ক্যাটাগরি':'ব্যয়ের ক্যাটাগরি'}</label>
 
       <select id="category">
-        <option value="">খাত নির্বাচন করুন</option>
+        <option value="">ক্যাটাগরি নির্বাচন করুন</option>
         ${categories.map(c=>`
           <option value="${c.id}"
             ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>
@@ -1803,11 +1805,13 @@ async function openEntry(type, transaction=null) {
         `).join('')}
       </select>
 
-      <label>পরিবারের সদস্য (ঐচ্ছিক)</label>
-      <select id="member">
-        <option value="">সাধারণ / যৌথ পরিবারের খরচ</option>
-        ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
-      </select>
+      ${type==='expense' ? `
+        <label>পরিবারের সদস্য</label>
+        <select id="member" required>
+          <option value="">পরিবারের সদস্য নির্বাচন করুন</option>
+          ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
+        </select>
+      ` : ''}
 
       <label>বিবরণের নাম</label>
 
@@ -1855,7 +1859,9 @@ async function saveEntry(event) {
   const categoryId = $('category').value
     ? Number($('category').value)
     : null;
-  const memberId = $('member')?.value ? Number($('member').value) : null;
+  const memberId = entryType === 'expense'
+    ? ($('member')?.value ? Number($('member').value) : null)
+    : null;
 
   const title = $('title').value.trim();
   const note = $('note').value.trim();
@@ -1863,6 +1869,10 @@ async function saveEntry(event) {
 
   if (amount===null || amount<=0) {
     return alert('সঠিক পরিমাণ লিখুন।');
+  }
+
+  if (entryType === 'expense' && !memberId) {
+    return alert('পরিবারের সদস্য নির্বাচন করুন।');
   }
 
   const account = await first(
