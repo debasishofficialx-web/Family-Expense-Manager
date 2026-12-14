@@ -1,6 +1,7 @@
 import './style.css';
 import { initializeDatabase, getDatabase } from './database.js';
 import { renderBackupPage } from './backup.js';
+import { budgetPage } from './budget.js';
 import { App } from '@capacitor/app';
 import incomeWalletIcon from './assets/icons/01_income_wallet.png';
 import expenseWalletIcon from './assets/icons/02_expense_wallet.png';
@@ -1383,7 +1384,8 @@ function routeKeyFromTitle(title) {
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
-    'Shopping List':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes'
+    'Shopping List':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
+    'বাজেট':'budget'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -2724,7 +2726,8 @@ function openPage(page) {
   else if(page==='financialNotes')financialNotesPage();
   else if(page==='income')openEntry('income');
   else if(page==='expense')openEntry('expense');
-  else if(page==='reports' || page==='budget' || page==='debts')comingSoon(page);
+  else if(page==='budget')budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+  else if(page==='reports' || page==='debts')comingSoon(page);
 }
 
 function comingSoon(page) {
