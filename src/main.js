@@ -1406,7 +1406,7 @@ function render(title, content, back = false, nav = true) {
       </nav>` : ''}
   `;
 
-  $('headerBack')?.addEventListener('click', () => back ? homePage() : morePage());
+  $('headerBack')?.addEventListener('click', () => back ? homePage() : hamburgerPage());
 
   document.querySelectorAll('[data-nav]').forEach(b =>
     b.addEventListener('click', () => openPage(b.dataset.nav))
@@ -1616,7 +1616,7 @@ function transactionCard(t) {
 
         <div class="transaction-card-info">
           <strong>${esc(t.title || t.category_name || (inc?'আয়':'ব্যয়'))}</strong>
-          <small>${esc(t.category_name || 'অন্যান্য')} · ${dateText(t.transaction_date)}</small>
+          <small>${esc(t.category_name || 'অন্যান্য')} · ${dateText(t.transaction_date)}${t.member_name ? ' · '+esc(t.member_name) : ' · যৌথ'}</small>
           <small>${esc(t.account_name || '')}</small>
         </div>
 
@@ -1659,6 +1659,7 @@ async function openEntry(type, transaction=null) {
     'SELECT * FROM categories WHERE category_type=? AND is_active=1 ORDER BY name',
     [type]
   );
+  const members = await rows('SELECT * FROM family_members ORDER BY id');
 
   if (!accounts.length) {
     alert('প্রথমে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।');
@@ -1711,6 +1712,12 @@ async function openEntry(type, transaction=null) {
         `).join('')}
       </select>
 
+      <label>পরিবারের সদস্য (ঐচ্ছিক)</label>
+      <select id="member">
+        <option value="">পরিবারের যৌথ খরচ / নির্দিষ্ট নয়</option>
+        ${members.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' — '+esc(m.relation):''}</option>`).join('')}
+      </select>
+
       <label>বিবরণের নাম</label>
 
       <input id="title"
@@ -1758,6 +1765,7 @@ async function saveEntry(event) {
     ? Number($('category').value)
     : null;
 
+  const memberId = $('member')?.value ? Number($('member').value) : null;
   const title = $('title').value.trim();
   const note = $('note').value.trim();
   const date = $('date').value || today();
@@ -1797,18 +1805,18 @@ async function saveEntry(event) {
 
       await run(
         `UPDATE transactions
-         SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,
+         SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,member_id=?,
          title=?,note=?,transaction_date=?,updated_at=CURRENT_TIMESTAMP
          WHERE id=?`,
-        [entryType,amount,accountId,categoryId,title,note,date,editingTransactionId]
+        [entryType,amount,accountId,categoryId,memberId,title,note,date,editingTransactionId]
       );
     } else {
       await run(
         `INSERT INTO transactions(
-          transaction_type,amount_paise,account_id,category_id,
+          transaction_type,amount_paise,account_id,category_id,member_id,
           title,note,transaction_date
-        ) VALUES(?,?,?,?,?,?,?)`,
-        [entryType,amount,accountId,categoryId,title,note,date]
+        ) VALUES(?,?,?,?,?,?,?,?)`,
+        [entryType,amount,accountId,categoryId,memberId,title,note,date]
       );
 
       await changeBalance(
@@ -1841,10 +1849,11 @@ async function editTransaction(id) {
 /* সব লেনদেন */
 async function transactionsPage() {
   const all = await rows(`
-    SELECT t.*,a.name AS account_name,c.name AS category_name
+    SELECT t.*,a.name AS account_name,c.name AS category_name,m.name AS member_name
     FROM transactions t
     LEFT JOIN accounts a ON a.id=t.account_id
     LEFT JOIN categories c ON c.id=t.category_id
+    LEFT JOIN family_members m ON m.id=t.member_id
     WHERE t.is_deleted=0
     ORDER BY t.transaction_date DESC,t.id DESC
   `);
@@ -2445,130 +2454,166 @@ async function toggleAccount(id,status) {
   await accountsPage();
 }
 
-/* আরও */
+/* হ্যামবার্গার মেনু: আটটি নির্ধারিত পারিবারিক ফিচার */
+function hamburgerPage() {
+  const items = [
+    ['profile','👤','আমার প্রোফাইল'],
+    ['family','👨‍👩‍👧','আমার পরিবার'],
+    ['reminders','⏰','রিমাইন্ডার'],
+    ['categories','🗂️','ক্যাটাগরি'],
+    ['calendar','🗓️','ক্যালেন্ডার ও নির্ধারিত পেমেন্ট'],
+    ['shopping','🛒','শপিং লিস্ট'],
+    ['goals','🎯','সঞ্চয় ও লক্ষ্য'],
+    ['notes','📝','আর্থিক নোট']
+  ];
+  render('মেনু', `
+    <section class="welcome"><div><small>Family Expense Manager</small><h2>আপনার পরিবারের ফিচার</h2></div><div class="avatar">👨‍👩‍👧</div></section>
+    <div class="more-list">${items.map(([id,icon,label])=>`<button type="button" data-hamburger="${id}">${icon}<span>${label}</span><b>›</b></button>`).join('')}</div>
+  `, true);
+  document.querySelectorAll('[data-hamburger]').forEach(b => b.addEventListener('click', () => openPage(b.dataset.hamburger)));
+}
+
+/* More: শুধু অ্যাপ টুলস ও সেটিংস; পারিবারিক ফিচার এখানে পুনরাবৃত্তি নয় */
 function morePage() {
-  render('আরও',`
-    <div class="welcome">
-      <div>
-        <small>আপনার পরিবারের হিসাব</small>
-        <h2>সেটিংস ও অন্যান্য</h2>
-      </div>
-      <div class="avatar">👨‍👩‍👧</div>
-    </div>
-
+  render('আরও', `
+    <div class="welcome"><div><small>আপনার পরিবারের হিসাব</small><h2>অ্যাপ টুলস ও সেটিংস</h2></div><div class="avatar">⚙️</div></div>
     <div class="more-list">
-      <button data-more="accounts">🏦 <span>অ্যাকাউন্ট ম্যানেজমেন্ট</span><b>›</b></button>
-      <button data-more="recycle">♻️ <span>রিসাইকেল বিন</span><b>›</b></button>
-      <button data-more="categories">🗂️ <span>লেনদেনের খাত</span><b>›</b></button>
-      <button data-more="shopping">🛒 <span>বাজারের তালিকা</span><b>›</b></button>
       <button data-more="backup">💾 <span>ব্যাকআপ ও রিস্টোর</span><b>›</b></button>
-      <button data-more="settings">⚙️ <span>অ্যাপ সেটিংস</span><b>›</b></button>
-      <button data-more="about">ⓘ <span>অ্যাপ সম্পর্কে</span><b>›</b></button>
+      <button data-more="recycle">♻️ <span>রিসাইকেল বিন</span><b>›</b></button>
+      <button data-more="settings">🔐 <span>অ্যাপ নিরাপত্তা ও সেটিংস</span><b>›</b></button>
+      <button data-more="language">🌐 <span>ভাষা</span><b>›</b></button>
+      <button data-more="theme">🎨 <span>থিম</span><b>›</b></button>
+      <button data-more="export">📤 <span>ডেটা এক্সপোর্ট</span><b>›</b></button>
+      <button data-more="about">ⓘ <span>সাহায্য ও অ্যাপ সম্পর্কে</span><b>›</b></button>
     </div>
+    <section class="entry-form" style="margin-top:14px;text-align:center">
+      <div style="font-size:12px;color:#77849a">Made by Developer</div>
+      <h3 style="margin:6px 0;color:#102b5c">DEBASISH DAS</h3>
+      <p style="margin:4px 0">Bamanpuku, Minakhan</p>
+      <p style="margin:4px 0">Phone: <a href="tel:7001248405">7001248405</a></p>
+      <small style="color:#77849a">Designed &amp; Developed with ❤️</small>
+    </section>
   `);
+  document.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', () => {
+    const page=b.dataset.more;
+    if(page==='recycle') recycleBinPage();
+    else if(page==='backup') backupPage();
+    else if(page==='about') aboutPage();
+    else if(page==='export') exportTransactions();
+    else if(page==='settings') settingsPage();
+    else if(page==='language') simpleSettingPage('ভাষা','বর্তমানে অ্যাপের ভাষা বাংলা।');
+    else if(page==='theme') simpleSettingPage('থিম','বর্তমানে Navy + White Premium থিম চালু আছে।');
+  }));
+}
 
-  document.querySelectorAll('[data-more]').forEach(b=>{
-    b.addEventListener('click',()=>{
-      const p=b.dataset.more;
+function backupPage() { renderBackupPage(db, render); }
 
-      if(p==='accounts')accountsPage();
-      else if(p==='transfer')transferPage();
-      else if(p==='recycle')recycleBinPage();
-      else if(p==='backup')backupPage();
-      else if(p==='about')aboutPage();
-      else comingSoon(p);
-    });
+async function profilePage() {
+  const saved=await first("SELECT setting_value FROM app_settings WHERE setting_key='profile_name'");
+  const address=await first("SELECT setting_value FROM app_settings WHERE setting_key='profile_address'");
+  const phone=await first("SELECT setting_value FROM app_settings WHERE setting_key='profile_phone'");
+  render('আমার প্রোফাইল', `
+    <form class="entry-form" id="profileForm">
+      <div style="text-align:center;font-size:42px">👤</div>
+      <label>আপনার নাম</label><input id="profileName" maxlength="80" value="${esc(saved?.setting_value||'')}" placeholder="আপনার নাম">
+      <label>ঠিকানা</label><textarea id="profileAddress" rows="2" placeholder="ঠিকানা">${esc(address?.setting_value||'')}</textarea>
+      <label>ফোন নম্বর</label><input id="profilePhone" type="tel" maxlength="20" value="${esc(phone?.setting_value||'')}" placeholder="ফোন নম্বর">
+      <button class="save-btn">প্রোফাইল সংরক্ষণ</button>
+    </form>`,true);
+  $('profileForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    for(const [key,value] of [['profile_name',$('profileName').value.trim()],['profile_address',$('profileAddress').value.trim()],['profile_phone',$('profilePhone').value.trim()]])
+      await run(`INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP`,[key,value]);
+    alert('প্রোফাইল সংরক্ষণ হয়েছে।'); profilePage();
   });
 }
 
-function backupPage() {
-  renderBackupPage(db, render);
-}
-
-function aboutPage() {
-  render('অ্যাপ সম্পর্কে',`
-    <section class="entry-form">
-      <h2>পারিবারিক খরচ ব্যবস্থাপক</h2>
-      <p>পরিবারের আয়, ব্যয় ও অ্যাকাউন্টের হিসাব রাখার জন্য তৈরি একটি অফলাইন অ্যাপ।</p>
-      <p>দৈনন্দিন হিসাবের জন্য ইন্টারনেট প্রয়োজন নেই।</p>
-      <hr>
-      <h3>ডেভেলপার</h3>
-      <p>নাম, ঠিকানা ও ফোন নম্বর পরে যুক্ত করা হবে।</p>
-    </section>
+async function familyPage() {
+  const members=await rows('SELECT * FROM family_members ORDER BY id');
+  render('আমার পরিবার', `
+    <section class="entry-form"><h3>পরিবারের সদস্য</h3><p>সদস্যের নাম লেনদেনের সঙ্গে যুক্ত করা যাবে। সদস্য যোগ করলে আলাদা অ্যাকাউন্ট তৈরি হবে না।</p>
+      <form id="familyForm"><label>সদস্যের নাম</label><input id="memberName" required maxlength="60" placeholder="যেমন: বাবা, মা, আমি">
+      <label>সম্পর্ক</label><input id="memberRelation" maxlength="40" placeholder="যেমন: বাবা">
+      <button class="save-btn">সদস্য যোগ করুন</button></form></section>
+    <section class="section"><div class="transaction-list">${members.map(m=>`<article class="transaction-card"><div class="transaction-card-main"><div class="transaction-card-icon income">👤</div><div class="transaction-card-info"><strong>${esc(m.name)}</strong><small>${esc(m.relation||'পরিবারের সদস্য')}</small></div></div><div class="transaction-actions"><button data-member-edit="${m.id}">সম্পাদনা</button><button class="danger-action" data-member-delete="${m.id}">মুছুন</button></div></article>`).join('')||emptyState('এখনও কোনো সদস্য যোগ করা হয়নি')}</div></section>
   `,true);
+  $('familyForm').addEventListener('submit',async e=>{e.preventDefault();await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[$('memberName').value.trim(),$('memberRelation').value.trim()]);familyPage();});
+  document.querySelectorAll('[data-member-edit]').forEach(b=>b.addEventListener('click',async()=>{const m=await first('SELECT * FROM family_members WHERE id=?',[Number(b.dataset.memberEdit)]);const name=prompt('সদস্যের নাম',m?.name||'');if(name===null)return;const relation=prompt('সম্পর্ক',m?.relation||'');if(relation===null)return;await run('UPDATE family_members SET name=?,relation=? WHERE id=?',[name.trim(),relation.trim(),m.id]);familyPage();}));
+  document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.memberDelete);const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}}));
 }
 
-function comingSoon(page) {
-  const labels = {
-    transfer:'ফান্ড ট্রান্সফার',
-    family:'পরিবারের সদস্য',
-    shopping:'বাজারের তালিকা',
-    debts:'ধার-দেনা',
-    budget:'বাজেট',
-    reports:'রিপোর্ট',
-    calendar:'ক্যালেন্ডার',
-    categories:'লেনদেনের খাত',
-    backup:'ব্যাকআপ ও রিস্টোর',
-    settings:'অ্যাপ সেটিংস'
-  };
-
-  alert(`${labels[page] || 'এই বিভাগ'} পরবর্তী ধাপে তৈরি করা হবে।`);
+async function remindersPage() {
+  const items=await rows('SELECT * FROM reminders WHERE is_active=1 ORDER BY reminder_date,reminder_time,id');
+  render('রিমাইন্ডার', `
+    <form class="entry-form" id="reminderForm"><label>রিমাইন্ডারের নাম</label><input id="reminderTitle" required maxlength="100" placeholder="যেমন: বিদ্যুৎ বিল দিতে হবে"><label>বিবরণ</label><textarea id="reminderDescription" rows="2"></textarea><label>তারিখ</label><input id="reminderDate" type="date" value="${today()}" required><label>সময় (ঐচ্ছিক)</label><input id="reminderTime" type="time"><label>পুনরাবৃত্তি</label><select id="reminderRepeat"><option value="none">একবার</option><option value="daily">প্রতিদিন</option><option value="weekly">প্রতি সপ্তাহে</option><option value="monthly">প্রতি মাসে</option><option value="yearly">প্রতি বছর</option></select><button class="save-btn">রিমাইন্ডার সংরক্ষণ</button></form>
+    <section class="section"><div class="transaction-list">${items.map(x=>`<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(x.title)}</strong><small>${dateText(x.reminder_date)} ${esc(x.reminder_time||'')} · ${esc(x.repeat_type)}</small><p>${esc(x.description||'')}</p></div><div class="transaction-actions"><button data-reminder-done="${x.id}">সম্পন্ন</button><button class="danger-action" data-reminder-delete="${x.id}">মুছুন</button></div></article>`).join('')||emptyState('কোনো রিমাইন্ডার নেই')}</div></section>
+  `,true);
+  $('reminderForm').addEventListener('submit',async e=>{e.preventDefault();await run('INSERT INTO reminders(title,description,reminder_date,reminder_time,repeat_type) VALUES(?,?,?,?,?)',[$('reminderTitle').value.trim(),$('reminderDescription').value.trim(),$('reminderDate').value,$('reminderTime').value||null,$('reminderRepeat').value]);remindersPage();});
+  document.querySelectorAll('[data-reminder-done]').forEach(b=>b.addEventListener('click',async()=>{await run('UPDATE reminders SET is_completed=1,is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.reminderDone)]);remindersPage();}));
+  document.querySelectorAll('[data-reminder-delete]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('রিমাইন্ডার মুছবেন?')){await run('UPDATE reminders SET is_active=0 WHERE id=?',[Number(b.dataset.reminderDelete)]);remindersPage();}}));
 }
 
-/* নেভিগেশন */
-function openPage(page) {
-  if(page==='home')homePage();
-  else if(page==='transactions')transactionsPage();
-  else if(page==='more')morePage();
-  else if(page==='accounts')accountsPage();
-  else if(page==='transfer')transferPage();
-  else if(page==='recycle')recycleBinPage();
-  else if(page==='backup')backupPage();
-  else if(page==='family')comingSoon('family');
-  else if(page==='income')openEntry('income');
-  else if(page==='expense')openEntry('expense');
-  else if(
-    page==='reports' ||
-    page==='budget' ||
-    page==='shopping' ||
-    page==='debts' ||
-    page==='calendar'
-  ) {
-    comingSoon(page);
-  }
+async function categoriesPage() {
+  const cats=await rows('SELECT * FROM categories ORDER BY category_type,name');
+  render('ক্যাটাগরি', `
+    <form class="entry-form" id="categoryForm"><label>ক্যাটাগরির নাম</label><input id="categoryName" required maxlength="60"><label>ধরন</label><select id="categoryType"><option value="expense">ব্যয়</option><option value="income">আয়</option></select><label>আইকন (ঐচ্ছিক)</label><input id="categoryIcon" maxlength="8" placeholder="🛒"><button class="save-btn">ক্যাটাগরি যোগ করুন</button></form>
+    <section class="section"><div class="transaction-list">${cats.map(c=>`<article class="transaction-card"><div class="transaction-card-main"><div class="transaction-card-icon ${c.category_type}">${esc(c.icon||'📁')}</div><div class="transaction-card-info"><strong>${esc(c.name)}</strong><small>${c.category_type==='income'?'আয়':'ব্যয়'} · ${Number(c.is_active)?'সক্রিয়':'নিষ্ক্রিয়'}</small></div></div><div class="transaction-actions"><button data-cat-toggle="${c.id}" data-status="${c.is_active}">${Number(c.is_active)?'নিষ্ক্রিয়':'সক্রিয়'}</button></div></article>`).join('')}</div></section>
+  `,true);
+  $('categoryForm').addEventListener('submit',async e=>{e.preventDefault();await run('INSERT INTO categories(name,category_type,icon) VALUES(?,?,?)',[$('categoryName').value.trim(),$('categoryType').value,$('categoryIcon').value.trim()]);categoriesPage();});
+  document.querySelectorAll('[data-cat-toggle]').forEach(b=>b.addEventListener('click',async()=>{await run('UPDATE categories SET is_active=? WHERE id=?',[Number(b.dataset.status)?0:1,Number(b.dataset.catToggle)]);categoriesPage();}));
 }
 
-/* অ্যাপ চালু */
-async function startApp() {
-  try {
-    installPremiumTheme();
-
-    await initializeDatabase();
-
-    db=getDatabase();
-
-    await homePage();
-
-    console.log('✓ অফলাইন ডেটাবেস চালু');
-
-  } catch(error) {
-    console.error('App start error:',error);
-
-    const app=$('app');
-
-    if(app) {
-      app.innerHTML=`
-        <div class="container">
-          <section class="entry-form">
-            <h2>অ্যাপ চালু করা যায়নি</h2>
-            <p>${esc(error.message)}</p>
-            <button class="save-btn" onclick="location.reload()">
-              আবার চেষ্টা করুন
-            </button>
-          </section>
-        </div>`;
-    }
-  }
+async function calendarPage() {
+  const items=await rows(`SELECT s.*,c.name AS category_name,a.name AS account_name FROM scheduled_payments s LEFT JOIN categories c ON c.id=s.category_id LEFT JOIN accounts a ON a.id=s.account_id WHERE s.is_active=1 ORDER BY s.payment_date,s.id`);
+  const cats=await rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name");
+  const accounts=await activeAccounts();
+  render('ক্যালেন্ডার ও নির্ধারিত পেমেন্ট', `
+    <form class="entry-form" id="scheduleForm"><label>পেমেন্টের নাম</label><input id="scheduleTitle" required maxlength="100" placeholder="যেমন: বাড়ি ভাড়া"><label>পরিমাণ (₹)</label><input id="scheduleAmount" type="number" min="0" step="0.01" required><label>তারিখ</label><input id="scheduleDate" type="date" value="${today()}" required><label>ক্যাটাগরি</label><select id="scheduleCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><label>অ্যাকাউন্ট</label><select id="scheduleAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><label>পুনরাবৃত্তি</label><select id="scheduleRepeat"><option value="none">একবার</option><option value="monthly">প্রতি মাসে</option><option value="yearly">প্রতি বছর</option></select><label>নোট</label><textarea id="scheduleNote" rows="2"></textarea><button class="save-btn">পেমেন্ট নির্ধারণ করুন</button></form>
+    <section class="section"><div class="transaction-list">${items.map(x=>`<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(x.title)}</strong><small>${dateText(x.payment_date)} · ${money(x.amount_paise)} · ${esc(x.repeat_type)}</small><small>${esc(x.category_name||'ক্যাটাগরি নেই')} · ${esc(x.account_name||'অ্যাকাউন্ট নেই')}</small></div><div class="transaction-actions"><button data-schedule-paid="${x.id}">পেমেন্ট হয়েছে</button><button class="danger-action" data-schedule-delete="${x.id}">মুছুন</button></div></article>`).join('')||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div></section>
+  `,true);
+  $('scheduleForm').addEventListener('submit',async e=>{e.preventDefault();const amount=toPaise($('scheduleAmount').value);if(!amount||amount<0)return alert('সঠিক পরিমাণ লিখুন।');await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,payment_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[$('scheduleTitle').value.trim(),amount,$('scheduleCategory').value?Number($('scheduleCategory').value):null,$('scheduleAccount').value?Number($('scheduleAccount').value):null,$('scheduleDate').value,$('scheduleRepeat').value,$('scheduleNote').value.trim()]);calendarPage();});
+  document.querySelectorAll('[data-schedule-paid]').forEach(b=>b.addEventListener('click',async()=>{await run('UPDATE scheduled_payments SET is_paid=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schedulePaid)]);calendarPage();}));
+  document.querySelectorAll('[data-schedule-delete]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('নির্ধারিত পেমেন্ট মুছবেন?')){await run('UPDATE scheduled_payments SET is_active=0 WHERE id=?',[Number(b.dataset.scheduleDelete)]);calendarPage();}}));
 }
 
-startApp();
+async function shoppingPage() {
+  const lists=await rows('SELECT * FROM shopping_lists ORDER BY list_date DESC,id DESC');
+  render('শপিং লিস্ট', `
+    <form class="entry-form" id="shoppingListForm"><label>লিস্টের নাম</label><input id="shoppingListName" required maxlength="80" placeholder="যেমন: মাসিক বাজার"><label>তারিখ</label><input id="shoppingListDate" type="date" value="${today()}" required><button class="save-btn">নতুন লিস্ট তৈরি করুন</button></form>
+    <section class="section"><div class="transaction-list">${lists.map(l=>`<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(l.name)}</strong><small>${dateText(l.list_date)} · ${Number(l.is_completed)?'সম্পন্ন':'চলমান'}</small></div><div class="transaction-actions"><button data-list-open="${l.id}">আইটেম দেখুন</button><button class="danger-action" data-list-delete="${l.id}">মুছুন</button></div></article>`).join('')||emptyState('কোনো শপিং লিস্ট নেই')}</div></section>
+  `,true);
+  $('shoppingListForm').addEventListener('submit',async e=>{e.preventDefault();await run('INSERT INTO shopping_lists(name,list_date) VALUES(?,?)',[$('shoppingListName').value.trim(),$('shoppingListDate').value]);shoppingPage();});
+  document.querySelectorAll('[data-list-open]').forEach(b=>b.addEventListener('click',()=>shoppingItemsPage(Number(b.dataset.listOpen))));
+  document.querySelectorAll('[data-list-delete]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.listDelete);if(!confirm('লিস্ট ও তার সব আইটেম মুছবেন?'))return;await db.executeSet([{statement:'DELETE FROM shopping_items WHERE list_id=?',values:[id]},{statement:'DELETE FROM shopping_lists WHERE id=?',values:[id]}],true);shoppingPage();}));
+}
+
+async function shoppingItemsPage(listId) {
+  const list=await first('SELECT * FROM shopping_lists WHERE id=?',[listId]);if(!list)return shoppingPage();
+  const items=await rows('SELECT * FROM shopping_items WHERE list_id=? ORDER BY id DESC',[listId]);
+  render(list.name, `
+    <form class="entry-form" id="shoppingItemForm"><label>আইটেমের নাম</label><input id="shoppingItemName" required maxlength="100"><label>পরিমাণ</label><input id="shoppingItemQty" type="number" min="0.01" step="0.01" value="1"><label>একক</label><input id="shoppingItemUnit" placeholder="কেজি / পিস"><label>আনুমানিক দাম (₹)</label><input id="shoppingItemPrice" type="number" min="0" step="0.01" value="0"><label>নোট</label><input id="shoppingItemNote"><button class="save-btn">আইটেম যোগ করুন</button></form>
+    <section class="section"><div class="transaction-list">${items.map(x=>`<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(x.item_name)}</strong><small>${x.quantity} ${esc(x.unit||'')} · আনুমানিক ${money(x.estimated_price_paise)}</small></div><div class="transaction-actions"><button data-item-bought="${x.id}">${Number(x.is_purchased)?'কেনা হয়েছে':'কেনা হয়েছে চিহ্নিত'}</button><button class="danger-action" data-item-delete="${x.id}">মুছুন</button></div></article>`).join('')||emptyState('এই লিস্টে কোনো আইটেম নেই')}</div></section>
+  `,true);
+  $('shoppingItemForm').addEventListener('submit',async e=>{e.preventDefault();const price=toPaise($('shoppingItemPrice').value);if(price===null)return alert('সঠিক দাম লিখুন।');await run('INSERT INTO shopping_items(list_id,item_name,quantity,unit,estimated_price_paise,note) VALUES(?,?,?,?,?,?)',[listId,$('shoppingItemName').value.trim(),Number($('shoppingItemQty').value)||1,$('shoppingItemUnit').value.trim(),price,$('shoppingItemNote').value.trim()]);shoppingItemsPage(listId);});
+  document.querySelectorAll('[data-item-bought]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.itemBought);const item=await first('SELECT is_purchased FROM shopping_items WHERE id=?',[id]);await run('UPDATE shopping_items SET is_purchased=? WHERE id=?',[Number(item?.is_purchased)?0:1,id]);shoppingItemsPage(listId);}));
+  document.querySelectorAll('[data-item-delete]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('আইটেমটি মুছবেন?')){await run('DELETE FROM shopping_items WHERE id=?',[Number(b.dataset.itemDelete)]);shoppingItemsPage(listId);}}));
+}
+
+async function goalsPage() {
+  const goals=await rows('SELECT * FROM savings_goals WHERE is_active=1 ORDER BY is_completed,target_date,id');
+  render('সঞ্চয় ও লক্ষ্য', `
+    <form class="entry-form" id="goalForm"><label>লক্ষ্যের নাম</label><input id="goalTitle" required maxlength="100" placeholder="যেমন: নতুন ফোন কেনা"><label>লক্ষ্যমাত্রা (₹)</label><input id="goalTarget" type="number" min="0.01" step="0.01" required><label>এখন পর্যন্ত সঞ্চয় (₹)</label><input id="goalSaved" type="number" min="0" step="0.01" value="0"><label>লক্ষ্যের তারিখ</label><input id="goalDate" type="date"><label>নোট</label><textarea id="goalNote" rows="2"></textarea><button class="save-btn">লক্ষ্য সংরক্ষণ</button></form>
+    <section class="section"><div class="transaction-list">${goals.map(g=>{const pct=Math.min(100,Math.round(Number(g.saved_amount_paise||0)*100/Math.max(1,Number(g.target_amount_paise||0))));return `<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(g.title)}</strong><small>${money(g.saved_amount_paise)} / ${money(g.target_amount_paise)} · ${pct}%</small><div style="height:9px;background:#e7eef8;border-radius:10px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#159b65"></div></div><small>${g.target_date?dateText(g.target_date):'লক্ষ্যের তারিখ দেওয়া হয়নি'}</small></div><div class="transaction-actions"><button data-goal-add="${g.id}">সঞ্চয় যোগ</button><button class="danger-action" data-goal-delete="${g.id}">মুছুন</button></div></article>`;}).join('')||emptyState('এখনও কোনো সঞ্চয়ের লক্ষ্য নেই')}</div></section>
+  `,true);
+  $('goalForm').addEventListener('submit',async e=>{e.preventDefault();const target=toPaise($('goalTarget').value),saved=toPaise($('goalSaved').value);if(!target||saved===null)return alert('সঠিক টাকার পরিমাণ লিখুন।');await run('INSERT INTO savings_goals(title,target_amount_paise,saved_amount_paise,target_date,note,is_completed) VALUES(?,?,?,?,?,?)',[$('goalTitle').value.trim(),target,saved,$('goalDate').value||null,$('goalNote').value.trim(),saved>=target?1:0]);goalsPage();});
+  document.querySelectorAll('[data-goal-add]').forEach(b=>b.addEventListener('click',async()=>{const g=await first('SELECT * FROM savings_goals WHERE id=?',[Number(b.dataset.goalAdd)]);const value=prompt('কত টাকা সঞ্চয় যোগ করবেন? (₹)','0');if(value===null)return;const amount=toPaise(value);if(!amount||amount<=0)return alert('সঠিক পরিমাণ লিখুন।');const total=Number(g.saved_amount_paise)+amount;await run('UPDATE savings_goals SET saved_amount_paise=?,is_completed=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',[total,total>=Number(g.target_amount_paise)?1:0,g.id]);goalsPage();}));
+  document.querySelectorAll('[data-goal-delete]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('লক্ষ্যটি মুছবেন?')){await run('UPDATE savings_goals SET is_active=0 WHERE id=?',[Number(b.dataset.goalDelete)]);goalsPage();}}));
+}
+
+async function notesPage() {
+  const notes=await rows('SELECT * FROM app_notes ORDER BY created_at DESC,id DESC');
+  render('আর্থিক নোট', `
+    <form class="entry-form" id="noteForm"><label>শিরোনাম</label><input id="noteTitle" required maxlength="100" placeholder="যেমন: মাসিক খরচের পরিকল্পনা"><label>নোট</label><textarea id="noteText" rows="4" placeholder="আপনার আর্থিক নোট লিখুন"></textarea><label>মনে করানোর তারিখ (ঐচ্ছিক)</label><input id="noteDate" type="date"><button class="save-btn">নোট সংরক্ষণ</button></form>
+    <section class="section"><div class="transaction-list">${notes.map(n=>`<article class="transaction-card"><div class="transaction-card-info"><strong>${esc(n.title)}</strong><small>${n.reminder_date?dateText(n.reminder_date):'তারিখ নেই'}</small><p style="white-space:pre-wrap">${esc(n.note||'')}</p></div><div class="transaction-actions"><button data-note-edit="${n.id}">সম্পাদনা</button><button class="danger-action" data-note-delete="${n.id}">মুছুন</button></div></article>`).join('')||emptyState('কোনো নোট নেই')}</div></section>
+  `,true);
+  $('noteForm').addEventListener('submit',async e=>{e.preventDefault();await run('INSERT INTO app_notes(title,note,rem
