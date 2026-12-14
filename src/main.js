@@ -1,7 +1,7 @@
 import './style.css';
 import { initializeDatabase, getDatabase } from './database.js';
 import { renderBackupPage } from './backup.js';
-import { budgetPage } from './budget.js';
+import { budgetPage, budgetHistoryPage } from './budget.js';
 import { App } from '@capacitor/app';
 import incomeWalletIcon from './assets/icons/01_income_wallet.png';
 import expenseWalletIcon from './assets/icons/02_expense_wallet.png';
@@ -1421,7 +1421,7 @@ function routeKeyFromTitle(title) {
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
     'Shopping List':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
-    'বাজেট':'budget'
+    'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -1561,7 +1561,7 @@ function actionButton(iconName,label,color,action) {
 async function homePage() {
   const month = today().slice(0,7);
   // Independent dashboard queries run together to reduce startup and return-to-home delay.
-  const [total, income, expense, accounts, homeCategories, familyCount, homeBudgets] = await Promise.all([
+  const [total, income, expense, accounts, homeCategories, familyCount] = await Promise.all([
     first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
       WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
@@ -1570,15 +1570,6 @@ async function homePage() {
     activeAccounts(),
     rows('SELECT id,name FROM categories WHERE is_active=1 ORDER BY name'),
     first('SELECT COUNT(*) AS total FROM family_members'),
-    rows(`SELECT b.category_id, c.name AS category_name,
-        SUM(b.budget_amount_paise) AS budget_paise,
-        COALESCE((SELECT SUM(t.amount_paise) FROM transactions t
-          WHERE t.category_id=b.category_id AND t.transaction_type='expense'
-          AND t.is_deleted=0 AND substr(t.transaction_date,1,7)=?),0) AS spent_paise
-      FROM budgets b LEFT JOIN categories c ON c.id=b.category_id
-      WHERE b.month=? AND b.year=?
-      GROUP BY b.category_id,c.name ORDER BY c.name COLLATE NOCASE`,
-      [month, Number(month.slice(0,4)), Number(month.slice(5,7))])
   ]);
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
   const homeMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
@@ -1668,35 +1659,10 @@ async function homePage() {
         ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
         ${actionButton('cart','বাজার লিস্ট','purple','shopping')}
         ${actionButton('handshake','ধার-দেনা','yellow','debts')}
-        ${actionButton('pie','বাজেট','pink','budget')}
+        ${actionButton('pie','বাজেট','pink','budgetHistory')}
         ${actionButton('chart','রিপোর্ট','cyan','reports')}
         ${actionButton('calendar','ক্যালেন্ডার','violet','calendar')}
       </div>
-      ${(() => {
-        const budgetTotal = homeBudgets.reduce((sum, item) => sum + Number(item.budget_paise || 0), 0);
-        const budgetSpent = homeBudgets.reduce((sum, item) => sum + Number(item.spent_paise || 0), 0);
-        const budgetRemaining = budgetTotal - budgetSpent;
-        const budgetRows = homeBudgets.slice(0, 3).map(item => {
-          const limit = Number(item.budget_paise || 0);
-          const spent = Number(item.spent_paise || 0);
-          const pct = limit > 0 ? Math.min(100, Math.round(spent * 100 / limit)) : 0;
-          return `<div class="home-budget-row">
-            <div class="home-budget-line"><strong>${esc(item.category_name || 'অন্যান্য')}</strong><span>বাজেট ${homeMoney(limit)}</span></div>
-            <div class="home-budget-line home-budget-sub"><small>খরচ ${homeMoney(spent)}</small><small class="${spent > limit ? 'over' : ''}">বাকি ${homeMoney(limit-spent)}</small></div>
-            <div class="home-budget-track"><i style="width:${pct}%;${spent > limit ? 'background:#dc5865' : ''}"></i></div>
-          </div>`;
-        }).join('');
-        return `<section class="home-budget-overview">
-          <button type="button" class="home-budget-heading" data-action="budget">
-            <span><b>◷</b> বাজেটের বিবরণ</span><span>সব দেখুন ›</span>
-          </button>
-          ${homeBudgets.length ? `
-            <div class="home-budget-totals"><span>মোট বাজেট <b>${homeMoney(budgetTotal)}</b></span><span>খরচ <b>${homeMoney(budgetSpent)}</b></span><span>বাকি <b>${homeMoney(budgetRemaining)}</b></span></div>
-            ${budgetRows}
-            ${homeBudgets.length > 3 ? `<button type="button" class="home-budget-more" data-action="budget">আরও ${homeBudgets.length-3}টি খাত দেখুন</button>` : ''}
-          ` : `<div class="home-budget-empty">এই মাসে এখনও বাজেট যোগ করা হয়নি। <button type="button" data-action="budget">বাজেট যোগ করুন</button></div>`}
-        </section>`;
-      })()}
     </section>
 
 
@@ -2796,7 +2762,8 @@ function openPage(page) {
   else if(page==='financialNotes')financialNotesPage();
   else if(page==='income')openEntry('income');
   else if(page==='expense')openEntry('expense');
-  else if(page==='budget')budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+  else if(page==='budget')budgetPage({ rows, first, run, render, money, toPaise, today, esc, openPage });
+  else if(page==='budgetHistory')budgetHistoryPage({ rows, render, money, today, esc });
   else if(page==='reports' || page==='debts')comingSoon(page);
 }
 
