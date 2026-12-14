@@ -1,6 +1,8 @@
 let editingBudgetId = null;
 let activeBudgetPeriod = '';
 
+const $ = id => document.getElementById(id);
+
 const formatPeriod = value => {
   const [year, month] = String(value || '').split('-').map(Number);
   if (!year || !month || month < 1 || month > 12) return '';
@@ -55,6 +57,8 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     const remaining = limit - spent;
     const ratio = limit > 0 ? Math.min(100, Math.round(spent * 100 / limit)) : 0;
     const over = spent > limit;
+    const spentPercent = limit > 0 ? Math.round(spent * 100 / limit) : 0;
+
     return `
       <article class="transaction-card" data-budget-card="${item.id}">
         <div class="transaction-card-main">
@@ -68,7 +72,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
         <div style="height:9px;background:#e7edf5;border-radius:9px;overflow:hidden;margin:10px 0 6px">
           <div style="height:100%;width:${ratio}%;background:${over ? '#dc5865' : '#159b65'};border-radius:9px"></div>
         </div>
-        <small style="color:${over ? '#c43d4d' : '#77849a'}">${over ? `বাজেটের চেয়ে ${money(spent - limit)} বেশি খরচ হয়েছে` : `আরও ${money(remaining)} খরচ করা যাবে`} · ${Math.round(spent * 100 / Math.max(1, limit))}% খরচ হয়েছে</small>
+        <small style="color:${over ? '#c43d4d' : '#77849a'}">${over ? `বাজেটের চেয়ে ${money(spent - limit)} বেশি খরচ হয়েছে` : `আরও ${money(remaining)} খরচ করা যাবে`} · ${spentPercent}% খরচ হয়েছে</small>
         <div class="transaction-actions">
           <button type="button" data-budget-edit="${item.id}">সম্পাদনা</button>
           <button type="button" class="danger-action" data-budget-delete="${item.id}">মুছুন</button>
@@ -120,9 +124,12 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
   const resetForm = () => {
     editingBudgetId = null;
     $('budgetForm')?.reset();
-    $('budgetFormTitle').textContent = 'নতুন বাজেট যোগ করুন';
-    $('budgetSave').textContent = 'বাজেট সংরক্ষণ করুন';
-    $('budgetCancel').style.display = 'none';
+    const title = $('budgetFormTitle');
+    const save = $('budgetSave');
+    const cancel = $('budgetCancel');
+    if (title) title.textContent = 'নতুন বাজেট যোগ করুন';
+    if (save) save.textContent = 'বাজেট সংরক্ষণ করুন';
+    if (cancel) cancel.style.display = 'none';
   };
 
   $('budgetPeriod')?.addEventListener('change', event => {
@@ -135,61 +142,80 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
 
   $('budgetForm')?.addEventListener('submit', async event => {
     event.preventDefault();
-    const categoryId = Number($('budgetCategory').value);
-    const amount = toPaise($('budgetAmount').value);
-    if (!categoryId || !amount || amount <= 0) {
-      alert('সঠিক খাত ও বাজেটের পরিমাণ দিন।');
-      return;
-    }
 
-    const existing = await first(
-      'SELECT id FROM budgets WHERE category_id=? AND month=? AND year=? AND id<>COALESCE(?, -1) LIMIT 1',
-      [categoryId, month, year, editingBudgetId]
-    );
+    try {
+      const categoryId = Number($('budgetCategory')?.value);
+      const amount = toPaise($('budgetAmount')?.value);
 
-    if (existing && editingBudgetId) {
-      alert('এই মাসে এই খাতের বাজেট আগে থেকেই আছে।');
-      return;
-    } else if (existing) {
-      await run('UPDATE budgets SET budget_amount_paise=? WHERE id=?', [amount, existing.id]);
-    } else if (editingBudgetId) {
-      await run(
-        'UPDATE budgets SET category_id=?, budget_amount_paise=?, month=?, year=? WHERE id=?',
-        [categoryId, amount, month, year, editingBudgetId]
+      if (!categoryId || !amount || amount <= 0) {
+        alert('সঠিক খাত ও বাজেটের পরিমাণ দিন।');
+        return;
+      }
+
+      const existing = await first(
+        'SELECT id FROM budgets WHERE category_id=? AND month=? AND year=? AND id<>COALESCE(?, -1) LIMIT 1',
+        [categoryId, month, year, editingBudgetId]
       );
-    } else {
-      await run(
-        'INSERT INTO budgets(category_id,budget_amount_paise,month,year) VALUES(?,?,?,?)',
-        [categoryId, amount, month, year]
-      );
-    }
 
-    editingBudgetId = null;
-    await budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+      if (existing && editingBudgetId) {
+        alert('এই মাসে এই খাতের বাজেট আগে থেকেই আছে।');
+        return;
+      } else if (existing) {
+        await run('UPDATE budgets SET budget_amount_paise=? WHERE id=?', [amount, existing.id]);
+      } else if (editingBudgetId) {
+        await run(
+          'UPDATE budgets SET category_id=?, budget_amount_paise=?, month=?, year=? WHERE id=?',
+          [categoryId, amount, month, year, editingBudgetId]
+        );
+      } else {
+        await run(
+          'INSERT INTO budgets(category_id,budget_amount_paise,month,year) VALUES(?,?,?,?)',
+          [categoryId, amount, month, year]
+        );
+      }
+
+      editingBudgetId = null;
+      await budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+    } catch (error) {
+      console.error('Budget save error:', error);
+      alert(`বাজেট সংরক্ষণ করা যায়নি। ${error?.message || 'আবার চেষ্টা করুন।'}`);
+    }
   });
 
   $('budgetCancel')?.addEventListener('click', resetForm);
 
   document.querySelectorAll('[data-budget-edit]').forEach(button => {
     button.addEventListener('click', async () => {
-      const id = Number(button.dataset.budgetEdit);
-      const item = await first('SELECT * FROM budgets WHERE id=?', [id]);
-      if (!item) return;
-      editingBudgetId = id;
-      $('budgetCategory').value = String(item.category_id || '');
-      $('budgetAmount').value = (Number(item.budget_amount_paise || 0) / 100).toFixed(2);
-      $('budgetFormTitle').textContent = 'বাজেট সম্পাদনা করুন';
-      $('budgetSave').textContent = 'পরিবর্তন সংরক্ষণ করুন';
-      $('budgetCancel').style.display = 'inline-block';
-      $('budgetForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      try {
+        const id = Number(button.dataset.budgetEdit);
+        const item = await first('SELECT * FROM budgets WHERE id=?', [id]);
+        if (!item) return;
+
+        editingBudgetId = id;
+        $('budgetCategory').value = String(item.category_id || '');
+        $('budgetAmount').value = (Number(item.budget_amount_paise || 0) / 100).toFixed(2);
+        $('budgetFormTitle').textContent = 'বাজেট সম্পাদনা করুন';
+        $('budgetSave').textContent = 'পরিবর্তন সংরক্ষণ করুন';
+        $('budgetCancel').style.display = 'inline-block';
+        $('budgetForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        console.error('Budget edit error:', error);
+        alert(`বাজেটের তথ্য খোলা যায়নি। ${error?.message || ''}`);
+      }
     });
   });
 
   document.querySelectorAll('[data-budget-delete]').forEach(button => {
     button.addEventListener('click', async () => {
       if (!confirm('এই মাসের বাজেটটি মুছে ফেলবেন?')) return;
-      await run('DELETE FROM budgets WHERE id=?', [Number(button.dataset.budgetDelete)]);
-      await budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+
+      try {
+        await run('DELETE FROM budgets WHERE id=?', [Number(button.dataset.budgetDelete)]);
+        await budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+      } catch (error) {
+        console.error('Budget delete error:', error);
+        alert(`বাজেট মুছতে সমস্যা হয়েছে। ${error?.message || ''}`);
+      }
     });
   });
 }
