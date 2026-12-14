@@ -1,4 +1,3 @@
-
 import { Capacitor } from '@capacitor/core';
 import {
   CapacitorSQLite,
@@ -6,22 +5,21 @@ import {
 } from '@capacitor-community/sqlite';
 
 const DATABASE_NAME = 'family_expense_manager';
+
+/*
+ * গুরুত্বপূর্ণ:
+ * DATABASE_VERSION আপাতত 1 রাখা হয়েছে।
+ * পুরোনো ডেটাবেসের version না বদলে CREATE TABLE IF NOT EXISTS দিয়ে
+ * নতুন টেবিল যোগ করা হচ্ছে, যাতে আগের হিসাব/টেবিল মুছে না যায়।
+ */
 const DATABASE_VERSION = 1;
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 let database = null;
 
-/*
- * মূল ডেটাবেস এবং নতুন ফিচারের Schema।
- * CREATE TABLE IF NOT EXISTS ব্যবহার করা হয়েছে,
- * যাতে পুরোনো টেবিল ও ডেটা মুছে না যায়।
- */
-
 const schema = `
 PRAGMA foreign_keys = ON;
-
-/* পরিবারের সদস্য */
 
 CREATE TABLE IF NOT EXISTS family_members (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,8 +27,6 @@ CREATE TABLE IF NOT EXISTS family_members (
   relation TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
-
-/* অ্যাকাউন্ট */
 
 CREATE TABLE IF NOT EXISTS accounts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,8 +38,6 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* ক্যাটাগরি */
-
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -52,8 +46,6 @@ CREATE TABLE IF NOT EXISTS categories (
   icon TEXT,
   is_active INTEGER NOT NULL DEFAULT 1
 );
-
-/* আয় ও ব্যয়ের লেনদেন */
 
 CREATE TABLE IF NOT EXISTS transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,8 +67,6 @@ CREATE TABLE IF NOT EXISTS transactions (
   FOREIGN KEY (member_id) REFERENCES family_members(id)
 );
 
-/* ফান্ড ট্রান্সফার */
-
 CREATE TABLE IF NOT EXISTS fund_transfers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   from_account_id INTEGER NOT NULL,
@@ -90,8 +80,6 @@ CREATE TABLE IF NOT EXISTS fund_transfers (
   FOREIGN KEY (to_account_id) REFERENCES accounts(id)
 );
 
-/* বাজেট */
-
 CREATE TABLE IF NOT EXISTS budgets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   category_id INTEGER,
@@ -103,8 +91,6 @@ CREATE TABLE IF NOT EXISTS budgets (
   FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 
-/* ধার-দেনা */
-
 CREATE TABLE IF NOT EXISTS debts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   person_name TEXT NOT NULL,
@@ -115,8 +101,6 @@ CREATE TABLE IF NOT EXISTS debts (
   note TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
-
-/* বাজারের তালিকা */
 
 CREATE TABLE IF NOT EXISTS shopping_lists (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -141,8 +125,6 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   FOREIGN KEY (expense_transaction_id) REFERENCES transactions(id)
 );
 
-/* আর্থিক নোট */
-
 CREATE TABLE IF NOT EXISTS app_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -150,8 +132,6 @@ CREATE TABLE IF NOT EXISTS app_notes (
   reminder_date TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
-
-/* রিসাইকেল বিন */
 
 CREATE TABLE IF NOT EXISTS recycle_bin (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -161,48 +141,49 @@ CREATE TABLE IF NOT EXISTS recycle_bin (
   deleted_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন ফিচার: Reminders */
-
+/* নতুন: রিমাইন্ডার */
 CREATE TABLE IF NOT EXISTS reminders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
   description TEXT,
   reminder_date TEXT NOT NULL,
   reminder_time TEXT,
-  repeat_type TEXT NOT NULL DEFAULT 'none',
+  repeat_type TEXT NOT NULL DEFAULT 'none'
+    CHECK(repeat_type IN ('none','daily','weekly','monthly','yearly')),
   is_completed INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন ফিচার: Scheduled Payments */
-
+/* নতুন: নির্ধারিত/ভবিষ্যৎ পেমেন্ট */
 CREATE TABLE IF NOT EXISTS scheduled_payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  amount_paise INTEGER NOT NULL DEFAULT 0,
+  amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
   category_id INTEGER,
   account_id INTEGER,
-  payment_date TEXT NOT NULL,
-  repeat_type TEXT NOT NULL DEFAULT 'none',
+  due_date TEXT NOT NULL,
+  repeat_type TEXT NOT NULL DEFAULT 'none'
+    CHECK(repeat_type IN ('none','weekly','monthly','yearly')),
   note TEXT,
   is_paid INTEGER NOT NULL DEFAULT 0,
+  paid_transaction_id INTEGER,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
   FOREIGN KEY (category_id) REFERENCES categories(id),
-  FOREIGN KEY (account_id) REFERENCES accounts(id)
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (paid_transaction_id) REFERENCES transactions(id)
 );
 
-/* নতুন ফিচার: Savings Goals */
-
+/* নতুন: সঞ্চয়ের লক্ষ্য */
 CREATE TABLE IF NOT EXISTS savings_goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  target_amount_paise INTEGER NOT NULL,
-  saved_amount_paise INTEGER NOT NULL DEFAULT 0,
+  target_amount_paise INTEGER NOT NULL CHECK(target_amount_paise > 0),
+  saved_amount_paise INTEGER NOT NULL DEFAULT 0
+    CHECK(saved_amount_paise >= 0),
   target_date TEXT,
   note TEXT,
   is_completed INTEGER NOT NULL DEFAULT 0,
@@ -211,16 +192,29 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন ফিচার: Profile ও App Settings */
-
-CREATE TABLE IF NOT EXISTS app_settings (
+/* নতুন: আর্থিক নোট
+ * app_notes পুরোনো টেবিল অপরিবর্তিত রাখা হয়েছে।
+ */
+CREATE TABLE IF NOT EXISTS financial_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  setting_key TEXT NOT NULL UNIQUE,
-  setting_value TEXT,
+  title TEXT NOT NULL,
+  note TEXT,
+  note_date TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* Indexes */
+/* নতুন: ব্যবহারকারীর প্রোফাইল */
+CREATE TABLE IF NOT EXISTS user_profile (
+  id INTEGER PRIMARY KEY CHECK(id = 1),
+  name TEXT,
+  phone TEXT,
+  email TEXT,
+  address TEXT,
+  avatar TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE INDEX IF NOT EXISTS idx_transactions_date
 ON transactions(transaction_date);
@@ -234,23 +228,25 @@ ON transactions(is_deleted);
 CREATE INDEX IF NOT EXISTS idx_shopping_list
 ON shopping_items(list_id);
 
+/* নতুন টেবিলগুলোর দ্রুত অনুসন্ধানের জন্য index */
 CREATE INDEX IF NOT EXISTS idx_reminders_date
 ON reminders(reminder_date);
 
-CREATE INDEX IF NOT EXISTS idx_scheduled_payments_date
-ON scheduled_payments(payment_date);
+CREATE INDEX IF NOT EXISTS idx_scheduled_payments_due
+ON scheduled_payments(due_date);
 
 CREATE INDEX IF NOT EXISTS idx_savings_goals_active
 ON savings_goals(is_active);
+
+CREATE INDEX IF NOT EXISTS idx_financial_notes_date
+ON financial_notes(note_date);
 `;
 
 /* Database চালু করা */
 
 export async function initializeDatabase() {
   if (!Capacitor.isNativePlatform()) {
-    throw new Error(
-      'SQLite চালাতে Android অ্যাপ ব্যবহার করুন।'
-    );
+    throw new Error('SQLite চালাতে Android অ্যাপ ব্যবহার করুন।');
   }
 
   if (database) {
@@ -275,10 +271,7 @@ export async function initializeDatabase() {
       );
     } else {
       if (exists) {
-        await sqlite.closeConnection(
-          DATABASE_NAME,
-          false
-        );
+        await sqlite.closeConnection(DATABASE_NAME, false);
       }
 
       connection = await sqlite.createConnection(
@@ -293,14 +286,11 @@ export async function initializeDatabase() {
     await connection.open();
 
     /*
-     * Schema চালানো।
-     * IF NOT EXISTS থাকার কারণে পুরোনো ডেটা
-     * বা টেবিল নতুন করে তৈরি করে মুছে ফেলা হবে না।
+     * CREATE TABLE IF NOT EXISTS:
+     * আগে থেকে থাকা টেবিল/ডেটা পরিবর্তন বা মুছে ফেলে না।
+     * নতুন টেবিল না থাকলে শুধু নতুন টেবিল তৈরি করে।
      */
-
     await connection.execute(schema);
-
-    /* প্রাথমিক ডেটা তৈরি */
 
     await seedDefaults(connection);
 
@@ -338,7 +328,6 @@ export async function initializeDatabase() {
     }
 
     database = null;
-
     throw error;
   }
 }
@@ -418,7 +407,6 @@ export async function closeDatabase() {
   if (!database) return;
 
   const connection = database;
-
   database = null;
 
   try {
