@@ -3122,7 +3122,7 @@ async function reportsPage() {
 
   const tab = (key,label,sub,icon) => `
     <button type="button" data-report-tab="${key}" style="min-width:0;min-height:54px;border:1px solid ${reportSection===key?'#0b56b5':'#dce8f8'};border-radius:13px;padding:5px 3px;background:${reportSection===key?'linear-gradient(145deg,#087be8,#0649a7)':'#fff'};color:${reportSection===key?'#fff':'#102b5c'};font-weight:850;box-shadow:0 3px 9px #173d7012">
-      <span style="font-size:17px">${icon}</span><br><small style="font-size:clamp(9px,2.6vw,12px);font-weight:900">${label}</small><small style="display:block;font-size:8px;opacity:.8">${sub}</small>
+      <img src="${icon}" alt="" aria-hidden="true" style="width:27px;height:27px;object-fit:contain;vertical-align:middle"><br><small style="font-size:clamp(9px,2.6vw,12px);font-weight:900">${label}</small><small style="display:block;font-size:8px;opacity:.8">${sub}</small>
     </button>`;
 
   let body = '';
