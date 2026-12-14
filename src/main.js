@@ -991,30 +991,6 @@ function installPremiumTheme() {
 
         /* Flat override removed: preserve the approved premium 3D appearance. */
 
-    /* Reports page: polished reference layout and safe scroll clearance */
-    #pageContent.reports-page { padding:12px 12px calc(24px + env(safe-area-inset-bottom))!important; }
-    #pageContent.reports-page [data-report-tab] { min-height:58px; padding:6px 1px!important; }
-    #pageContent.reports-page [data-report-tab] small { font-size:clamp(8px,2.25vw,11px)!important; white-space:nowrap; }
-    #pageContent.reports-page .report-tabs-row { width:100%; }
-    #pageContent.reports-page section { margin-bottom:11px!important; }
-    #pageContent.reports-page section[style*="border-radius:20px"] { padding:12px!important; }
-    #pageContent.reports-page .transaction-card { padding:8px!important; margin-bottom:6px!important; }
-    #pageContent.reports-page .transaction-card:last-child { margin-bottom:0!important; }
-
-    @media(max-width:390px) {
-      #pageContent.reports-page { padding-left:9px!important;padding-right:9px!important; }
-      #pageContent.reports-page .report-tabs-row { gap:4px!important; }
-      #pageContent.reports-page [data-report-tab] { border-radius:12px!important;min-height:55px!important; }
-      #pageContent.reports-page [data-report-tab] small { font-size:8px!important; }
-      #pageContent.reports-page .report-summary-card img { width:42px!important;height:42px!important; }
-      #pageContent.reports-page .report-summary-card .report-value { font-size:clamp(14px,4vw,20px)!important; }
-    }
-
-    @media(max-width:380px) {
-      #pageContent.reports-page [data-report-tab] { min-height:60px;padding:7px 2px!important; }
-      #pageContent.reports-page [data-report-tab] small { font-size:9px!important; }
-    }
-
     /* FINAL REFERENCE-MATCHED HOME DESIGN — overrides older theme fragments */
     :root {
       --navy:#062b68; --navy2:#0b438e; --blue:#1769d2;
@@ -1506,7 +1482,7 @@ function render(title, content, back = false, nav = true) {
   app.innerHTML = `
     <header class="topbar">
       <button class="icon-btn" id="headerBack" aria-label="${back?'ফিরে যান':'মেনু'}">${back ? '‹' : '☰'}</button>
-      ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : title === 'রিপোর্ট' ? `<img class="header-family-logo" src="${reportsChartIcon}" alt="রিপোর্ট আইকন" style="width:48px;height:48px;object-fit:contain">` : ''}
+      ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
         <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
@@ -2902,7 +2878,7 @@ async function shoppingItemsPage(listId) {
 function backupPage() { renderBackupPage(db, render); }
 
 
-/* পূর্ণাঙ্গ রিপোর্টস — একই SQLite লেজার থেকে লাইভ হিসাব */
+/* ===================== PREMIUM REPORTS DASHBOARD ===================== */
 let reportPeriod = 'month';
 let reportSection = 'overview';
 
@@ -2927,14 +2903,35 @@ const reportMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('
   maximumFractionDigits: 0
 });
 
+function reportCard(title, value, icon, tone, hint='') {
+  return `<div class="rpt-stat ${tone}">
+    <div class="rpt-stat-icon">${icon}</div>
+    <div class="rpt-stat-copy"><small>${title}</small><strong>${reportMoney(value)}</strong>${hint ? `<em>${hint}</em>` : ''}</div>
+  </div>`;
+}
+
+function reportProgressRows(items, total, emptyText, tone='blue') {
+  if (!items.length || !total) return `<div class="rpt-empty">${emptyText}</div>`;
+  return `<div class="rpt-rank-list">${items.slice(0,6).map((item,index) => {
+    const amount = Number(item.total || 0);
+    const pct = Math.max(2, Math.min(100, amount / total * 100));
+    return `<div class="rpt-rank-row">
+      <div class="rpt-rank-head"><span><i class="rpt-rank-dot ${tone}" style="opacity:${1-index*.09}"></i>${esc(item.name || 'অন্যান্য')}</span><b>${reportMoney(amount)}</b></div>
+      <div class="rpt-track"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
 async function reportsPage() {
   const range = reportRange(reportPeriod);
   const now = new Date();
-  const chartStartDate = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-  const chartFrom = `${chartStartDate.getFullYear()}-${String(chartStartDate.getMonth()+1).padStart(2,'0')}-01`;
-  const chartTo = today();
+  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth()-5, 1);
+  const chartFrom = `${sixMonthsAgo.getFullYear()}-${String(sixMonthsAgo.getMonth()+1).padStart(2,'0')}-01`;
 
-  const [summary, incomeCats, expenseCats, members, accounts, recent, monthly, transfers] = await Promise.all([
+  const [
+    summary, incomeCats, expenseCats, members, accounts, recent,
+    monthly, daily, balanceRow
+  ] = await Promise.all([
     first(`SELECT
       COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income,
       COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense,
@@ -2942,276 +2939,325 @@ async function reportsPage() {
       FROM transactions
       WHERE is_deleted=0 AND transaction_type IN ('income','expense')
       AND transaction_date BETWEEN ? AND ?`, [range.from, range.to]),
-    rows(`SELECT COALESCE(c.name,'ক্যাটাগরি নির্ধারিত নয়') AS name, COALESCE(SUM(t.amount_paise),0) AS total
+    rows(`SELECT COALESCE(c.name,'ক্যাটাগরি নির্ধারিত নয়') AS name,
+      COALESCE(SUM(t.amount_paise),0) AS total
       FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
-      WHERE t.is_deleted=0 AND t.transaction_type='income' AND t.transaction_date BETWEEN ? AND ?
+      WHERE t.is_deleted=0 AND t.transaction_type='income'
+      AND t.transaction_date BETWEEN ? AND ?
       GROUP BY t.category_id,c.name ORDER BY total DESC`, [range.from, range.to]),
-    rows(`SELECT COALESCE(c.name,'ক্যাটাগরি নির্ধারিত নয়') AS name, COALESCE(SUM(t.amount_paise),0) AS total
+    rows(`SELECT COALESCE(c.name,'ক্যাটাগরি নির্ধারিত নয়') AS name,
+      COALESCE(SUM(t.amount_paise),0) AS total
       FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
-      WHERE t.is_deleted=0 AND t.transaction_type='expense' AND t.transaction_date BETWEEN ? AND ?
+      WHERE t.is_deleted=0 AND t.transaction_type='expense'
+      AND t.transaction_date BETWEEN ? AND ?
       GROUP BY t.category_id,c.name ORDER BY total DESC`, [range.from, range.to]),
     rows(`SELECT fm.id,fm.name,COALESCE(SUM(t.amount_paise),0) AS total,COUNT(t.id) AS count
       FROM family_members fm LEFT JOIN transactions t ON t.member_id=fm.id
-      AND t.is_deleted=0 AND t.transaction_type='expense' AND t.transaction_date BETWEEN ? AND ?
+      AND t.is_deleted=0 AND t.transaction_type='expense'
+      AND t.transaction_date BETWEEN ? AND ?
       GROUP BY fm.id,fm.name ORDER BY total DESC`, [range.from, range.to]),
     rows(`SELECT a.id,a.name,a.account_type,a.current_balance_paise,
       COALESCE(SUM(CASE WHEN t.transaction_type='income' THEN t.amount_paise ELSE 0 END),0) AS income,
       COALESCE(SUM(CASE WHEN t.transaction_type='expense' THEN t.amount_paise ELSE 0 END),0) AS expense
       FROM accounts a LEFT JOIN transactions t ON t.account_id=a.id AND t.is_deleted=0
-      AND t.transaction_type IN ('income','expense') AND t.transaction_date BETWEEN ? AND ?
-      WHERE a.is_active=1 GROUP BY a.id,a.name,a.account_type,a.current_balance_paise ORDER BY a.id`, [range.from, range.to]),
+      AND t.transaction_date BETWEEN ? AND ?
+      WHERE a.is_active=1
+      GROUP BY a.id,a.name,a.account_type,a.current_balance_paise ORDER BY a.id`, [range.from, range.to]),
     rows(`SELECT t.*,c.name AS category_name,a.name AS account_name,fm.name AS member_name
       FROM transactions t LEFT JOIN categories c ON c.id=t.category_id
-      LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN family_members fm ON fm.id=t.member_id
-      WHERE t.is_deleted=0 AND t.transaction_type IN ('income','expense')
-      AND t.transaction_date BETWEEN ? AND ?
+      LEFT JOIN accounts a ON a.id=t.account_id
+      LEFT JOIN family_members fm ON fm.id=t.member_id
+      WHERE t.is_deleted=0 AND t.transaction_date BETWEEN ? AND ?
       ORDER BY t.transaction_date DESC,t.id DESC LIMIT 5`, [range.from, range.to]),
     rows(`SELECT substr(transaction_date,1,7) AS month,
       COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income,
-      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense,
-      COUNT(*) AS count
-      FROM transactions
-      WHERE is_deleted=0 AND transaction_type IN ('income','expense')
+      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense
+      FROM transactions WHERE is_deleted=0 AND transaction_date BETWEEN ? AND ?
+      GROUP BY substr(transaction_date,1,7) ORDER BY month`, [chartFrom, today()]),
+    rows(`SELECT transaction_date AS day,
+      COALESCE(SUM(amount_paise),0) AS total
+      FROM transactions WHERE is_deleted=0 AND transaction_type='expense'
       AND transaction_date BETWEEN ? AND ?
-      GROUP BY substr(transaction_date,1,7) ORDER BY month`, [chartFrom, chartTo]),
-    rows(`SELECT f.*,a.name AS from_name,b.name AS to_name
-      FROM fund_transfers f
-      LEFT JOIN accounts a ON a.id=f.from_account_id
-      LEFT JOIN accounts b ON b.id=f.to_account_id
-      WHERE f.transfer_date BETWEEN ? AND ?
-      ORDER BY f.transfer_date DESC,f.id DESC LIMIT 10`, [range.from, range.to])
+      GROUP BY transaction_date ORDER BY day`, [range.from, range.to]),
+    first(`SELECT COALESCE(SUM(current_balance_paise),0) AS total
+      FROM accounts WHERE is_active=1`)
   ]);
 
   const totalIncome = Number(summary?.income || 0);
   const totalExpense = Number(summary?.expense || 0);
   const net = totalIncome - totalExpense;
-  const currentBalance = Number((await first(
-    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
-  ))?.total || 0);
-
-  const monthNamesBn = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+  const currentBalance = Number(balanceRow?.total || 0);
+  const savingsRate = totalIncome > 0 ? Math.max(0, net / totalIncome * 100) : 0;
+  const maxMonth = Math.max(1, ...monthly.map(x => Math.max(Number(x.income||0), Number(x.expense||0))));
+  const monthLabels = ['জানু','ফেব','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগ','সেপ্ট','অক্টো','নভে','ডিসে'];
   const chartMonths = [];
-  for (let offset = 2; offset >= 0; offset--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+  for (let i=5;i>=0;i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    const found = monthly.find(item => item.month === key) || {month:key,income:0,expense:0,count:0};
-    chartMonths.push({...found,label:monthNamesBn[d.getMonth()]});
-  }
-  const chartMax = Math.max(1, ...chartMonths.flatMap(x => [Number(x.income||0),Number(x.expense||0)]));
-  const chartCeiling = Math.ceil(chartMax / 100000) * 100000 || 100000;
-  const chartTick = chartCeiling / 4;
-
-  const analysisMonths = [];
-  for (let offset = 5; offset >= 0; offset--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    const found = monthly.find(item => item.month === key) || {month:key,income:0,expense:0};
-    analysisMonths.push({...found,label:monthNamesBn[d.getMonth()]});
+    const found = monthly.find(x => x.month === key) || {};
+    chartMonths.push({
+      label: monthLabels[d.getMonth()],
+      income: Number(found.income||0),
+      expense: Number(found.expense||0)
+    });
   }
 
-  const rowsHTML = (items, empty, color='#1685ee') => items.length ? items.map(item => {
-    const total = Number(item.total || 0);
-    const pct = Math.round(total / Math.max(1, ...items.map(x=>Number(x.total||0))) * 100);
-    return `<div style="padding:9px 0;border-bottom:1px solid #e7eef8">
-      <div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;color:#17345f"><span>${esc(item.name || 'ক্যাটাগরি নির্ধারিত নয়')}</span><b>${reportMoney(total)}</b></div>
-      <div style="height:7px;background:#edf2fa;border-radius:9px;overflow:hidden;margin-top:6px"><i style="display:block;width:${pct}%;height:100%;background:${color};border-radius:9px"></i></div>
-    </div>`;
-  }).join('') : emptyState(empty);
-
-  const recentHTML = recent.length ? recent.map(t => `
-    <article class="transaction-card">
-      <div class="transaction-card-main">
-        <div class="transaction-card-icon ${t.transaction_type==='income'?'income':'expense'}">${t.transaction_type==='income'?'＋':'−'}</div>
-        <div class="transaction-card-info"><strong>${esc(t.title || t.category_name || (t.transaction_type==='income'?'আয়':'ব্যয়'))}</strong>
-          <small>${esc(t.category_name || 'ক্যাটাগরি নেই')} · ${dateText(t.transaction_date)}</small>
-          <small>${esc(t.account_name || '')}${t.member_name?' · '+esc(t.member_name):''}</small></div>
-        <strong class="transaction-amount ${t.transaction_type==='income'?'income':'expense'}">${t.transaction_type==='income'?'+':'−'}${money(t.amount_paise)}</strong>
-      </div>
-    </article>`).join('') : emptyState('এই সময়ে কোনো লেনদেন নেই');
-
-  const accountHTML = accounts.length ? accounts.map(a => `
-    <div style="padding:10px 0;border-bottom:1px solid #e7eef8">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(a.name)}</b><b>${reportMoney(a.current_balance_paise)}</b></div>
-      <small style="color:#71819a">${accountType(a.account_type)} · আয় ${reportMoney(a.income)} · ব্যয় ${reportMoney(a.expense)}</small>
-    </div>`).join('') : emptyState('কোনো সক্রিয় অ্যাকাউন্ট নেই');
-
-  const memberHTML = members.length ? members.map(m => `
-    <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #e7eef8">
-      <span>${esc(m.name)}</span><b>${reportMoney(m.total)}</b>
-    </div>`).join('') : emptyState('পরিবারের সদস্য যোগ করা হয়নি');
-
-  const transferHTML = transfers.length ? transfers.map(t => `
-    <div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #e7eef8">
-      <div><b>${esc(t.from_name || 'অ্যাকাউন্ট')} → ${esc(t.to_name || 'অ্যাকাউন্ট')}</b><small style="display:block;color:#71819a">${dateText(t.transfer_date)}</small></div>
-      <b>${reportMoney(t.amount_paise)}</b>
-    </div>`).join('') : '<small style="color:#71819a">এই সময়ে কোনো ফান্ড ট্রান্সফার নেই। ট্রান্সফার আয় বা ব্যয়ের সঙ্গে যোগ করা হয়নি।</small>';
-
-  const chartHTML = `
-    <div style="display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px">
-      <div style="height:150px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding-bottom:21px;color:#62748d;font-size:9px">
-        ${[4,3,2,1,0].map(n=>`<span>${reportMoney(chartTick*n)}</span>`).join('')}
-      </div>
-      <div style="min-width:0">
-        <div style="height:130px;display:flex;align-items:flex-end;justify-content:space-around;gap:7px;border-bottom:1px solid #aab9ce;background:repeating-linear-gradient(to top,transparent 0,transparent 31px,#e5ebf3 32px,#e5ebf3 33px)">
-          ${chartMonths.map(x => {
-            const inc=Number(x.income||0), exp=Number(x.expense||0);
-            const ih=inc?Math.max(3,inc/chartCeiling*100):0, eh=exp?Math.max(3,exp/chartCeiling*100):0;
-            return `<div style="flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px">
-              <div style="height:100%;width:42%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
-                ${inc?`<small style="font-size:8px;font-weight:900;color:#08783f;white-space:nowrap;margin-bottom:2px">${reportMoney(inc)}</small>`:''}
-                <i style="display:block;width:100%;height:${ih}%;background:linear-gradient(180deg,#35cb75,#07964d);border-radius:6px 6px 0 0"></i>
-              </div>
-              <div style="height:100%;width:42%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
-                ${exp?`<small style="font-size:8px;font-weight:900;color:#0756ad;white-space:nowrap;margin-bottom:2px">${reportMoney(exp)}</small>`:''}
-                <i style="display:block;width:100%;height:${eh}%;background:linear-gradient(180deg,#2997f4,#075ac0);border-radius:6px 6px 0 0"></i>
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
-        <div style="display:flex;justify-content:space-around;padding-top:5px">
-          ${chartMonths.map(x=>`<small style="flex:1;text-align:center;color:#304b70;font-weight:850">${x.label}</small>`).join('')}
-        </div>
-      </div>
-    </div>
-    ${chartMonths.every(x=>!Number(x.income||0)&&!Number(x.expense||0))?'<div style="text-align:center;color:#8190a5;font-size:11px;padding-top:5px">এই তিন মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই</div>':''}`;
-
-  const donutColors = ['#e84d5b','#1685e8','#f2a51a','#8055d7','#8b98a9','#18a36a','#e47a35'];
-  const expenseCategoryTotal = expenseCats.reduce((sum, item) => sum + Number(item.total || 0), 0);
-  let donutCursor = 0;
-  const donutStops = expenseCats.map((item, index) => {
-    const share = expenseCategoryTotal > 0 ? Number(item.total || 0) / expenseCategoryTotal * 100 : 0;
-    const start = donutCursor;
-    donutCursor += share;
-    return `${donutColors[index % donutColors.length]} ${start.toFixed(2)}% ${donutCursor.toFixed(2)}%`;
+  const maxDaily = Math.max(1, ...daily.map(x => Number(x.total||0)));
+  const dailyBars = daily.slice(-14);
+  const expenseTotalForDonut = expenseCats.reduce((s,x)=>s+Number(x.total||0),0);
+  const donutParts = [];
+  let offset = 0;
+  const donutColors = ['#ef5265','#1686df','#f2a51a','#8755df','#8793a3','#16a36a'];
+  expenseCats.slice(0,6).forEach((x,i)=>{
+    const pct = expenseTotalForDonut ? Number(x.total||0)/expenseTotalForDonut*100 : 0;
+    donutParts.push(`${donutColors[i]} ${offset}% ${offset+pct}%`);
+    offset += pct;
   });
-  const donutBackground = donutStops.length ? `conic-gradient(${donutStops.join(',')})` : '#e5ebf3';
-  const expenseDonutHTML = `
-    <div style="display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,1.15fr);align-items:center;gap:9px">
-      <div style="width:min(100%,142px);aspect-ratio:1;border-radius:50%;margin:auto;background:${donutBackground};display:grid;place-items:center;position:relative">
-        <div style="width:62%;height:62%;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 1px 5px #163b7012">
-          <b style="font-size:clamp(12px,3.5vw,17px);color:#102b5c">${reportMoney(totalExpense)}</b><small style="font-size:9px;color:#687994">মোট ব্যয়</small>
+  const donutStyle = donutParts.length ? `conic-gradient(${donutParts.join(',')})` : 'conic-gradient(#e7edf5 0 100%)';
+  const recentHTML = recent.length ? recent.map(t=>{
+    const inc=t.transaction_type==='income';
+    return `<div class="rpt-transaction">
+      <div class="rpt-transaction-icon ${inc?'income':'expense'}">${inc?'↙':'↗'}</div>
+      <div class="rpt-transaction-main">
+        <b>${esc(t.title || t.category_name || (inc?'আয়':'ব্যয়'))}</b>
+        <small>${esc(t.category_name || 'অন্যান্য')} · ${dateText(t.transaction_date)}</small>
+      </div>
+      <strong class="${inc?'positive':'negative'}">${inc?'+':'−'}${reportMoney(t.amount_paise)}</strong>
+    </div>`;
+  }).join('') : `<div class="rpt-empty">এখনও কোনো লেনদেন নেই। আয় বা ব্যয় যোগ করলে এখানে দেখা যাবে।</div>`;
+
+  const monthlyBars = chartMonths.map(x=>`
+    <div class="rpt-month-col">
+      <div class="rpt-bars">
+        <i class="income-bar" style="height:${x.income?Math.max(2,x.income/maxMonth*100):0}%"></i>
+        <i class="expense-bar" style="height:${x.expense?Math.max(2,x.expense/maxMonth*100):0}%"></i>
+      </div>
+      <small>${x.label}</small>
+    </div>`).join('');
+
+  const overview = `
+    <div class="rpt-stats-grid">
+      ${reportCard('মোট আয়',totalIncome,'↙','green')}
+      ${reportCard('মোট ব্যয়',totalExpense,'↗','red')}
+      ${reportCard('নিট সঞ্চয়',net,'◈',net>=0?'blue':'red')}
+      ${reportCard('বর্তমান ব্যালেন্স',currentBalance,'▣','purple')}
+    </div>
+    <section class="rpt-panel">
+      <div class="rpt-panel-head"><h3>আয় বনাম ব্যয়</h3><span>গত ৬ মাস</span></div>
+      ${monthly.length ? `<div class="rpt-chart">
+        <div class="rpt-y-labels"><span>উচ্চ</span><span>মাঝারি</span><span>কম</span><span>০</span></div>
+        <div class="rpt-chart-main">
+          <div class="rpt-grid-lines"><i></i><i></i><i></i><i></i></div>
+          <div class="rpt-month-bars">${monthlyBars}</div>
         </div>
-      </div>
-      <div style="min-width:0">${expenseCats.slice(0,6).map((item,index)=>{
-        const pct=expenseCategoryTotal>0?Number(item.total||0)/expenseCategoryTotal*100:0;
-        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 0;border-bottom:1px solid #edf1f7;font-size:10px"><span style="min-width:0;display:flex;align-items:center;gap:5px;color:#30445f"><i style="width:9px;height:9px;flex:none;border-radius:50%;background:${donutColors[index % donutColors.length]}"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(item.name || 'অন্যান্য')}</span></span><b style="flex:none;color:#30445f">${Math.round(pct)}%</b></div>`;
-      }).join('') || '<small style="color:#8290a3">কোনো ব্যয়ের বিভাগ নেই</small>'}</div>
-    </div>`;
-  const savingsRate = totalIncome > 0 ? net / totalIncome * 100 : 0;
-  const savingsRingHTML = `
-    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%">
-      <div style="width:112px;height:112px;border-radius:50%;background:conic-gradient(#159b65 ${Math.max(0,Math.min(100,savingsRate))}%,#e7edf4 0);display:grid;place-items:center;position:relative">
-        <div style="width:78%;height:78%;border-radius:50%;background:#fff;display:grid;place-items:center;color:${savingsRate>=0?'#087c49':'#d43b51'};font-size:19px;font-weight:950">${savingsRate.toFixed(1)}%</div>
-      </div>
-      <small style="color:#536783;margin-top:8px;text-align:center">নিট সঞ্চয়: <b>${reportMoney(net)}</b></small>
-      <small style="color:#536783;text-align:center">মোট আয়: ${reportMoney(totalIncome)}</small>
-    </div>`;
-
-  const analysisChart = `
-    <div style="display:flex;align-items:flex-end;gap:7px;height:130px;border-bottom:1px solid #b9c7d8;padding:0 3px">
-      ${analysisMonths.map(x=>{
-        const max=Math.max(1,...analysisMonths.flatMap(v=>[Number(v.income||0),Number(v.expense||0)]));
-        const inc=Number(x.income||0), exp=Number(x.expense||0);
-        return `<div style="flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px">
-          <i title="আয় ${reportMoney(inc)}" style="width:42%;height:${inc?Math.max(2,inc/max*100):0}%;background:#19a967;border-radius:5px 5px 0 0"></i>
-          <i title="ব্যয় ${reportMoney(exp)}" style="width:42%;height:${exp?Math.max(2,exp/max*100):0}%;background:#1675d1;border-radius:5px 5px 0 0"></i>
-        </div>`;
-      }).join('')}
-    </div>
-    <div style="display:flex;justify-content:space-around;padding-top:5px">${analysisMonths.map(x=>`<small style="flex:1;text-align:center;color:#405675">${x.label}</small>`).join('')}</div>`;
-
-  const tab = (key,label,sub,icon) => `
-    <button type="button" data-report-tab="${key}" style="min-width:0;min-height:54px;border:1px solid ${reportSection===key?'#0b56b5':'#dce8f8'};border-radius:13px;padding:5px 3px;background:${reportSection===key?'linear-gradient(145deg,#087be8,#0649a7)':'#fff'};color:${reportSection===key?'#fff':'#102b5c'};font-weight:850;box-shadow:0 3px 9px #173d7012">
-      <img src="${icon}" alt="" aria-hidden="true" style="width:27px;height:27px;object-fit:contain;vertical-align:middle"><br><small style="font-size:clamp(9px,2.6vw,12px);font-weight:900">${label}</small><small style="display:block;font-size:8px;opacity:.8">${sub}</small>
-    </button>`;
-
-  let body = '';
-  if (reportSection === 'overview') body = `
-    <section style="background:#fff;border-radius:18px;padding:11px;box-shadow:0 5px 15px #173d7012">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <h3 style="margin:0;color:#102b5c;display:flex;align-items:center;gap:6px"><img src="${reportsChartIcon}" alt="" style="width:25px;height:25px;object-fit:contain">আয় বনাম ব্যয়</h3>
-        <small style="color:#60758f">গত ৩ মাস</small>
-      </div>
-      ${chartHTML}
-      <div style="display:flex;justify-content:center;gap:16px;margin-top:7px;font-size:11px;font-weight:800"><span style="color:#159b65">🟩 আয়</span><span style="color:#1769d2">🟦 ব্যয়</span></div>
+      </div><div class="rpt-legend"><span><i class="income-key"></i>আয়</span><span><i class="expense-key"></i>ব্যয়</span></div>` :
+      `<div class="rpt-empty">রিপোর্টের চার্ট দেখাতে কোনো তথ্য নেই।</div>`}
     </section>
-    <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:8px;margin-top:10px">
-      <section style="background:#fff;border-radius:18px;padding:11px;min-width:0;box-shadow:0 5px 15px #173d7012">
-        <h3 style="margin:0 0 8px;color:#102b5c;font-size:14px">◔ ব্যয়ের বিভাগ</h3>${expenseDonutHTML}
+    <div class="rpt-two-col">
+      <section class="rpt-panel rpt-donut-panel">
+        <div class="rpt-panel-head"><h3>ব্যয়ের বিভাগ</h3></div>
+        <div class="rpt-donut-layout">
+          <div class="rpt-donut" style="background:${donutStyle}"><div><b>${reportMoney(totalExpense)}</b><small>মোট ব্যয়</small></div></div>
+          <div class="rpt-donut-legend">${expenseCats.slice(0,5).map((x,i)=>`<div><i style="background:${donutColors[i]}"></i><span>${esc(x.name)}</span><b>${expenseTotalForDonut?Math.round(Number(x.total||0)/expenseTotalForDonut*100):0}%</b></div>`).join('') || '<small>এখনও কোনো ব্যয় নেই</small>'}</div>
+        </div>
       </section>
-      <section style="background:#fff;border-radius:18px;padding:11px;min-width:0;box-shadow:0 5px 15px #173d7012">
-        <h3 style="margin:0 0 8px;color:#102b5c;font-size:14px">◉ সঞ্চয়ের হার</h3>${savingsRingHTML}
+      <section class="rpt-panel rpt-saving-panel">
+        <div class="rpt-panel-head"><h3>সঞ্চয়ের হার</h3></div>
+        <div class="rpt-saving-ring" style="--saving:${Math.min(100,savingsRate)}%"><div><b>${savingsRate.toFixed(1)}%</b><small>সঞ্চয়</small></div></div>
+        <p>সঞ্চয়: <b>${reportMoney(net)}</b></p>
+        <small>মোট আয়: ${reportMoney(totalIncome)}</small>
       </section>
     </div>
-    <section style="background:#fff;border-radius:18px;padding:11px;margin-top:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0;color:#102b5c">সাম্প্রতিক লেনদেন</h3><small style="color:#1769d2">সর্বশেষ ৫টি</small></div>
+    <section class="rpt-panel">
+      <div class="rpt-panel-head"><h3>সাম্প্রতিক লেনদেন</h3><button type="button" id="rptAllTransactions">সব দেখুন ›</button></div>
       ${recentHTML}
     </section>`;
-  else if (reportSection === 'flow') body = `
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 6px;color:#102b5c">আয়ের উৎস</h3>${rowsHTML(incomeCats,'এই সময়ে কোনো আয় নেই','#16a05c')}
-    </section>
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 6px;color:#102b5c">ব্যয়ের বিভাগ</h3>${rowsHTML(expenseCats,'এই সময়ে কোনো ব্যয় নেই','#e34e61')}
-    </section>
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 6px;color:#102b5c">পরিবারের সদস্যভিত্তিক ব্যয়</h3>${memberHTML}
-      <small style="color:#71819a">সদস্য নির্ধারিত নয় এমন পুরোনো ব্যয় সদস্য তালিকায় অন্তর্ভুক্ত নয়।</small>
-    </section>
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 6px;color:#102b5c">অ্যাকাউন্টভিত্তিক প্রবাহ</h3>${accountHTML}
-    </section>
-    <section style="background:#fff;border-radius:18px;padding:12px">
-      <h3 style="margin:0 0 6px;color:#102b5c">ফান্ড ট্রান্সফার</h3>${transferHTML}
-    </section>`;
-  else body = `
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 8px;color:#102b5c">গত ৬ মাসের প্রবণতা</h3>
-      ${analysisChart}
-      <div style="display:flex;justify-content:center;gap:15px;margin-top:8px;font-size:11px;font-weight:800"><span style="color:#159b65">🟩 আয়</span><span style="color:#1769d2">🟦 ব্যয়</span></div>
-    </section>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px">
-      <div style="background:#e3f8ed;border-radius:15px;padding:12px"><small style="color:#28694c">সঞ্চয়ের হার</small><div style="font-size:23px;font-weight:950;color:#078348">${totalIncome>0?(net/totalIncome*100).toFixed(1):'0.0'}%</div></div>
-      <div style="background:#e5f2ff;border-radius:15px;padding:12px"><small style="color:#285d84">ব্যয়ের হার</small><div style="font-size:23px;font-weight:950;color:#07549c">${totalIncome>0?(totalExpense/totalIncome*100).toFixed(1):'0.0'}%</div></div>
+
+  const flow = `
+    <div class="rpt-two-col">
+      <section class="rpt-panel"><div class="rpt-panel-head"><h3>আয়ের উৎস</h3></div>
+        ${reportProgressRows(incomeCats,totalIncome,'এই সময়ে কোনো আয় নেই','green')}
+      </section>
+      <section class="rpt-panel"><div class="rpt-panel-head"><h3>ব্যয়ের বিভাগ</h3></div>
+        ${reportProgressRows(expenseCats,totalExpense,'এই সময়ে কোনো ব্যয় নেই','red')}
+      </section>
     </div>
-    <section style="background:#fff;border-radius:18px;padding:12px;margin-bottom:10px">
-      <h3 style="margin:0 0 6px;color:#102b5c">সর্বোচ্চ ব্যয়ের ক্যাটাগরি</h3>
-      ${rowsHTML(expenseCats.slice(0,5),'এই সময়ে কোনো ব্যয় নেই','#e34e61')}
+    <section class="rpt-panel"><div class="rpt-panel-head"><h3>পরিবারের সদস্যভিত্তিক ব্যয়</h3></div>
+      ${reportProgressRows(members,totalExpense,'সদস্যভিত্তিক ব্যয়ের তথ্য নেই','purple')}
     </section>
-    <section style="background:#fff;border-radius:18px;padding:12px">
-      <h3 style="margin:0 0 6px;color:#102b5c">সদস্যভিত্তিক তুলনা</h3>${memberHTML}
+    <section class="rpt-panel"><div class="rpt-panel-head"><h3>অ্যাকাউন্টভিত্তিক হিসাব</h3></div>
+      ${accounts.length ? accounts.map(a=>`<div class="rpt-account-row"><div><b>${esc(a.name)}</b><small>${esc(accountType(a.account_type))}</small></div><div><small>আয় ${reportMoney(a.income)} · ব্যয় ${reportMoney(a.expense)}</small><strong>${reportMoney(a.current_balance_paise)}</strong></div></div>`).join('') : '<div class="rpt-empty">কোনো সক্রিয় অ্যাকাউন্ট নেই।</div>'}
     </section>`;
 
-  render('রিপোর্ট', `
-    <div class="report-tabs-row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px">
-      ${[
-        ['overview','Overview','সারাংশ',reportsChartIcon],
-        ['flow','Flow','টাকার প্রবাহ',transferIcon],
-        ['analysis','Analysis','বিশ্লেষণ',budgetPieIcon]
-      ].map(([key,label,sub,ic])=>tab(key,label,sub,ic)).join('')}
+  const analysis = `
+    <section class="rpt-panel"><div class="rpt-panel-head"><h3>দৈনিক ব্যয়ের প্রবণতা</h3><span>নির্বাচিত সময়</span></div>
+      ${dailyBars.length ? `<div class="rpt-daily-chart">${dailyBars.map(x=>`<div class="rpt-daily-col"><i style="height:${Math.max(3,Number(x.total||0)/maxDaily*100)}%"></i><small>${Number(x.day.slice(8,10))}</small></div>`).join('')}</div>` : '<div class="rpt-empty">এই সময়ে কোনো ব্যয়ের লেনদেন নেই।</div>'}
+    </section>
+    <div class="rpt-two-col">
+      <section class="rpt-panel"><div class="rpt-panel-head"><h3>সর্বোচ্চ ব্যয়</h3></div>
+        ${reportProgressRows(expenseCats,totalExpense,'কোনো ব্যয় নেই','red')}
+      </section>
+      <section class="rpt-panel"><div class="rpt-panel-head"><h3>আয়ের উৎস</h3></div>
+        ${reportProgressRows(incomeCats,totalIncome,'কোনো আয় নেই','green')}
+      </section>
     </div>
-    <div style="display:flex;gap:6px;margin-bottom:9px">
-      ${[['month','এই মাস'],['previous','গত মাস'],['year','এই বছর']].map(([key,label])=>`<button type="button" data-report-period="${key}" style="flex:1;padding:8px 4px;border:1px solid ${reportPeriod===key?'#0b56b5':'#dce8f8'};border-radius:20px;background:${reportPeriod===key?'linear-gradient(120deg,#0785ef,#0649a7)':'#fff'};color:${reportPeriod===key?'#fff':'#102b5c'};font-weight:850;font-size:12px">${label}</button>`).join('')}
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:9px">
-      <div class="report-summary-card" style="display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#e8fff2,#d7f8e6);border:1px solid #fff;border-radius:16px;padding:8px;min-width:0;min-height:66px;box-shadow:0 3px 9px #173d7012"><img src="${monthIncomeIcon}" alt="" style="width:39px;height:39px;flex:none;object-fit:contain"><div style="min-width:0"><small style="color:#28694c;font-weight:850;font-size:11px">মোট আয়</small><div style="font-size:clamp(15px,4vw,21px);font-weight:950;color:#078348;white-space:nowrap">${reportMoney(totalIncome)}</div></div></div>
-      <div class="report-summary-card" style="display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#fff0f2,#ffe1e6);border:1px solid #fff;border-radius:16px;padding:8px;min-width:0;min-height:66px;box-shadow:0 3px 9px #173d7012"><img src="${monthExpenseIcon}" alt="" style="width:39px;height:39px;flex:none;object-fit:contain"><div style="min-width:0"><small style="color:#9a4b59;font-weight:850;font-size:11px">মোট ব্যয়</small><div style="font-size:clamp(15px,4vw,21px);font-weight:950;color:#d43b51;white-space:nowrap">${reportMoney(totalExpense)}</div></div></div>
-      <div class="report-summary-card" style="display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#e5f7ff,#d5efff);border:1px solid #fff;border-radius:16px;padding:8px;min-width:0;min-height:66px;box-shadow:0 3px 9px #173d7012"><img src="${monthSavingsIcon}" alt="" style="width:39px;height:39px;flex:none;object-fit:contain"><div style="min-width:0"><small style="color:#285d84;font-weight:850;font-size:11px">নিট সঞ্চয়</small><div style="font-size:clamp(15px,4vw,21px);font-weight:950;color:${net>=0?'#07549c':'#d43b51'};white-space:nowrap">${reportMoney(net)}</div></div></div>
-      <div class="report-summary-card" style="display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#f1eaff,#e7ddff);border:1px solid #fff;border-radius:16px;padding:8px;min-width:0;min-height:66px;box-shadow:0 3px 9px #173d7012"><img src="${balanceWalletIcon}" alt="" style="width:39px;height:39px;flex:none;object-fit:contain"><div style="min-width:0"><small style="color:#61458c;font-weight:850;font-size:11px">বর্তমান ব্যালেন্স</small><div style="font-size:clamp(15px,4vw,21px);font-weight:950;color:#6036a7;white-space:nowrap">${reportMoney(currentBalance)}</div></div></div>
-    </div>
-    <div style="font-size:10px;color:#70819a;margin:0 2px 8px">${range.label}: ${dateText(range.from)} – ${dateText(range.to)} · ${Number(summary?.count||0)} টি লেনদেন</div>
-    ${body}
-  `, true);
+    <section class="rpt-panel"><div class="rpt-panel-head"><h3>এই সময়ের সারাংশ</h3></div>
+      <div class="rpt-insight"><i>✓</i><span>মোট ${Number(summary?.count||0)}টি আয় ও ব্যয়ের লেনদেন রয়েছে।</span></div>
+      <div class="rpt-insight"><i>✓</i><span>${net>=0?'আয়ের তুলনায় ব্যয় কম।':'ব্যয় আয়ের চেয়ে বেশি—খরচ পর্যালোচনা করুন।'}</span></div>
+      <div class="rpt-insight"><i>✓</i><span>সঞ্চয়ের হার ${savingsRate.toFixed(1)}%।</span></div>
+    </section>`;
 
-  document.querySelectorAll('[data-report-period]').forEach(b => b.addEventListener('click', () => {
-    reportPeriod = b.dataset.reportPeriod;
+  const tab = (key,label,sub,icon) => `
+    <button type="button" class="rpt-tab ${reportSection===key?'active':''}" data-report-tab="${key}">
+      <span class="rpt-tab-icon">${icon}</span><b>${label}</b><small>${sub}</small>
+    </button>`;
+
+  const content = `
+    <div class="rpt-toolbar">
+      <div class="rpt-tabs">
+        ${tab('overview','সারাংশ','Overview','▥')}
+        ${tab('flow','টাকার প্রবাহ','Flow','⇄')}
+        ${tab('analysis','বিশ্লেষণ','Analysis','◔')}
+      </div>
+      <div class="rpt-periods">
+        ${[['month','এই মাস'],['previous','গত মাস'],['year','এই বছর']].map(([key,label])=>`<button type="button" class="${reportPeriod===key?'active':''}" data-report-period="${key}">${label}</button>`).join('')}
+      </div>
+      <div class="rpt-range-line">${range.label}: ${dateText(range.from)} – ${dateText(range.to)} <span>· ${Number(summary?.count||0)}টি লেনদেন</span></div>
+    </div>
+    <div class="rpt-content">${reportSection==='overview'?overview:reportSection==='flow'?flow:analysis}</div>`;
+
+  if (!document.getElementById('premiumReportsStyles')) {
+    const style = document.createElement('style');
+    style.id = 'premiumReportsStyles';
+    style.textContent = `
+      #pageContent.reports-page{padding:9px 10px calc(94px + env(safe-area-inset-bottom))!important;overflow-y:auto!important}
+      #pageContent.reports-page .rpt-toolbar{margin-bottom:9px}
+      #pageContent.reports-page .rpt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      #pageContent.reports-page .rpt-tab{min-width:0;min-height:48px;padding:5px 3px;border:1px solid #dce7f6;border-radius:13px;background:#fff;color:#18345e;display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;box-shadow:0 2px 7px #18345e0d}
+      #pageContent.reports-page .rpt-tab.active{background:linear-gradient(135deg,#0788f5,#0750ad);color:#fff;border-color:#0b65c9;box-shadow:0 4px 10px #0864c52b}
+      #pageContent.reports-page .rpt-tab-icon{font-size:17px;line-height:17px;font-weight:900}
+      #pageContent.reports-page .rpt-tab b{font-size:11px;font-weight:900;line-height:1.1}
+      #pageContent.reports-page .rpt-tab small{font-size:8px;font-weight:750;opacity:.82}
+      #pageContent.reports-page .rpt-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
+      #pageContent.reports-page .rpt-periods button{border:1px solid #dce7f6;background:#fff;color:#18345e;border-radius:18px;padding:7px 4px;font-size:11px;font-weight:850}
+      #pageContent.reports-page .rpt-periods button.active{background:#0758b8;color:#fff;border-color:#0758b8}
+      #pageContent.reports-page .rpt-range-line{font-size:9px;color:#74839a;margin:6px 2px 0;font-weight:650}
+      #pageContent.reports-page .rpt-range-line span{white-space:nowrap}
+      #pageContent.reports-page .rpt-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px}
+      #pageContent.reports-page .rpt-stat{min-width:0;min-height:62px;border:1px solid #fff;border-radius:15px;padding:7px 9px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 9px #173d7012}
+      #pageContent.reports-page .rpt-stat.green{background:linear-gradient(135deg,#e4fff0,#d2f7e4)}
+      #pageContent.reports-page .rpt-stat.red{background:linear-gradient(135deg,#fff0f2,#ffe0e6)}
+      #pageContent.reports-page .rpt-stat.blue{background:linear-gradient(135deg,#e8f7ff,#d8efff)}
+      #pageContent.reports-page .rpt-stat.purple{background:linear-gradient(135deg,#f2ebff,#e7dcff)}
+      #pageContent.reports-page .rpt-stat-icon{width:34px;height:34px;flex:none;border-radius:11px;background:#ffffffa8;display:grid;place-items:center;font-size:22px;font-weight:900;color:#1459a2}
+      #pageContent.reports-page .rpt-stat-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+      #pageContent.reports-page .rpt-stat-copy small{font-size:10px;color:#405675;font-weight:850}
+      #pageContent.reports-page .rpt-stat-copy strong{font-size:clamp(15px,4vw,20px);font-weight:950;line-height:1.15;color:#123d72;white-space:nowrap}
+      #pageContent.reports-page .rpt-stat.green strong{color:#078348}
+      #pageContent.reports-page .rpt-stat.red strong{color:#cf3b50}
+      #pageContent.reports-page .rpt-stat.purple strong{color:#6535ad}
+      #pageContent.reports-page .rpt-stat-copy em{font-style:normal;font-size:8px;color:#687a91}
+      #pageContent.reports-page .rpt-panel{background:#fff;border:1px solid #e7eef8;border-radius:17px;padding:10px;margin-bottom:8px;box-shadow:0 3px 12px #173d7010;min-width:0}
+      #pageContent.reports-page .rpt-panel-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+      #pageContent.reports-page .rpt-panel-head h3{margin:0;color:#102b5c;font-size:14px;font-weight:950}
+      #pageContent.reports-page .rpt-panel-head span{font-size:9px;color:#7a899e;font-weight:750}
+      #pageContent.reports-page .rpt-panel-head button{border:0;border-radius:14px;padding:5px 9px;background:#edf5ff;color:#0757b4;font-size:10px;font-weight:850}
+      #pageContent.reports-page .rpt-chart{display:grid;grid-template-columns:25px minmax(0,1fr);gap:5px;height:145px}
+      #pageContent.reports-page .rpt-y-labels{display:flex;flex-direction:column;justify-content:space-between;padding-bottom:16px;color:#7b899c;font-size:8px;text-align:right}
+      #pageContent.reports-page .rpt-chart-main{position:relative;min-width:0}
+      #pageContent.reports-page .rpt-grid-lines{position:absolute;inset:0 0 17px;display:flex;flex-direction:column;justify-content:space-between}
+      #pageContent.reports-page .rpt-grid-lines i{height:1px;background:#e8edf4;width:100%}
+      #pageContent.reports-page .rpt-month-bars{position:absolute;inset:0 0 0;display:flex;justify-content:space-around;gap:5px}
+      #pageContent.reports-page .rpt-month-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;z-index:1}
+      #pageContent.reports-page .rpt-bars{height:calc(100% - 18px);width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid #aab9ce}
+      #pageContent.reports-page .rpt-bars i{display:block;width:27%;min-height:0;border-radius:5px 5px 0 0}
+      #pageContent.reports-page .rpt-bars .income-bar{background:linear-gradient(180deg,#35cb75,#07964d)}
+      #pageContent.reports-page .rpt-bars .expense-bar{background:linear-gradient(180deg,#2997f4,#075ac0)}
+      #pageContent.reports-page .rpt-month-col small{font-size:8px;color:#304b70;font-weight:850}
+      #pageContent.reports-page .rpt-legend{display:flex;justify-content:center;gap:15px;font-size:10px;font-weight:850;color:#24466f;margin-top:5px}
+      #pageContent.reports-page .rpt-legend span{display:flex;align-items:center;gap:5px}
+      #pageContent.reports-page .rpt-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+      #pageContent.reports-page .income-key{background:#12a85b}
+      #pageContent.reports-page .expense-key{background:#0876d4}
+      #pageContent.reports-page .rpt-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      #pageContent.reports-page .rpt-donut-layout{display:flex;align-items:center;gap:8px}
+      #pageContent.reports-page .rpt-donut{width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative}
+      #pageContent.reports-page .rpt-donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+      #pageContent.reports-page .rpt-donut>div{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;gap:2px}
+      #pageContent.reports-page .rpt-donut b{font-size:12px;color:#102b5c;font-weight:950}
+      #pageContent.reports-page .rpt-donut small{font-size:8px;color:#74839a}
+      #pageContent.reports-page .rpt-donut-legend{flex:1;min-width:0}
+      #pageContent.reports-page .rpt-donut-legend>div{display:grid;grid-template-columns:7px minmax(0,1fr) auto;gap:4px;align-items:center;margin:4px 0;font-size:8px;color:#334b6b}
+      #pageContent.reports-page .rpt-donut-legend i{width:7px;height:7px;border-radius:50%}
+      #pageContent.reports-page .rpt-donut-legend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #pageContent.reports-page .rpt-donut-legend b{font-size:8px}
+      #pageContent.reports-page .rpt-saving-panel{text-align:center}
+      #pageContent.reports-page .rpt-saving-ring{width:91px;height:91px;border-radius:50%;margin:2px auto 7px;background:conic-gradient(#13a45b var(--saving),#e8edf2 0);display:grid;place-items:center;position:relative}
+      #pageContent.reports-page .rpt-saving-ring:before{content:"";position:absolute;inset:12px;background:#fff;border-radius:50%}
+      #pageContent.reports-page .rpt-saving-ring>div{position:relative;display:flex;flex-direction:column;gap:1px}
+      #pageContent.reports-page .rpt-saving-ring b{font-size:16px;color:#078348;font-weight:950}
+      #pageContent.reports-page .rpt-saving-ring small{font-size:8px;color:#718198}
+      #pageContent.reports-page .rpt-saving-panel p{margin:0;color:#334b6b;font-size:9px;font-weight:750}
+      #pageContent.reports-page .rpt-saving-panel>small{font-size:8px;color:#74839a}
+      #pageContent.reports-page .rpt-transaction{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #edf1f6}
+      #pageContent.reports-page .rpt-transaction:first-child{border-top:0}
+      #pageContent.reports-page .rpt-transaction-icon{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;font-weight:950;font-size:17px;flex:none}
+      #pageContent.reports-page .rpt-transaction-icon.income{background:#e3f8ec;color:#07934f}
+      #pageContent.reports-page .rpt-transaction-icon.expense{background:#fff0f2;color:#d84458}
+      #pageContent.reports-page .rpt-transaction-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+      #pageContent.reports-page .rpt-transaction-main b{font-size:11px;color:#19375f;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #pageContent.reports-page .rpt-transaction-main small{font-size:9px;color:#7a899d}
+      #pageContent.reports-page .rpt-transaction>strong{font-size:12px;font-weight:950;white-space:nowrap}
+      #pageContent.reports-page .positive{color:#078348}
+      #pageContent.reports-page .negative{color:#d53d52}
+      #pageContent.reports-page .rpt-empty{padding:14px 7px;text-align:center;color:#8a97a9;font-size:10px;font-weight:700}
+      #pageContent.reports-page .rpt-rank-row{margin:8px 0}
+      #pageContent.reports-page .rpt-rank-head{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:10px;color:#344d6d}
+      #pageContent.reports-page .rpt-rank-head span{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #pageContent.reports-page .rpt-rank-head b{font-size:10px;color:#18385f;white-space:nowrap}
+      #pageContent.reports-page .rpt-rank-dot{width:7px;height:7px;border-radius:50%;background:#1686df;flex:none}
+      #pageContent.reports-page .rpt-rank-dot.green{background:#13a45b}
+      #pageContent.reports-page .rpt-rank-dot.red{background:#e34e61}
+      #pageContent.reports-page .rpt-rank-dot.purple{background:#8755df}
+      #pageContent.reports-page .rpt-track{height:5px;background:#edf1f6;border-radius:8px;margin-top:4px;overflow:hidden}
+      #pageContent.reports-page .rpt-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#1686df,#0759ba)}
+      #pageContent.reports-page .rpt-rank-dot.green~.rpt-track i{background:linear-gradient(90deg,#35c875,#07964d)}
+      #pageContent.reports-page .rpt-account-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #edf1f6}
+      #pageContent.reports-page .rpt-account-row:first-of-type{border-top:0}
+      #pageContent.reports-page .rpt-account-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+      #pageContent.reports-page .rpt-account-row b{font-size:11px;color:#18385f}
+      #pageContent.reports-page .rpt-account-row small{font-size:9px;color:#75849a}
+      #pageContent.reports-page .rpt-account-row strong{font-size:11px;color:#0c6b43;text-align:right}
+      #pageContent.reports-page .rpt-daily-chart{height:125px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #b7c5d7;padding:0 2px}
+      #pageContent.reports-page .rpt-daily-col{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+      #pageContent.reports-page .rpt-daily-col i{display:block;width:65%;max-width:16px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#31bd78,#0877ce)}
+      #pageContent.reports-page .rpt-daily-col small{font-size:8px;color:#687a92}
+      #pageContent.reports-page .rpt-insight{display:flex;align-items:flex-start;gap:7px;padding:6px 0;color:#405675;font-size:10px;font-weight:750}
+      #pageContent.reports-page .rpt-insight i{width:15px;height:15px;border-radius:50%;background:#e3f8ec;color:#078348;display:grid;place-items:center;font-style:normal;font-size:10px;flex:none}
+      #pageContent.reports-page .rpt-content{min-width:0}
+      @media(min-width:600px){#pageContent.reports-page{max-width:760px;margin:0 auto;padding-left:15px!important;padding-right:15px!important}#pageContent.reports-page .rpt-stat{min-height:68px}#pageContent.reports-page .rpt-stat-copy strong{font-size:21px}#pageContent.reports-page .rpt-panel{padding:12px}#pageContent.reports-page .rpt-donut{width:104px;height:104px}#pageContent.reports-page .rpt-saving-ring{width:104px;height:104px}}
+      @media(max-width:380px){#pageContent.reports-page{padding-left:7px!important;padding-right:7px!important}#pageContent.reports-page .rpt-panel{padding:8px}#pageContent.reports-page .rpt-donut{width:78px;height:78px}#pageContent.reports-page .rpt-saving-ring{width:78px;height:78px}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  render('রিপোর্ট', content, true);
+  const page = $('pageContent');
+  page?.classList.add('reports-page');
+
+  document.querySelectorAll('[data-report-period]').forEach(button=>button.addEventListener('click',()=>{
+    reportPeriod=button.dataset.reportPeriod;
     reportsPage();
   }));
-  document.querySelectorAll('[data-report-tab]').forEach(b => b.addEventListener('click', () => {
-    reportSection = b.dataset.reportTab;
+  document.querySelectorAll('[data-report-tab]').forEach(button=>button.addEventListener('click',()=>{
+    reportSection=button.dataset.reportTab;
     reportsPage();
   }));
+  $('rptAllTransactions')?.addEventListener('click',()=>transactionsPage());
 }
+
+/* =================== END PREMIUM REPORTS DASHBOARD =================== */
+
 
 /* নেভিগেশন */
 function openPage(page) {
