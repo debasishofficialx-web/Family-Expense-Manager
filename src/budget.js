@@ -127,6 +127,9 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       <h3>মাসিক বাজেট</h3>
       <input id="budgetPeriod" type="month" value="${esc(activeBudgetPeriod)}" aria-label="বাজেটের মাস">
     </section>
+    <div style="display:flex;justify-content:flex-end;margin:0 0 8px">
+      <button type="button" class="text-action" id="budgetOpenCategories">ক্যাটেগরি যোগ / সম্পাদনা ›</button>
+    </div>
     <section class="budget-summary-compact">
       <div><small>মোট বাজেট</small><strong>${money(totalBudget)}</strong></div>
       <div class="spent"><small>মোট খরচ</small><strong>${money(totalSpent)}</strong></div>
@@ -167,6 +170,8 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     if ($('budgetSave')) $('budgetSave').textContent = 'বাজেট সংরক্ষণ করুন';
     if ($('budgetCancel')) $('budgetCancel').style.display = 'none';
   };
+
+  $('budgetOpenCategories')?.addEventListener('click', () => openPage?.('categories'));
 
   $('budgetPeriod')?.addEventListener('change', event => {
     if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
@@ -257,4 +262,185 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       }
     });
   });
+}
+
+
+let activeHistoryPeriod = '';
+let activeHistoryCategory = null;
+
+function historyPeriodText(value) {
+  const [year, month] = String(value || '').split('-').map(Number);
+  if (!year || !month || month < 1 || month > 12) return '';
+  return new Intl.DateTimeFormat('bn-IN', { month: 'long', year: 'numeric' })
+    .format(new Date(year, month - 1, 1));
+}
+
+/* Home Budget: read-only monthly history */
+export async function budgetHistoryPage({ rows, render, money, today, esc }) {
+  const currentMonth = today().slice(0, 7);
+  if (!activeHistoryPeriod) activeHistoryPeriod = currentMonth;
+  if (!/^\d{4}-\d{2}$/.test(activeHistoryPeriod)) activeHistoryPeriod = currentMonth;
+
+  const [year, month] = activeHistoryPeriod.split('-').map(Number);
+  const items = await rows(`
+    SELECT b.category_id, c.name AS category_name,
+      SUM(b.budget_amount_paise) AS budget_paise,
+      COALESCE((
+        SELECT SUM(t.amount_paise)
+        FROM transactions t
+        WHERE t.category_id=b.category_id
+          AND t.transaction_type='expense'
+          AND t.is_deleted=0
+          AND substr(t.transaction_date,1,7)=?
+      ),0) AS spent_paise
+    FROM budgets b
+    LEFT JOIN categories c ON c.id=b.category_id
+    WHERE b.month=? AND b.year=?
+    GROUP BY b.category_id,c.name
+    ORDER BY c.name COLLATE NOCASE
+  `, [activeHistoryPeriod, month, year]);
+
+  const totalBudget = items.reduce((sum, item) => sum + Number(item.budget_paise || 0), 0);
+  const totalSpent = items.reduce((sum, item) => sum + Number(item.spent_paise || 0), 0);
+  const remaining = totalBudget - totalSpent;
+  const percent = totalBudget > 0 ? Math.round(totalSpent * 100 / totalBudget) : 0;
+
+  const categoryCards = items.map(item => {
+    const limit = Number(item.budget_paise || 0);
+    const spent = Number(item.spent_paise || 0);
+    const left = limit - spent;
+    const pct = limit > 0 ? Math.min(100, Math.max(0, Math.round(spent * 100 / limit))) : 0;
+    const over = left < 0;
+    return `<button type="button" class="history-category-card" data-history-category="${Number(item.category_id)}">
+      <span class="history-category-icon">◷</span>
+      <span class="history-category-copy">
+        <strong>${esc(item.category_name || 'মুছে ফেলা খাত')}</strong>
+        <small>বাজেট ${money(limit)} · খরচ ${money(spent)}</small>
+        <i class="history-progress"><b style="width:${pct}%;${over?'background:#dc5865':''}"></b></i>
+      </span>
+      <span class="history-category-remaining ${over?'over':''}">
+        <small>${over?'বেশি খরচ':'অবশিষ্ট'}</small>
+        <strong>${money(Math.abs(left))}</strong>
+      </span>
+      <span class="history-chevron">›</span>
+    </button>`;
+  }).join('');
+
+  render('বাজেটের ইতিহাস', `
+    <style>
+      .history-period{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 12px}
+      .history-period h3{font-size:15px;color:#102b5c;margin:0}
+      .history-period input{max-width:165px;width:auto;margin:0;padding:9px!important}
+      .history-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+      .history-summary>div{background:#fff;border:1px solid #e5edf8;border-radius:14px;padding:10px 8px;min-width:0}
+      .history-summary small{display:block;color:#718098;font-size:10px;font-weight:700}
+      .history-summary strong{display:block;color:#102b5c;font-size:clamp(12px,3.6vw,16px);margin-top:4px;white-space:nowrap}
+      .history-summary .spent strong{color:#bd3949}
+      .history-summary .remaining strong{color:${remaining<0?'#dc5865':'#159b65'}}
+      .history-percent{background:#fff;border:1px solid #e5edf8;border-radius:14px;padding:12px;margin-bottom:14px}
+      .history-percent-line{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#425775;font-weight:750}
+      .history-progress{display:block;height:8px;background:#e5edf7;border-radius:10px;overflow:hidden;margin-top:8px}
+      .history-progress b{display:block;height:100%;background:#159b65;border-radius:10px}
+      .history-category-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #e6edf7;border-radius:15px;padding:12px;margin:0 0 9px;color:#172b4d;box-shadow:0 4px 12px #142b5908}
+      .history-category-icon{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none;background:#eaf2ff;color:#1769d2;font-size:24px}
+      .history-category-copy{flex:1;min-width:0}
+      .history-category-copy strong{display:block;color:#102b5c;font-size:13px}
+      .history-category-copy small{display:block;color:#687994;font-size:10px;margin:4px 0}
+      .history-category-copy .history-progress{height:5px;margin:0}
+      .history-category-remaining{min-width:75px;text-align:right}
+      .history-category-remaining small{display:block;color:#718098;font-size:9px}
+      .history-category-remaining strong{display:block;color:#159b65;font-size:11px;white-space:nowrap}
+      .history-category-remaining.over strong{color:#dc5865}
+      .history-chevron{font-size:24px;color:#6c7e99}
+      .history-readonly-note{font-size:11px;color:#718098;margin:10px 2px}
+      .history-detail-card{background:#fff;border:1px solid #e6edf7;border-radius:14px;padding:12px;margin-bottom:8px}
+      .history-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      .history-detail-head strong{color:#102b5c;font-size:13px}
+      .history-detail-head b{color:#bd3949;font-size:13px;white-space:nowrap}
+      .history-detail-card small{display:block;color:#718098;font-size:10px;margin-top:5px}
+      .history-detail-card p{font-size:11px;color:#425775;margin:7px 0 0;white-space:pre-wrap}
+      .history-detail-total{display:flex;justify-content:space-between;background:#fff8e8;border:1px solid #f4dfb3;border-radius:12px;padding:12px;font-weight:850;color:#102b5c;margin-top:12px}
+      @media(max-width:360px){.history-summary{gap:4px}.history-summary>div{padding:8px 5px}.history-category-card{gap:7px;padding:10px}.history-category-remaining{min-width:68px}}
+    </style>
+    <section class="history-period">
+      <h3>মাসভিত্তিক বাজেট ইতিহাস</h3>
+      <input id="historyPeriod" type="month" value="${esc(activeHistoryPeriod)}" aria-label="ইতিহাসের মাস">
+    </section>
+    <section class="history-summary">
+      <div><small>মোট বাজেট</small><strong>${money(totalBudget)}</strong></div>
+      <div class="spent"><small>মোট খরচ</small><strong>${money(totalSpent)}</strong></div>
+      <div class="remaining"><small>${remaining<0?'অতিরিক্ত':'অবশিষ্ট'}</small><strong>${money(Math.abs(remaining))}</strong></div>
+    </section>
+    <section class="history-percent">
+      <div class="history-percent-line"><span>${esc(historyPeriodText(activeHistoryPeriod))} · বাজেটের ব্যবহার</span><b>${percent}%</b></div>
+      <i class="history-progress"><b style="width:${Math.min(100,Math.max(0,percent))}%;${percent>100?'background:#dc5865':''}"></b></i>
+    </section>
+    <h3 style="color:#102b5c;font-size:15px;margin:14px 2px 10px">খাতভিত্তিক বাজেটের বিবরণ</h3>
+    ${categoryCards || '<div class="empty-state"><strong>এই মাসে কোনো বাজেট নির্ধারণ করা হয়নি</strong><small>Navigation-এর Budget থেকে বাজেট যোগ করতে পারবেন।</small></div>'}
+    <p class="history-readonly-note">শুধু দেখার জন্য · কোনো বাজেট বা লেনদেন এখানে সম্পাদনা বা মুছে ফেলা যাবে না।</p>
+  `, true);
+
+  $('historyPeriod')?.addEventListener('change', event => {
+    if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
+    activeHistoryPeriod = event.target.value;
+    budgetHistoryPage({ rows, render, money, today, esc });
+  });
+
+  document.querySelectorAll('[data-history-category]').forEach(button => {
+    button.addEventListener('click', () => {
+      const item = items.find(x => String(x.category_id) === String(button.dataset.historyCategory));
+      if (item) budgetHistoryDetailPage({ rows, render, money, esc }, item, activeHistoryPeriod);
+    });
+  });
+}
+
+async function budgetHistoryDetailPage({ rows, render, money, esc }, item, period) {
+  const transactions = await rows(`
+    SELECT t.id,t.title,t.note,t.amount_paise,t.transaction_date,
+      a.name AS account_name, fm.name AS member_name
+    FROM transactions t
+    LEFT JOIN accounts a ON a.id=t.account_id
+    LEFT JOIN family_members fm ON fm.id=t.member_id
+    WHERE t.category_id=?
+      AND t.transaction_type='expense'
+      AND t.is_deleted=0
+      AND substr(t.transaction_date,1,7)=?
+    ORDER BY t.transaction_date DESC,t.id DESC
+  `, [Number(item.category_id), period]);
+
+  const spent = transactions.reduce((sum, transaction) => sum + Number(transaction.amount_paise || 0), 0);
+  const limit = Number(item.budget_paise || 0);
+  const remaining = limit - spent;
+  const pct = limit > 0 ? Math.round(spent * 100 / limit) : 0;
+
+  render('বাজেটের খরচ', `
+    <style>
+      .history-detail-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+      .history-detail-summary>div{background:#fff;border:1px solid #e5edf8;border-radius:12px;padding:9px 7px;min-width:0}
+      .history-detail-summary small{display:block;color:#718098;font-size:9px}
+      .history-detail-summary strong{display:block;color:#102b5c;font-size:clamp(11px,3.3vw,15px);margin-top:4px;white-space:nowrap}
+      .history-detail-summary .spent strong{color:#bd3949}
+      .history-detail-summary .left strong{color:${remaining<0?'#dc5865':'#159b65'}}
+    </style>
+    <h3 style="color:#102b5c;margin:5px 0 2px">${esc(item.category_name || 'খরচের খাত')}</h3>
+    <small style="color:#718098">${esc(historyPeriodText(period))} · শুধু দেখার জন্য</small>
+    <section class="history-detail-summary">
+      <div><small>বাজেট</small><strong>${money(limit)}</strong></div>
+      <div class="spent"><small>মোট খরচ</small><strong>${money(spent)}</strong></div>
+      <div class="left"><small>${remaining<0?'অতিরিক্ত':'অবশিষ্ট'}</small><strong>${money(Math.abs(remaining))}</strong></div>
+    </section>
+    <h3 style="color:#102b5c;font-size:14px;margin:12px 0">খরচের লেনদেন (${transactions.length}টি)</h3>
+    ${transactions.map(t => `
+      <article class="history-detail-card">
+        <div class="history-detail-head">
+          <strong>${esc(t.title || item.category_name || 'খরচ')}</strong>
+          <b>${money(t.amount_paise)}</b>
+        </div>
+        <small>তারিখ: ${esc(String(t.transaction_date || '').slice(0,10))}</small>
+        <small>অ্যাকাউন্ট: ${esc(t.account_name || 'উল্লেখ নেই')}${t.member_name ? ' · সদস্য: '+esc(t.member_name) : ''}</small>
+        ${t.note ? `<p>নোট: ${esc(t.note)}</p>` : ''}
+      </article>
+    `).join('') || '<div class="empty-state"><strong>এই খাতে এই মাসে কোনো খরচ নেই</strong></div>'}
+    <div class="history-detail-total"><span>মোট খরচ</span><span>${money(spent)}</span></div>
+  `, true);
 }
