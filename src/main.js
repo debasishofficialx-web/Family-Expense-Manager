@@ -2681,106 +2681,64 @@ async function categoriesPage() {
 
   render('Categories', `
     <style>
-      .category-manager-form {
-        padding:13px!important;
-        margin-bottom:13px;
-      }
+      .category-manager-form { padding:13px!important; margin-bottom:13px; }
       .category-manager-form label {
-        display:block;
-        margin:9px 0 5px;
-        color:#102b5c;
-        font-size:12px;
-        font-weight:800;
+        display:block; margin:9px 0 5px; color:#102b5c;
+        font-size:12px; font-weight:800;
       }
       .category-manager-form input,
       .category-manager-form select {
-        width:100%;
-        min-height:42px;
-        padding:9px 11px!important;
-        margin:0 0 5px!important;
-        border:1px solid #dce5f2!important;
-        border-radius:11px!important;
-        background:#f9fbff!important;
-        color:#172b4d;
-        font-size:14px;
+        width:100%; min-height:42px; padding:9px 11px!important;
+        margin:0 0 5px!important; border:1px solid #dce5f2!important;
+        border-radius:11px!important; background:#f9fbff!important;
+        color:#172b4d; font-size:14px;
       }
       .category-manager-hint {
-        display:block;
-        margin:3px 1px 8px;
-        color:#77849a;
-        font-size:10px;
+        display:block; margin:3px 1px 8px; color:#77849a; font-size:10px;
       }
       .category-manager-form .save-btn {
-        min-height:42px;
-        margin-top:7px;
-        padding:10px!important;
+        min-height:42px; margin-top:7px; padding:10px!important;
       }
-      .category-manager-list {
-        display:grid;
-        gap:7px;
+      .category-manager-tabs {
+        display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 11px;
       }
+      .category-manager-tab {
+        min-height:42px; border:1px solid #dce5f2; border-radius:11px;
+        background:#f5f8fd; color:#315078; font-size:12px; font-weight:850;
+      }
+      .category-manager-tab.selected {
+        color:#fff; border-color:#1769d2;
+        background:linear-gradient(135deg,#102b5c,#1769d2);
+        box-shadow:0 4px 10px #1769d230;
+      }
+      .category-manager-list { display:grid; gap:7px; }
       .category-manager-tile {
-        display:flex;
-        align-items:center;
-        gap:10px;
-        min-width:0;
-        padding:9px 10px;
-        margin:0!important;
-        border:1px solid #e5edf8!important;
-        border-radius:13px!important;
-        background:#fff!important;
+        display:flex; align-items:center; gap:10px; min-width:0;
+        padding:9px 10px; margin:0!important; border:1px solid #e5edf8!important;
+        border-radius:13px!important; background:#fff!important;
         box-shadow:0 3px 9px #142b5908;
       }
-      .category-manager-copy {
-        flex:1;
-        min-width:0;
-      }
+      .category-manager-copy { flex:1; min-width:0; }
       .category-manager-name {
-        display:block;
-        color:#102b5c;
-        font-size:13px;
-        font-weight:850;
+        display:block; color:#102b5c; font-size:13px; font-weight:850;
         overflow-wrap:anywhere;
       }
       .category-manager-meta {
-        display:flex;
-        align-items:center;
-        flex-wrap:wrap;
-        gap:5px;
-        margin-top:4px;
+        display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:4px;
       }
-      .category-manager-type,
       .category-manager-status {
-        display:inline-flex;
-        align-items:center;
-        border-radius:20px;
-        padding:3px 7px;
-        font-size:9px;
-        font-weight:800;
-        line-height:1.2;
+        display:inline-flex; align-items:center; border-radius:20px;
+        padding:3px 7px; font-size:9px; font-weight:800; line-height:1.2;
       }
-      .category-manager-type {
-        color:#315b91;
-        background:#edf3ff;
-      }
-      .category-manager-status.active {
-        color:#087a4e;
-        background:#e5f8ee;
-      }
-      .category-manager-status.inactive {
-        color:#9a5a18;
-        background:#fff2df;
-      }
+      .category-manager-status.active { color:#087a4e; background:#e5f8ee; }
+      .category-manager-status.inactive { color:#9a5a18; background:#fff2df; }
       .category-manager-toggle {
-        flex:none;
-        min-width:64px;
-        border:0;
-        border-radius:9px;
-        padding:7px 9px;
-        color:#2459a4;
-        background:#edf3ff;
-        font-size:10px;
-        font-weight:800;
+        flex:none; min-width:64px; border:0; border-radius:9px; padding:7px 9px;
+        color:#2459a4; background:#edf3ff; font-size:10px; font-weight:800;
+      }
+      .category-manager-empty {
+        padding:17px 12px; border:1px dashed #d5e0ef; border-radius:12px;
+        color:#77849a; text-align:center; font-size:12px; background:#f9fbff;
       }
       @media(max-width:360px) {
         .category-manager-tile { gap:7px; padding:8px; }
@@ -2795,59 +2753,77 @@ async function categoriesPage() {
         placeholder="যেমন: 💊 ওষুধ" autocomplete="off">
       <small class="category-manager-hint">নামের শুরুতে Emoji দিতে চাইলে মোবাইলের Emoji keyboard ব্যবহার করুন।</small>
 
-      <label for="catType">নামের ধরন</label>
+      <label for="catType">ক্যাটাগরির ধরন</label>
       <select id="catType">
         <option value="expense">ব্যয়</option>
         <option value="income">আয়</option>
       </select>
 
-      <button class="save-btn" type="submit">নতুন নাম যোগ করুন</button>
+      <button class="save-btn" type="submit">নতুন ক্যাটাগরি যোগ করুন</button>
     </form>
 
-    <div class="category-manager-list">
-      ${cats.map(c => `
-        <article class="category-manager-tile">
-          <div class="category-manager-copy">
-            <strong class="category-manager-name">${esc(c.name)}</strong>
-            <div class="category-manager-meta">
-              <span class="category-manager-type">${c.category_type === 'income' ? 'আয়' : 'ব্যয়'}</span>
-              <span class="category-manager-status ${Number(c.is_active) ? 'active' : 'inactive'}">
-                ${Number(c.is_active) ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
-              </span>
-            </div>
-          </div>
-          <button type="button" class="category-manager-toggle"
-            data-cat-toggle="${Number(c.id)}" data-status="${Number(c.is_active)}">
-            ${Number(c.is_active) ? 'নিষ্ক্রিয়' : 'সক্রিয় করুন'}
-          </button>
-        </article>
-      `).join('')}
+    <div class="category-manager-tabs">
+      <button type="button" class="category-manager-tab selected" data-cat-filter="expense">ব্যয়ের ক্যাটাগরি</button>
+      <button type="button" class="category-manager-tab" data-cat-filter="income">আয়ের ক্যাটাগরি</button>
     </div>
+    <div class="category-manager-list" id="categoryManagerList"></div>
   `, true);
+
+  const list = $('categoryManagerList');
+  const renderCategoryList = type => {
+    const filtered = cats.filter(c => c.category_type === type);
+    list.innerHTML = filtered.length ? filtered.map(c => `
+      <article class="category-manager-tile">
+        <div class="category-manager-copy">
+          <strong class="category-manager-name">${esc(c.name)}</strong>
+          <div class="category-manager-meta">
+            <span class="category-manager-status ${Number(c.is_active) ? 'active' : 'inactive'}">
+              ${Number(c.is_active) ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+            </span>
+          </div>
+        </div>
+        <button type="button" class="category-manager-toggle"
+          data-cat-toggle="${Number(c.id)}" data-status="${Number(c.is_active)}">
+          ${Number(c.is_active) ? 'নিষ্ক্রিয়' : 'সক্রিয় করুন'}
+        </button>
+      </article>
+    `).join('') : `<div class="category-manager-empty">এখনও কোনো ${type === 'income' ? 'আয়ের' : 'ব্যয়ের'} ক্যাটাগরি যোগ করা হয়নি।</div>`;
+
+    document.querySelectorAll('[data-cat-toggle]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const nextStatus = Number(button.dataset.status) ? 0 : 1;
+        await run(
+          'UPDATE categories SET is_active=? WHERE id=?',
+          [nextStatus, Number(button.dataset.catToggle)]
+        );
+        await categoriesPage();
+      });
+    });
+  };
+
+  document.querySelectorAll('[data-cat-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-cat-filter]').forEach(tab =>
+        tab.classList.toggle('selected', tab === button)
+      );
+      renderCategoryList(button.dataset.catFilter);
+    });
+  });
+
+  renderCategoryList('expense');
 
   $('categoryForm').onsubmit = async e => {
     e.preventDefault();
     const name = $('catName').value.trim();
     if (!name) return;
 
-    // পুরোনো icon কলাম ও রেকর্ড অক্ষত রেখে নতুন নাম সংরক্ষণ।
+    // পুরোনো icon কলাম ও রেকর্ড অক্ষত রেখে নতুন ক্যাটাগরি সংরক্ষণ।
     await run(
       'INSERT INTO categories(name,category_type,is_active) VALUES(?,?,1)',
       [name, $('catType').value]
     );
     await categoriesPage();
   };
-
-  document.querySelectorAll('[data-cat-toggle]').forEach(button => {
-    button.addEventListener('click', async () => {
-      const nextStatus = Number(button.dataset.status) ? 0 : 1;
-      await run(
-        'UPDATE categories SET is_active=? WHERE id=?',
-        [nextStatus, Number(button.dataset.catToggle)]
-      );
-      await categoriesPage();
-    });
-  });
 }
 
 /* Reminder */
