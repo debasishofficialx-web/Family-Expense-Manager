@@ -10,14 +10,14 @@ const formatPeriod = value => {
     .format(new Date(year, month - 1, 1));
 };
 
-export async function budgetPage({ rows, first, run, render, money, toPaise, today, esc }) {
+export async function budgetPage({ rows, first, run, render, money, toPaise, today, esc, openPage }) {
   const currentMonth = today().slice(0, 7);
   if (!activeBudgetPeriod) activeBudgetPeriod = currentMonth;
   const [year, month] = activeBudgetPeriod.split('-').map(Number);
 
   if (!year || !month || month < 1 || month > 12) {
     activeBudgetPeriod = currentMonth;
-    return budgetPage({ rows, first, run, render, money, toPaise, today, esc });
+    return budgetPage({ rows, first, run, render, money, toPaise, today, esc, openPage });
   }
 
   const categories = await rows(
@@ -171,13 +171,16 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     if ($('budgetCancel')) $('budgetCancel').style.display = 'none';
   };
 
-  $('budgetOpenCategories')?.addEventListener('click', () => openPage?.('categories'));
+  $('budgetOpenCategories')?.addEventListener('click', () => {
+    if (typeof openPage === 'function') openPage('categories');
+    else console.error('Budget category navigation is unavailable.');
+  });
 
   $('budgetPeriod')?.addEventListener('change', event => {
     if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
     activeBudgetPeriod = event.target.value;
     editingBudgetId = null;
-    budgetPage({rows,first,run,render,money,toPaise,today,esc});
+    budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
   });
 
   $('budgetForm')?.addEventListener('submit', async event => {
@@ -213,7 +216,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
         }
       }
       editingBudgetId = null;
-      await budgetPage({rows,first,run,render,money,toPaise,today,esc});
+      await budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
     } catch(error) {
       console.error('Budget save error:',error);
       alert(`বাজেট সংরক্ষণ করা যায়নি। ${error?.message || 'আবার চেষ্টা করুন।'}`);
@@ -255,7 +258,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       try {
         await run('DELETE FROM budgets WHERE category_id=? AND month=? AND year=?',
           [Number(button.dataset.budgetDelete),month,year]);
-        await budgetPage({rows,first,run,render,money,toPaise,today,esc});
+        await budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
       } catch(error) {
         console.error('Budget delete error:',error);
         alert(`বাজেট মুছতে সমস্যা হয়েছে। ${error?.message||''}`);
