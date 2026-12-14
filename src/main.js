@@ -1787,7 +1787,7 @@ async function openEntry(type, transaction=null) {
         ${categories.map(c=>`
           <option value="${c.id}"
             ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>
-            ${esc(c.icon||'')} ${esc(c.name)}
+            ${esc(c.name)}
           </option>
         `).join('')}
       </select>
@@ -2675,11 +2675,179 @@ async function familyPage() {
 
 /* Category management */
 async function categoriesPage() {
-  const cats=await rows('SELECT * FROM categories ORDER BY category_type,name');
-  render('Categories', `<form class="entry-form" id="categoryForm"><label>খাতের নাম</label><input id="catName" required maxlength="60"><label>ধরন</label><select id="catType"><option value="expense">ব্যয়</option><option value="income">আয়</option></select><label>আইকন (ঐচ্ছিক)</label><input id="catIcon" maxlength="8" placeholder="🛒"><button class="save-btn">খাত যোগ করুন</button></form>
-    <div class="transaction-list">${cats.map(c=>`<article class="transaction-card"><strong>${esc(c.icon||'📁')} ${esc(c.name)}</strong><small>${c.category_type==='income'?'আয়':'ব্যয়'} · ${Number(c.is_active)?'সক্রিয়':'নিষ্ক্রিয়'}</small><div class="transaction-actions"><button data-cat-toggle="${c.id}" data-status="${c.is_active}">${Number(c.is_active)?'নিষ্ক্রিয়':'সক্রিয়'}</button></div></article>`).join('')}</div>`,true);
-  $('categoryForm').onsubmit=async e=>{e.preventDefault();const n=$('catName').value.trim();if(!n)return;await run('INSERT INTO categories(name,category_type,icon,is_active) VALUES(?,?,?,1)',[n,$('catType').value,$('catIcon').value.trim()]);categoriesPage();};
-  document.querySelectorAll('[data-cat-toggle]').forEach(b=>b.addEventListener('click',async()=>{await run('UPDATE categories SET is_active=? WHERE id=?',[Number(b.dataset.status)?0:1,Number(b.dataset.catToggle)]);categoriesPage();}));
+  const cats = await rows(
+    'SELECT * FROM categories ORDER BY category_type, is_active DESC, name'
+  );
+
+  render('Categories', `
+    <style>
+      .category-manager-form {
+        padding:13px!important;
+        margin-bottom:13px;
+      }
+      .category-manager-form label {
+        display:block;
+        margin:9px 0 5px;
+        color:#102b5c;
+        font-size:12px;
+        font-weight:800;
+      }
+      .category-manager-form input,
+      .category-manager-form select {
+        width:100%;
+        min-height:42px;
+        padding:9px 11px!important;
+        margin:0 0 5px!important;
+        border:1px solid #dce5f2!important;
+        border-radius:11px!important;
+        background:#f9fbff!important;
+        color:#172b4d;
+        font-size:14px;
+      }
+      .category-manager-hint {
+        display:block;
+        margin:3px 1px 8px;
+        color:#77849a;
+        font-size:10px;
+      }
+      .category-manager-form .save-btn {
+        min-height:42px;
+        margin-top:7px;
+        padding:10px!important;
+      }
+      .category-manager-list {
+        display:grid;
+        gap:7px;
+      }
+      .category-manager-tile {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width:0;
+        padding:9px 10px;
+        margin:0!important;
+        border:1px solid #e5edf8!important;
+        border-radius:13px!important;
+        background:#fff!important;
+        box-shadow:0 3px 9px #142b5908;
+      }
+      .category-manager-copy {
+        flex:1;
+        min-width:0;
+      }
+      .category-manager-name {
+        display:block;
+        color:#102b5c;
+        font-size:13px;
+        font-weight:850;
+        overflow-wrap:anywhere;
+      }
+      .category-manager-meta {
+        display:flex;
+        align-items:center;
+        flex-wrap:wrap;
+        gap:5px;
+        margin-top:4px;
+      }
+      .category-manager-type,
+      .category-manager-status {
+        display:inline-flex;
+        align-items:center;
+        border-radius:20px;
+        padding:3px 7px;
+        font-size:9px;
+        font-weight:800;
+        line-height:1.2;
+      }
+      .category-manager-type {
+        color:#315b91;
+        background:#edf3ff;
+      }
+      .category-manager-status.active {
+        color:#087a4e;
+        background:#e5f8ee;
+      }
+      .category-manager-status.inactive {
+        color:#9a5a18;
+        background:#fff2df;
+      }
+      .category-manager-toggle {
+        flex:none;
+        min-width:64px;
+        border:0;
+        border-radius:9px;
+        padding:7px 9px;
+        color:#2459a4;
+        background:#edf3ff;
+        font-size:10px;
+        font-weight:800;
+      }
+      @media(max-width:360px) {
+        .category-manager-tile { gap:7px; padding:8px; }
+        .category-manager-name { font-size:12px; }
+        .category-manager-toggle { min-width:57px; padding:7px 6px; }
+      }
+    </style>
+
+    <form class="entry-form category-manager-form" id="categoryForm">
+      <label for="catName">নাম</label>
+      <input id="catName" required maxlength="60"
+        placeholder="যেমন: 💊 ওষুধ" autocomplete="off">
+      <small class="category-manager-hint">নামের শুরুতে Emoji দিতে চাইলে মোবাইলের Emoji keyboard ব্যবহার করুন।</small>
+
+      <label for="catType">নামের ধরন</label>
+      <select id="catType">
+        <option value="expense">ব্যয়</option>
+        <option value="income">আয়</option>
+      </select>
+
+      <button class="save-btn" type="submit">নতুন নাম যোগ করুন</button>
+    </form>
+
+    <div class="category-manager-list">
+      ${cats.map(c => `
+        <article class="category-manager-tile">
+          <div class="category-manager-copy">
+            <strong class="category-manager-name">${esc(c.name)}</strong>
+            <div class="category-manager-meta">
+              <span class="category-manager-type">${c.category_type === 'income' ? 'আয়' : 'ব্যয়'}</span>
+              <span class="category-manager-status ${Number(c.is_active) ? 'active' : 'inactive'}">
+                ${Number(c.is_active) ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+              </span>
+            </div>
+          </div>
+          <button type="button" class="category-manager-toggle"
+            data-cat-toggle="${Number(c.id)}" data-status="${Number(c.is_active)}">
+            ${Number(c.is_active) ? 'নিষ্ক্রিয়' : 'সক্রিয় করুন'}
+          </button>
+        </article>
+      `).join('')}
+    </div>
+  `, true);
+
+  $('categoryForm').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('catName').value.trim();
+    if (!name) return;
+
+    // পুরোনো icon কলাম ও রেকর্ড অক্ষত রেখে নতুন নাম সংরক্ষণ।
+    await run(
+      'INSERT INTO categories(name,category_type,is_active) VALUES(?,?,1)',
+      [name, $('catType').value]
+    );
+    await categoriesPage();
+  };
+
+  document.querySelectorAll('[data-cat-toggle]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const nextStatus = Number(button.dataset.status) ? 0 : 1;
+      await run(
+        'UPDATE categories SET is_active=? WHERE id=?',
+        [nextStatus, Number(button.dataset.catToggle)]
+      );
+      await categoriesPage();
+    });
+  });
 }
 
 /* Reminder */
