@@ -1,6 +1,7 @@
 import './style.css';
 import { initializeDatabase, getDatabase } from './database.js';
 import { renderBackupPage } from './backup.js';
+import { App } from '@capacitor/app';
 import incomeWalletIcon from './assets/icons/01_income_wallet.png';
 import expenseWalletIcon from './assets/icons/02_expense_wallet.png';
 import transferIcon from './assets/icons/03_fund_transfer.png';
@@ -35,6 +36,10 @@ let transactionDateFrom = '';
 let transactionDateTo = '';
 let transactionCategoryId = '';
 let homeFilterOpen = false;
+let navigationStack = ['home'];
+let activeRoute = 'home';
+let restoringNavigation = false;
+let backHandlerReady = false;
 
 const $ = id => document.getElementById(id);
 
@@ -1283,7 +1288,7 @@ function installPremiumTheme() {
     .account-tile.bank {background:linear-gradient(135deg,#f1d5ff,#c98cf3)!important;}
     .account-tile.upi {background:linear-gradient(135deg,#fff0a3,#ffc928)!important;}
     #pageContent.home-fixed .tile-icon {width:clamp(46px,13vw,76px)!important;height:clamp(46px,13vw,76px)!important;flex:none!important;margin:0!important;}
-    .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 3px 3px #233a5c35);}
+    .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:none;}
     .account-copy {min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;}
     #pageContent.home-fixed .account-tile strong {font-size:clamp(9px,2.7vw,14px)!important;line-height:1.12!important;font-weight:950!important;}
     #pageContent.home-fixed .account-tile b {font-size:clamp(11px,3.2vw,17px)!important;line-height:1.1!important;font-weight:950!important;white-space:nowrap!important;}
@@ -1298,7 +1303,7 @@ function installPremiumTheme() {
     .summary-card.expense {background:linear-gradient(135deg,#ffd8df,#ff9eb2)!important;color:#8b1229!important;}
     .summary-card.savings {background:linear-gradient(135deg,#c6f2ff,#70d7ff)!important;color:#073a80!important;}
     .summary-icon {width:clamp(42px,12vw,70px);height:clamp(42px,12vw,70px);flex:none;display:grid;place-items:center;}
-    .summary-icon img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #143d6a40);}
+    .summary-icon img {width:100%;height:100%;object-fit:contain;filter:none;}
     .summary-copy {min-width:0;display:flex;flex-direction:column;gap:2px;}
     #pageContent.home-fixed .summary-copy>span {font-size:clamp(8px,2.4vw,13px)!important;font-weight:950!important;line-height:1.15!important;}
     #pageContent.home-fixed .summary-copy h2 {font-size:clamp(12px,3.8vw,20px)!important;line-height:1.1!important;font-weight:950!important;white-space:nowrap!important;}
@@ -1310,7 +1315,7 @@ function installPremiumTheme() {
       font-size:clamp(10px,3vw,15px)!important;font-weight:950!important;color:#071d55!important;
     }
     #pageContent.home-fixed .action-icon {width:clamp(48px,14vw,78px)!important;height:clamp(48px,14vw,78px)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;}
-    #pageContent.home-fixed .action-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 4px 3px #1a3e6b35)!important;}
+    #pageContent.home-fixed .action-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:none!important;}
     #pageContent.home-fixed .action-btn:nth-child(1) {background:linear-gradient(145deg,#d7ffdf,#91f5a9)!important;}
     #pageContent.home-fixed .action-btn:nth-child(2) {background:linear-gradient(145deg,#ffe0e4,#ffb0c0)!important;}
     #pageContent.home-fixed .action-btn:nth-child(3) {background:linear-gradient(145deg,#d9f2ff,#9bdcff)!important;}
@@ -1326,7 +1331,7 @@ function installPremiumTheme() {
       box-shadow:0 4px 11px #16447d2e,inset 0 1px 0 #fff!important;
     }
     .recent-launch-icon {width:clamp(44px,12vw,70px)!important;height:clamp(44px,12vw,70px)!important;background:transparent!important;box-shadow:none!important;}
-    .recent-launch-icon img,.home-info-icon img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #153b7540);}
+    .recent-launch-icon img,.home-info-icon img {width:100%;height:100%;object-fit:contain;filter:none;}
     .recent-launch-copy strong {font-size:clamp(13px,3.8vw,20px)!important;color:#061d58!important;font-weight:950!important;}
     .recent-launch-copy small {font-size:clamp(10px,2.8vw,14px)!important;color:#173b71!important;font-weight:750!important;}
     #pageContent.home-fixed .home-info-grid {display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;}
@@ -1350,7 +1355,7 @@ function installPremiumTheme() {
     .bottom-nav button {color:#fff!important;min-height:58px!important;border-radius:23px!important;gap:1px!important;font-size:22px!important;}
     .bottom-nav button.active {background:linear-gradient(145deg,#05aaff,#0872e8)!important;color:#fff!important;box-shadow:0 0 0 2px #75eaff,0 0 16px #00d9ff99,inset 0 2px 5px #ffffff88!important;}
     .bottom-nav button small {font-size:clamp(10px,2.8vw,14px)!important;color:#fff!important;font-weight:950!important;}
-    .nav-symbol {font-size:clamp(23px,6.2vw,34px);line-height:1.05;font-weight:900;filter:drop-shadow(0 2px 2px #001b4b66);}
+    .nav-symbol {font-size:clamp(23px,6.2vw,34px);line-height:1.05;font-weight:900;filter:none;}
     @media(max-height:760px) {
       #pageContent.home-fixed {gap:3px!important;padding-top:3px!important;padding-bottom:3px!important;}
       #pageContent.home-fixed .welcome {min-height:54px!important;}
@@ -1371,9 +1376,62 @@ function installPremiumTheme() {
   document.head.appendChild(referenceStyle);
 }
 
+/* Android Back Button / Edge Back Navigation */
+function routeKeyFromTitle(title) {
+  const routes = {
+    'হোম':'home', 'লেনদেন':'transactions', 'আরও':'more', 'অ্যাকাউন্ট':'accounts',
+    'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
+    'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
+    'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
+    'Shopping List':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes'
+  };
+  return routes[title] || `detail:${title}`;
+}
+
+function goBackInApp() {
+  const drawer = $('hamburgerDrawer');
+  if (drawer) { drawer.remove(); return; }
+  if (navigationStack.length > 1) {
+    navigationStack.pop();
+    const previous = navigationStack[navigationStack.length - 1] || 'home';
+    restoringNavigation = true;
+    activeRoute = previous;
+    openPage(previous);
+    restoringNavigation = false;
+    return;
+  }
+  if (activeRoute !== 'home') {
+    navigationStack = ['home'];
+    activeRoute = 'home';
+    homePage();
+    return;
+  }
+  App.exitApp().catch(() => {});
+}
+
+function setupAndroidBackHandler() {
+  if (backHandlerReady) return;
+  backHandlerReady = true;
+  App.addListener('backButton', () => goBackInApp()).catch(error => {
+    console.warn('Android back handler unavailable:', error);
+  });
+  // Browser fallback for testing the app in a normal browser.
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' || event.key === 'Backspace' && !['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) {
+      event.preventDefault();
+      goBackInApp();
+    }
+  });
+}
+
 /* সাধারণ পেজ কাঠামো */
 function render(title, content, back = false, nav = true) {
   currentPage = title;
+  const nextRoute = routeKeyFromTitle(title);
+  if (nextRoute !== activeRoute) {
+    if (!restoringNavigation) navigationStack.push(nextRoute);
+    activeRoute = nextRoute;
+  }
   const app = $('app');
   if (!app) return;
 
@@ -1406,7 +1464,7 @@ function render(title, content, back = false, nav = true) {
       </nav>` : ''}
   `;
 
-  $('headerBack')?.addEventListener('click', () => back ? homePage() : openHamburgerMenu());
+  $('headerBack')?.addEventListener('click', () => back ? goBackInApp() : openHamburgerMenu());
 
   document.querySelectorAll('[data-nav]').forEach(b =>
     b.addEventListener('click', () => openPage(b.dataset.nav))
@@ -1450,7 +1508,7 @@ const imageIcons = {
 
 function illustratedIcon(name, alt='') {
   const src = imageIcons[name] || incomeWalletIcon;
-  return `<img src="${src}" alt="${esc(alt)}" loading="eager" decoding="async">`;
+  return `<img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
 
 function actionButton(iconName,label,color,action) {
@@ -1463,23 +1521,18 @@ function actionButton(iconName,label,color,action) {
 
 /* হোম ড্যাশবোর্ড — সম্পূর্ণ এক স্ক্রিন, কোনো হোম স্ক্রল নয় */
 async function homePage() {
-  const total = await first(
-    'SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'
-  );
   const month = today().slice(0,7);
-  const income = await first(
-    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-     WHERE transaction_type='income' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`, [month]
-  );
-  const expense = await first(
-    `SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
-     WHERE transaction_type='expense' AND is_deleted=0
-     AND substr(transaction_date,1,7)=?`, [month]
-  );
-  const accounts = await activeAccounts();
-  const homeCategories = await rows('SELECT id,name FROM categories WHERE is_active=1 ORDER BY name');
-  const familyCount = await first('SELECT COUNT(*) AS total FROM family_members');
+  // Independent dashboard queries run together to reduce startup and return-to-home delay.
+  const [total, income, expense, accounts, homeCategories, familyCount] = await Promise.all([
+    first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'),
+    first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+      WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
+    first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
+      WHERE transaction_type='expense' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
+    activeAccounts(),
+    rows('SELECT id,name FROM categories WHERE is_active=1 ORDER BY name'),
+    first('SELECT COUNT(*) AS total FROM family_members')
+  ]);
   const savings = Number(income?.total || 0) - Number(expense?.total || 0);
   const homeMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
     minimumFractionDigits:0, maximumFractionDigits:2
@@ -2474,7 +2527,7 @@ function morePage() {
       <strong>Made by Developer</strong>
       <h3 style="margin:7px 0;color:#102b5c">DEBASISH DAS</h3>
       <p style="margin:4px 0">Bamanpuku, Minakhan</p>
-      <p style="margin:4px 0">Phone: <a href="tel:7001248405">7001248405</a></p>
+      <p style="margin:4px 0">Phone: <span>7001248405</span></p>
       <small>Designed &amp; Developed with ❤️</small>
     </section>
   `);
@@ -2498,9 +2551,14 @@ function openHamburgerMenu() {
   drawer.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#061a3b88;display:flex;';
   drawer.innerHTML = `
     <aside style="width:min(86vw,350px);height:100%;overflow:auto;background:#f4f7fd;padding:18px 14px;box-shadow:8px 0 25px #001b4b44">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;color:#102b5c">
-        <strong style="font-size:19px">আমার পরিবার</strong>
-        <button id="closeHamburger" type="button" style="border:0;border-radius:10px;padding:8px 12px;background:#dceaff;font-size:20px">×</button>
+      <div class="drawer-profile-header">
+        <div class="drawer-profile-top">
+          <div class="drawer-avatar"><img src="${familyAvatarIcon}" alt="Developer profile"></div>
+          <button id="closeHamburger" type="button" aria-label="মেনু বন্ধ করুন">×</button>
+        </div>
+        <strong>DEBASISH DAS</strong>
+        <small>Family Expense Manager</small>
+        <span>Bamanpuku, Minakhan</span>
       </div>
       <div style="display:grid;gap:9px">
         <button data-drawer="profile" class="drawer-item">👤 <span>My Profile</span><b>›</b></button>
@@ -2512,7 +2570,7 @@ function openHamburgerMenu() {
         <button data-drawer="goals" class="drawer-item">🎯 <span>Savings &amp; Goals</span><b>›</b></button>
         <button data-drawer="financialNotes" class="drawer-item">📝 <span>Financial Notes</span><b>›</b></button>
       </div>
-      <style>.drawer-item{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:14px 12px;border:1px solid #d7e5f7;border-radius:14px;background:#fff;color:#102b5c;font-weight:850;font-size:15px;box-shadow:0 3px 9px #173d7015}.drawer-item span{flex:1}.drawer-item b{font-size:20px}</style>
+      <style>.drawer-profile-header{margin:-18px -14px 16px;padding:22px 18px 18px;background:linear-gradient(130deg,#102754,#1769d2);color:#fff;display:flex;flex-direction:column;gap:5px}.drawer-profile-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}.drawer-avatar{width:58px;height:58px;border-radius:18px;background:#ffffff22;border:2px solid #ffffff70;overflow:hidden;display:grid;place-items:center}.drawer-avatar img{width:100%;height:100%;object-fit:cover}.drawer-profile-top button{border:1px solid #ffffff55;border-radius:10px;padding:5px 12px;background:#ffffff20;color:#fff;font-size:23px}.drawer-profile-header strong{font-size:18px;letter-spacing:.3px}.drawer-profile-header small,.drawer-profile-header span{color:#dceaff;font-size:11px}.drawer-item{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:14px 12px;border:1px solid #d7e5f7;border-radius:14px;background:#fff;color:#102b5c;font-weight:850;font-size:15px;box-shadow:0 3px 9px #173d7015}.drawer-item span{flex:1}.drawer-item b{font-size:20px}</style>
     </aside>
     <div id="drawerBackdrop" style="flex:1"></div>`;
   document.body.appendChild(drawer);
@@ -2535,7 +2593,7 @@ function aboutPage() {
       <p>পরিবারের আয়, ব্যয় ও অ্যাকাউন্টের হিসাব রাখার জন্য তৈরি একটি অফলাইন অ্যাপ।</p>
       <p>দৈনন্দিন হিসাবের জন্য ইন্টারনেট প্রয়োজন নেই।</p><hr>
       <h3>Made by Developer</h3><h3>DEBASISH DAS</h3>
-      <p>Bamanpuku, Minakhan</p><p>Phone: <a href="tel:7001248405">7001248405</a></p>
+      <p>Bamanpuku, Minakhan</p><p>Phone: <span>7001248405</span></p>
       <p>Designed &amp; Developed with ❤️</p>
     </section>`, true);
 }
@@ -2678,6 +2736,7 @@ function comingSoon(page) {
 async function startApp() {
   try {
     installPremiumTheme();
+    setupAndroidBackHandler();
 
     await initializeDatabase();
 
