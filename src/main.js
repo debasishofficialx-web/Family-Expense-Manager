@@ -1762,16 +1762,6 @@ async function openEntry(type, transaction=null) {
   render(transaction?'লেনদেন সম্পাদনা':type==='income'?'আয় এন্ট্রি':'ব্যয় এন্ট্রি', `
     <form class="entry-form" id="entryForm">
 
-      <div class="filter-row">
-        <button type="button"
-          class="${type==='income'?'selected':''}"
-          data-type="income">আয়</button>
-
-        <button type="button"
-          class="${type==='expense'?'selected':''}"
-          data-type="expense">ব্যয়</button>
-      </div>
-
       <label>পরিমাণ (₹)</label>
 
       <input id="amount"
@@ -1836,16 +1826,6 @@ async function openEntry(type, transaction=null) {
     </form>
   `,true);
 
-  document.querySelectorAll('[data-type]').forEach(b =>
-    b.addEventListener('click', () => {
-      // সম্পাদনার সময় ধরন বদলালেও মূল লেনদেনের ID ধরে রাখুন।
-      // নতুন ধরনের জন্য আগের ক্যাটাগরি নির্বাচনটি বাদ দিন।
-      const switchedTransaction = transaction
-        ? { ...transaction, category_id: null }
-        : null;
-      openEntry(b.dataset.type, switchedTransaction);
-    })
-  );
 
   $('cancelEntry')?.addEventListener('click',homePage);
   $('entryForm')?.addEventListener('submit',saveEntry);
@@ -2678,7 +2658,7 @@ async function familyPage() {
     <label>সম্পর্ক</label><input id="memberRelation" maxlength="40" placeholder="যেমন: Father">
     <button class="save-btn">সদস্য যোগ করুন</button></form>
     <div class="transaction-list">${members.map(m=>`<article class="transaction-card"><strong>${esc(m.name)}</strong><small>${esc(m.relation||'')}</small><div class="transaction-actions"><button data-member-delete="${m.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('কোনো সদস্য যোগ করা হয়নি')}</div>
-    <p class="helper-text">একটি লেনদেন একবারই হিসাব হবে। সদস্য নির্বাচন শুধু কার খরচ/আয় তা বোঝাতে ব্যবহৃত হবে।</p>`, true);
+    <p class="helper-text">একটি লেনদেন একবারই হিসাব হবে। পরিবারের সদস্য নির্বাচন শুধু ব্যয়ের ক্ষেত্রে ব্যবহৃত হবে।</p>`, true);
   $('memberForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('memberName').value.trim();if(!n)return;await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[n,$('memberRelation').value.trim()]);familyPage();});
   document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.memberDelete);const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}}));
 }
