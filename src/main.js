@@ -97,6 +97,13 @@ async function run(sql, params = []) {
   return db.run(sql, params);
 }
 
+// Use this ONLY after db.beginTransaction(). The third argument false is
+// essential: SQLite plugin run() is transactional by default and would try
+// to open a nested transaction inside the manually managed market transaction.
+async function marketRunInTransaction(sql, params = []) {
+  return db.run(sql, params, false);
+}
+
 async function changeBalance(accountId, amount) {
   if (!accountId || !amount) return;
   await run(
@@ -3128,7 +3135,7 @@ async function marketStorePage(storeId) {
   $('marketNewSessionForm').onsubmit=async e=>{e.preventDefault();await run('INSERT INTO market_sessions(store_id,market_date) VALUES(?,?)',[storeId,$('marketNewDate').value]);const r=await first('SELECT last_insert_rowid() id');marketSessionPage(Number(r.id));};
   document.querySelectorAll('[data-market-session]').forEach(b=>b.onclick=()=>marketSessionPage(Number(b.dataset.marketSession)));
   document.querySelectorAll('[data-session-edit]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.sessionEdit),row=await first('SELECT * FROM market_sessions WHERE id=?',[id]);if(!row)return;const date=prompt('নতুন তারিখ লিখুন (YYYY-MM-DD)',row.market_date);if(date&&/^\d{4}-\d{2}-\d{2}$/.test(date)){await run('UPDATE market_sessions SET market_date=? WHERE id=?',[date,id]);marketStorePage(storeId);}else if(date)alert('তারিখ YYYY-MM-DD ফরম্যাটে লিখুন।');});
-  document.querySelectorAll('[data-session-delete]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.sessionDelete),row=await first('SELECT * FROM market_sessions WHERE id=?',[id]);if(!row)return;if(confirm(row.status==='done'?'এই সম্পন্ন বাজার মুছলে সংশ্লিষ্ট খরচের লেনদেন বাতিল হবে এবং অ্যাকাউন্টের টাকা ফেরত যোগ হবে। চালিয়ে যাবেন?':'এই বাজার ও তার পণ্যগুলো মুছবেন?')){try{await db.beginTransaction();if(row.transaction_id){const tx=await first('SELECT * FROM transactions WHERE id=? AND is_deleted=0',[row.transaction_id]);if(tx){await changeBalance(tx.account_id,Number(tx.amount_paise||0));await run('UPDATE transactions SET is_deleted=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[tx.id]);}}await run('DELETE FROM market_items WHERE session_id=?',[id]);await run('DELETE FROM market_sessions WHERE id=?',[id]);await db.commitTransaction();marketStorePage(storeId);}catch(err){try{await db.rollbackTransaction();}catch{}alert('বাজার মুছতে সমস্যা হয়েছে: '+err.message);}}});
+  document.querySelectorAll('[data-session-delete]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.sessionDelete),row=await first('SELECT * FROM market_sessions WHERE id=?',[id]);if(!row)return;if(confirm(row.status==='done'?'এই সম্পন্ন বাজার মুছলে সংশ্লিষ্ট খরচের লেনদেন বাতিল হবে এবং অ্যাকাউন্টের টাকা ফেরত যোগ হবে। চালিয়ে যাবেন?':'এই বাজার ও তার পণ্যগুলো মুছবেন?')){let started=false;try{const active=await db.isTransactionActive();if(active?.result)await db.rollbackTransaction();await db.beginTransaction();started=true;if(row.transaction_id){const tx=await first('SELECT * FROM transactions WHERE id=? AND is_deleted=0',[row.transaction_id]);if(tx){await marketRunInTransaction('UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',[Number(tx.amount_paise||0),tx.account_id]);await marketRunInTransaction('UPDATE transactions SET is_deleted=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[tx.id]);}}await marketRunInTransaction('DELETE FROM market_items WHERE session_id=?',[id]);await marketRunInTransaction('DELETE FROM market_sessions WHERE id=?',[id]);await db.commitTransaction();started=false;marketStorePage(storeId);}catch(err){if(started){try{const active=await db.isTransactionActive();if(active?.result)await db.rollbackTransaction();}catch{}}alert('বাজার মুছতে সমস্যা হয়েছে: '+err.message);}}});
   marketBack(shoppingPage);
 }
 async function marketSessionPage(sessionId) {
@@ -3157,21 +3164,47 @@ async function marketSessionPage(sessionId) {
     button.insertAdjacentHTML('beforebegin',`<form id="marketFinishForm" class="market-finish-v2"><label>যে অ্যাকাউন্ট থেকে টাকা কাটবে<select id="marketFinishAccount" required>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`).join('')}</select></label><label>ব্যয়ের ক্যাটাগরি<select id="marketFinishCategory">${cats.map(c=>`<option value="${c.id}" ${/বাজার|market|grocery/i.test(c.name)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><div><button type="button" id="marketFinishCancel">বাতিল</button><button type="submit">নিশ্চিত করে খরচ যোগ করুন</button></div></form>`);
     button.hidden=true;
     $('marketFinishCancel').onclick=()=>{$('marketFinishForm').remove();button.hidden=false;};
+    let marketCompletionBusy=false;
     $('marketFinishForm').onsubmit=async e=>{
       e.preventDefault();
+      if(marketCompletionBusy)return;
+      marketCompletionBusy=true;
+      const finishButton=e.submitter || $('marketFinishForm').querySelector('button[type="submit"]');
+      if(finishButton){finishButton.disabled=true;finishButton.textContent='অপেক্ষা করুন...';}
       const fresh=await first('SELECT * FROM market_sessions WHERE id=?',[sessionId]);if(!fresh||fresh.status==='done')return marketSessionPage(sessionId);
-      const freshItems=await rows('SELECT * FROM market_items WHERE session_id=?',[sessionId]);const amount=freshItems.reduce((sum,i)=>sum+Number(i.total_paise||0),0);if(amount<=0)return alert('বাজারের মোট টাকা শূন্য।');
+      const freshItems=await rows('SELECT * FROM market_items WHERE session_id=?',[sessionId]);const amount=freshItems.reduce((sum,i)=>sum+Number(i.total_paise||0),0);if(amount<=0){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('বাজারের মোট টাকা শূন্য।');}
       const accountId=Number($('marketFinishAccount').value),categoryId=Number($('marketFinishCategory').value)||null;
-      const account=await first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId]);if(!account)return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+      const account=await first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId]);if(!account){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');}
+      let marketTransactionStarted=false;
       try {
+        // Capacitor SQLite may retain an unfinished transaction after an interrupted
+        // previous attempt. Detect and clear that stale transaction before starting.
+        const txState=await db.isTransactionActive();
+        if(txState?.result){
+          await db.rollbackTransaction();
+        }
         await db.beginTransaction();
-        const locked=await first('SELECT * FROM market_sessions WHERE id=?',[sessionId]);if(!locked||locked.status==='done')throw new Error('এই বাজারের খরচ আগে যোগ হয়েছে।');
-        await run(`INSERT INTO transactions(transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date) VALUES('expense',?,?,?,NULL,?,?,?)`,[amount,account.id,categoryId,`${session.store_name} - বাজার`,`${freshItems.length}টি পণ্য`,session.market_date]);
-        const tx=await first('SELECT last_insert_rowid() id');await changeBalance(account.id,-amount);
-        const updated=await run("UPDATE market_sessions SET status='done',total_paise=?,transaction_id=? WHERE id=? AND status='open'",[amount,tx.id,sessionId]);
+        marketTransactionStarted=true;
+        const locked=await first('SELECT * FROM market_sessions WHERE id=?',[sessionId]);
+        if(!locked||locked.status==='done')throw new Error('এই বাজারের খরচ আগে যোগ হয়েছে।');
+        await marketRunInTransaction(`INSERT INTO transactions(transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date) VALUES('expense',?,?,?,NULL,?,?,?)`,[amount,account.id,categoryId,`${session.store_name} - বাজার`,`${freshItems.length}টি পণ্য`,session.market_date]);
+        const tx=await first('SELECT last_insert_rowid() id');
+        if(!tx?.id)throw new Error('লেনদেন নম্বর তৈরি হয়নি।');
+        await marketRunInTransaction('UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?',[amount,account.id]);
+        const updated=await marketRunInTransaction("UPDATE market_sessions SET status='done',total_paise=?,transaction_id=? WHERE id=? AND status='open'",[amount,tx.id,sessionId]);
+        const changed=Number(updated?.changes?.changes ?? updated?.changes ?? 0);
+        if(changed===0)throw new Error('বাজারের অবস্থা পরিবর্তন হয়নি; আবার চেষ্টা করুন।');
         await db.commitTransaction();
+        marketTransactionStarted=false;
         marketSessionPage(sessionId);
-      } catch(err){try{await db.rollbackTransaction();}catch{}alert('বাজার সম্পন্ন করা যায়নি: '+err.message);}
+      } catch(err){
+        if(marketTransactionStarted){
+          try{const state=await db.isTransactionActive();if(state?.result)await db.rollbackTransaction();}catch{}
+        }
+        marketCompletionBusy=false;
+        if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}
+        alert('বাজার সম্পন্ন করা যায়নি: '+err.message);
+      }
     };
   });
   marketBack(()=>marketStorePage(Number(session.store_id)));
@@ -3680,7 +3713,7 @@ async function startApp() {
     if(app) {
       app.innerHTML=`
         <div class="container">
-          <section class="entry-form">
+          <se class="entry-form">
             <h2>অ্যাপ চালু করা যায়নি</h2>
             <p>${esc(error.message)}</p>
             <button class="save-btn" onclick="location.reload()">
