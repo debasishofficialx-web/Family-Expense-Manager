@@ -276,3 +276,41 @@ button:disabled { opacity:.55; cursor:not-allowed; }
  .market-name-search-row{gap:6px}
  .market-name-search-row input{font-size:13px;padding:0 8px}
 }
+
+
+/* Market List v5 — stronger small-text readability */
+.market-v2 .market-product-head,
+.market-v2 .market-five-fields label,
+.market-v2 .market-product-line,
+.market-v2 .market-product-line small,
+.market-v2 .market-session-row small,
+.market-v2 .market-session-row strong,
+.market-v2 .market-back-link,
+.market-v2 .market-session-date span,
+.market-v2 .market-search-box input,
+.market-v2 .market-name-search-row input,
+.market-v2 .market-new-session-form label,
+.market-v2 .market-finish-v2 label,
+.market-v2 .market-empty-v2,
+.market-v2 .market-done-note {
+  font-weight: 700 !important;
+}
+.market-v2 .market-product-head { font-weight: 850 !important; }
+.market-v2 .market-product-line { font-weight: 650 !important; }
+.market-v2 .market-product-line small { font-weight: 700 !important; }
+.market-v2 .market-five-fields input,
+.market-v2 .market-five-fields select,
+.market-v2 .market-name-search-row input,
+.market-v2 .market-search-box input,
+.market-v2 .market-new-session-form input,
+.market-v2 .market-finish-v2 select {
+  font-weight: 700 !important;
+}
+.market-v2 .market-session-row>b,
+.market-v2 .market-grand-total,
+.market-v2 .market-grand-total strong,
+.market-v2 .market-section-head,
+.market-v2 .market-store-row span {
+  font-weight: 850 !important;
+}
+.market-v2 .market-mini-action { font-weight: 800 !important; }
