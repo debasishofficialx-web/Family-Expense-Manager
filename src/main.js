@@ -46,6 +46,7 @@ let navigationStack = ['home'];
 let activeRoute = 'home';
 let restoringNavigation = false;
 let backHandlerReady = false;
+let marketBackAction = null;
 
 const $ = id => document.getElementById(id);
 
@@ -1432,6 +1433,7 @@ function routeKeyFromTitle(title) {
 }
 
 function goBackInApp() {
+  if (typeof marketBackAction === 'function') { marketBackAction(); return; }
   const drawer = $('hamburgerDrawer');
   if (drawer) { drawer.remove(); return; }
   if (navigationStack.length > 1) {
@@ -1469,6 +1471,7 @@ function setupAndroidBackHandler() {
 
 /* সাধারণ পেজ কাঠামো */
 function render(title, content, back = false, nav = true) {
+  marketBackAction = null;
   currentPage = title;
   const nextRoute = routeKeyFromTitle(title);
   if (nextRoute !== activeRoute) {
@@ -3088,24 +3091,45 @@ function marketPrice(rate, rateUnit, qty, qtyUnit) {
   if (!compatible) return null;
   return Math.round(Number(rate||0)*100*Number(qty||0)*marketUnitFactor(qtyUnit)/marketUnitFactor(rateUnit));
 }
+
+function marketDigits(value) {
+  return String(value ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+}
+function marketBindEnglishInputs(root=document) {
+  root.querySelectorAll('.market-v2 input:not([type="date"])').forEach(input => {
+    input.setAttribute('lang','en-US');
+    input.addEventListener('input', () => {
+      const next=marketDigits(input.value);
+      if(next!==input.value){const pos=input.selectionStart;input.value=next;try{input.setSelectionRange(pos,pos);}catch{}}
+    });
+  });
+}
+function marketBack(action) { marketBackAction=action; }
 async function shoppingPage() {
   const stores=await rows('SELECT * FROM market_stores WHERE is_active=1 ORDER BY name COLLATE NOCASE');
   render('বাজার তালিকা', `<section class="market-v2">
     <form id="marketStoreForm" class="market-add-store"><input id="marketStoreName" maxlength="80" required placeholder="নতুন দোকানের নাম লিখুন"><button type="submit">＋ দোকান যোগ</button></form>
-    <div class="market-store-list">${stores.map(st=>`<button type="button" class="market-store-row" data-market-store="${st.id}"><span>${esc(st.name)}</span><b>›</b></button>`).join('')||'<div class="market-empty-v2">এখনও কোনো দোকান যোগ করা হয়নি।</div>'}</div>
+    <div class="market-store-list">${stores.map(st=>`<div class="market-store-manage"><button type="button" class="market-store-row" data-market-store="${st.id}"><span>${esc(st.name)}</span><b>›</b></button><button type="button" class="market-mini-action" data-store-edit="${st.id}">সম্পাদনা</button><button type="button" class="market-mini-action danger" data-store-archive="${st.id}">আর্কাইভ</button></div>`).join('')||'<div class="market-empty-v2">এখনও কোনো দোকান যোগ করা হয়নি।</div>'}</div>
   </section>`,true);
   $('marketStoreForm').onsubmit=async e=>{e.preventDefault();const name=$('marketStoreName').value.trim();if(!name)return;try{await run('INSERT INTO market_stores(name) VALUES(?)',[name]);shoppingPage();}catch(err){alert('এই দোকানের নাম আগে থেকেই আছে।');}};
   document.querySelectorAll('[data-market-store]').forEach(b=>b.onclick=()=>marketStorePage(Number(b.dataset.marketStore)));
+  document.querySelectorAll('[data-store-edit]').forEach(b=>b.onclick=async()=>{const st=await first('SELECT * FROM market_stores WHERE id=?',[Number(b.dataset.storeEdit)]);if(!st)return;const name=prompt('দোকানের নতুন নাম লিখুন',st.name);if(name?.trim()){try{await run('UPDATE market_stores SET name=? WHERE id=?',[name.trim(),st.id]);shoppingPage();}catch{alert('এই নামে অন্য দোকান আছে।');}}});
+  document.querySelectorAll('[data-store-archive]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.storeArchive);if(confirm('দোকানটি আর্কাইভ করবেন? পুরোনো বাজারের ইতিহাস থাকবে।')){await run('UPDATE market_stores SET is_active=0 WHERE id=?',[id]);shoppingPage();}});
+  marketBack(()=>openPage('more'));
 }
 async function marketStorePage(storeId) {
   const store=await first('SELECT * FROM market_stores WHERE id=?',[storeId]);if(!store)return shoppingPage();
   const sessions=await rows(`SELECT s.*,COUNT(i.id) item_count FROM market_sessions s LEFT JOIN market_items i ON i.session_id=s.id WHERE s.store_id=? GROUP BY s.id ORDER BY s.market_date DESC,s.id DESC`,[storeId]);
-  const cards=sessions.map(s=>`<button type="button" class="market-session-row" data-market-session="${s.id}"><span><strong>${dateText(s.market_date)}</strong><small>${Number(s.item_count)}টি পণ্য · ${s.status==='done'?'সম্পন্ন':'চলমান'}</small></span><b>${money(s.total_paise)}　›</b></button>`).join('');
-  render(store.name,`<section class="market-v2"><button type="button" class="market-back-link" id="marketStoresBack">‹ দোকানের তালিকা</button><div class="market-section-head"><strong>বাজারের ইতিহাস</strong><button type="button" id="marketNewSession">＋ নতুন বাজার</button></div><form id="marketNewSessionForm" class="market-new-session-form" hidden><label>বাজারের তারিখ<input id="marketNewDate" type="date" value="${today()}" required></label><button type="submit">বাজার শুরু করুন</button></form><div class="market-session-list">${cards||'<div class="market-empty-v2">এই দোকানে এখনও কোনো বাজারের হিসাব নেই।</div>'}</div></section>`,true);
+  const cards=sessions.map(s=>`<div class="market-session-manage"><button type="button" class="market-session-row" data-market-session="${s.id}"><span><strong>${dateText(s.market_date)}</strong><small>${marketNumber(s.item_count,0)}টি পণ্য · ${s.status==='done'?'সম্পন্ন':'চলমান'}</small></span><b>${money(s.total_paise)}　›</b></button><button type="button" class="market-mini-action" data-session-edit="${s.id}">তারিখ</button><button type="button" class="market-mini-action danger" data-session-delete="${s.id}">মুছুন</button></div>`).join('');
+  render(store.name,`<section class="market-v2"><button type="button" class="market-back-link" id="marketStoresBack">‹ দোকানের তালিকা</button><div class="market-section-head"><strong>বাজারের ইতিহাস</strong><button type="button" id="marketNewSession">＋ নতুন বাজার</button></div><form id="marketNewSessionForm" class="market-new-session-form" hidden><label>বাজারের তারিখ<input id="marketNewDate" type="date" lang="en-US" value="${today()}" required></label><button type="submit">বাজার শুরু করুন</button></form><div class="market-session-list">${cards||'<div class="market-empty-v2">এই দোকানে এখনও কোনো বাজারের হিসাব নেই।</div>'}</div></section>`,true);
+  marketBindEnglishInputs();
   $('marketStoresBack').onclick=shoppingPage;
   $('marketNewSession').onclick=()=>{$('marketNewSessionForm').hidden=!$('marketNewSessionForm').hidden;};
   $('marketNewSessionForm').onsubmit=async e=>{e.preventDefault();await run('INSERT INTO market_sessions(store_id,market_date) VALUES(?,?)',[storeId,$('marketNewDate').value]);const r=await first('SELECT last_insert_rowid() id');marketSessionPage(Number(r.id));};
   document.querySelectorAll('[data-market-session]').forEach(b=>b.onclick=()=>marketSessionPage(Number(b.dataset.marketSession)));
+  document.querySelectorAll('[data-session-edit]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.sessionEdit),row=await first('SELECT * FROM market_sessions WHERE id=?',[id]);if(!row)return;const date=prompt('নতুন তারিখ লিখুন (YYYY-MM-DD)',row.market_date);if(date&&/^\d{4}-\d{2}-\d{2}$/.test(date)){await run('UPDATE market_sessions SET market_date=? WHERE id=?',[date,id]);marketStorePage(storeId);}else if(date)alert('তারিখ YYYY-MM-DD ফরম্যাটে লিখুন।');});
+  document.querySelectorAll('[data-session-delete]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.sessionDelete),row=await first('SELECT * FROM market_sessions WHERE id=?',[id]);if(!row)return;if(confirm(row.status==='done'?'এই সম্পন্ন বাজার মুছলে সংশ্লিষ্ট খরচের লেনদেন বাতিল হবে এবং অ্যাকাউন্টের টাকা ফেরত যোগ হবে। চালিয়ে যাবেন?':'এই বাজার ও তার পণ্যগুলো মুছবেন?')){try{await db.beginTransaction();if(row.transaction_id){const tx=await first('SELECT * FROM transactions WHERE id=? AND is_deleted=0',[row.transaction_id]);if(tx){await changeBalance(tx.account_id,Number(tx.amount_paise||0));await run('UPDATE transactions SET is_deleted=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[tx.id]);}}await run('DELETE FROM market_items WHERE session_id=?',[id]);await run('DELETE FROM market_sessions WHERE id=?',[id]);await db.commitTransaction();marketStorePage(storeId);}catch(err){try{await db.rollbackTransaction();}catch{}alert('বাজার মুছতে সমস্যা হয়েছে: '+err.message);}}});
+  marketBack(shoppingPage);
 }
 async function marketSessionPage(sessionId) {
   const session=await first('SELECT s.*,st.name store_name FROM market_sessions s JOIN market_stores st ON st.id=s.store_id WHERE s.id=?',[sessionId]);if(!session)return shoppingPage();
@@ -3115,16 +3139,17 @@ async function marketSessionPage(sessionId) {
   const accounts=await activeAccounts();
   const productRows=items.map(i=>`<div class="market-product-line"><span class="market-product-name">${esc(i.item_name)}</span><span>${money(i.rate_paise)}<small>/${marketUnitNames[i.rate_unit]}</small></span><span>${marketUnitNames[i.quantity_unit]}</span><span>${marketNumber(i.quantity)}</span><strong>${money(i.total_paise)}</strong>${!done?`<button type="button" class="market-item-delete" data-market-item-del="${i.id}" aria-label="পণ্য মুছুন">×</button>`:''}</div>`).join('');
   render(session.store_name,`<section class="market-v2 market-detail-v2"><button type="button" class="market-back-link" id="marketHistoryBack">‹ ${esc(session.store_name)}-এর বাজার</button><div class="market-session-date">${dateText(session.market_date)} <span>${done?'সম্পন্ন':'চলমান'}</span></div>
-    ${!done?`<form id="marketProductForm" class="market-product-form"><input id="marketProductName" maxlength="80" required placeholder="পণ্যের নাম যেমন চাল"><div class="market-five-fields"><label>দর<input id="marketRate" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="110" required></label><label>দরের একক<select id="marketRateUnit"><option value="kg">কেজি</option><option value="g">গ্রাম</option><option value="piece">পিস</option><option value="liter">লিটার</option><option value="ml">মিলি</option></select></label><label>পরিমাণ<input id="marketQty" type="number" min="0.001" step="0.001" inputmode="decimal" value="1" required></label><label>একক<select id="marketQtyUnit"><option value="kg">কেজি</option><option value="g">গ্রাম</option><option value="piece">পিস</option><option value="liter">লিটার</option><option value="ml">মিলি</option></select></label><label>মোট<output id="marketLiveTotal">₹0.00</output></label></div><button class="market-add-product" type="submit">＋ পণ্য যোগ করুন</button></form>`:''}
-    <div class="market-search-box"><span>⌕</span><input id="marketProductSearch" type="search" placeholder="পণ্য খুঁজুন... যেমন চাল"></div>
+    ${!done?`<form id="marketProductForm" class="market-product-form"><div class="market-name-search-row"><input id="marketProductName" maxlength="80" required placeholder="পণ্যের নাম" aria-label="পণ্যের নাম"><input id="marketProductSearch" type="search" placeholder="পণ্য খুঁজুন" aria-label="পণ্য খুঁজুন"></div><div class="market-five-fields"><label>দর<input id="marketRate" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="110" required></label><label>দরের একক<select id="marketRateUnit"><option value="kg">কেজি</option><option value="g">গ্রাম</option><option value="piece">পিস</option><option value="liter">লিটার</option><option value="ml">মিলি</option></select></label><label>পরিমাণ<input id="marketQty" type="number" min="0.001" step="0.001" inputmode="decimal" value="1" required></label><label>একক<select id="marketQtyUnit"><option value="kg">কেজি</option><option value="g">গ্রাম</option><option value="piece">পিস</option><option value="liter">লিটার</option><option value="ml">মিলি</option></select></label><label>মোট<output id="marketLiveTotal">₹0.00</output></label></div><button class="market-add-product" type="submit">＋ পণ্য যোগ করুন</button></form>`:`<div class="market-search-box"><input id="marketProductSearch" type="search" placeholder="পণ্য খুঁজুন"></div>`}
     <div class="market-product-head"><span>পণ্য</span><span>দর</span><span>একক</span><span>পরিমাণ</span><span>মোট</span></div><div class="market-product-list" id="marketProductList">${productRows||'<div class="market-empty-v2">এখনও পণ্য যোগ করা হয়নি।</div>'}</div>
     <div class="market-grand-total"><span>সর্বমোট</span><strong>${money(total)}</strong></div>
     ${!done?`<button type="button" class="market-complete-v2" id="marketComplete" ${!items.length?'disabled':''}>বাজার সম্পন্ন করে খরচ যোগ করুন</button>`:`<div class="market-done-note">এই বাজারের খরচ লেনদেনে যোগ হয়েছে · ${money(session.total_paise)}</div>`}
   </section>`,true);
+  marketBindEnglishInputs();
   $('marketHistoryBack').onclick=()=>marketStorePage(Number(session.store_id));
   const recalc=()=>{const amount=marketPrice(Number($('marketRate')?.value||0),$('marketRateUnit')?.value,Number($('marketQty')?.value||0),$('marketQtyUnit')?.value);$('marketLiveTotal').textContent=amount==null?'একক মিলছে না':money(amount);};
   ['marketRate','marketQty','marketRateUnit','marketQtyUnit'].forEach(id=>$(id)?.addEventListener('input',recalc));
-  $('marketProductForm')?.addEventListener('submit',async e=>{e.preventDefault();const name=$('marketProductName').value.trim(),rate=Number($('marketRate').value),ru=$('marketRateUnit').value,qty=Number($('marketQty').value),qu=$('marketQtyUnit').value,amount=marketPrice(rate,ru,qty,qu);if(amount==null)return alert('দরের একক ও পরিমাণের একক মিলিয়ে দিন।');if(amount<=0)return alert('দর ও পরিমাণ সঠিকভাবে লিখুন।');await run('INSERT INTO market_items(session_id,item_name,rate_paise,rate_unit,quantity,quantity_unit,total_paise) VALUES(?,?,?,?,?,?,?)',[sessionId,name,Math.round(rate*100),ru,qty,qu,amount]);marketSessionPage(sessionId);});
+  $('marketProductForm')?.addEventListener('submit',async e=>{e.preventDefault();const name=$('marketProductName').value.trim(),rate=Number(marketDigits($('marketRate').value)),ru=$('marketRateUnit').value,qty=Number(marketDigits($('marketQty').value)),qu=$('marketQtyUnit').value,amount=marketPrice(rate,ru,qty,qu);if(amount==null)return alert('দরের একক ও পরিমাণের একক মিলিয়ে দিন।');if(amount<=0)return alert('দর ও পরিমাণ সঠিকভাবে লিখুন।');await run('INSERT INTO market_items(session_id,item_name,rate_paise,rate_unit,quantity,quantity_unit,total_paise) VALUES(?,?,?,?,?,?,?)',[sessionId,name,Math.round(rate*100),ru,qty,qu,amount]);marketSessionPage(sessionId);});
+  $('marketProductSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
   $('marketProductSearch')?.addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.market-product-line').forEach(row=>row.hidden=!row.querySelector('.market-product-name').textContent.toLocaleLowerCase().includes(q));});
   document.querySelectorAll('[data-market-item-del]').forEach(b=>b.onclick=async()=>{if(confirm('এই পণ্যটি মুছবেন?')){await run('DELETE FROM market_items WHERE id=?',[Number(b.dataset.marketItemDel)]);marketSessionPage(sessionId);}});
   $('marketComplete')?.addEventListener('click',()=>{
@@ -3139,15 +3164,17 @@ async function marketSessionPage(sessionId) {
       const accountId=Number($('marketFinishAccount').value),categoryId=Number($('marketFinishCategory').value)||null;
       const account=await first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId]);if(!account)return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
       try {
-        await db.execute('BEGIN TRANSACTION');
+        await db.beginTransaction();
         const locked=await first('SELECT * FROM market_sessions WHERE id=?',[sessionId]);if(!locked||locked.status==='done')throw new Error('এই বাজারের খরচ আগে যোগ হয়েছে।');
         await run(`INSERT INTO transactions(transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date) VALUES('expense',?,?,?,NULL,?,?,?)`,[amount,account.id,categoryId,`${session.store_name} - বাজার`,`${freshItems.length}টি পণ্য`,session.market_date]);
         const tx=await first('SELECT last_insert_rowid() id');await changeBalance(account.id,-amount);
-        await run("UPDATE market_sessions SET status='done',total_paise=?,transaction_id=? WHERE id=? AND status='open'",[amount,tx.id,sessionId]);
-        await db.execute('COMMIT');marketSessionPage(sessionId);
-      } catch(err){try{await db.execute('ROLLBACK');}catch{}alert('বাজার সম্পন্ন করা যায়নি: '+err.message);}
+        const updated=await run("UPDATE market_sessions SET status='done',total_paise=?,transaction_id=? WHERE id=? AND status='open'",[amount,tx.id,sessionId]);
+        await db.commitTransaction();
+        marketSessionPage(sessionId);
+      } catch(err){try{await db.rollbackTransaction();}catch{}alert('বাজার সম্পন্ন করা যায়নি: '+err.message);}
     };
   });
+  marketBack(()=>marketStorePage(Number(session.store_id)));
 }
 
 function backupPage() { renderBackupPage(db, render); }
