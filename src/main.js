@@ -2057,8 +2057,8 @@ async function transactionsPage() {
     <style>
       .tx-page{display:flex;flex-direction:column;gap:10px}
       .tx-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-      .tx-stat{min-width:0;padding:8px 7px;border:1px solid #fff;border-radius:13px;box-shadow:0 3px 9px #183c7018;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:5px;align-items:center}
-      .tx-stat img{width:21px;height:21px;object-fit:contain;grid-row:1 / span 2}
+      .tx-stat{min-width:0;padding:8px 7px;border:1px solid #fff;border-radius:13px;box-shadow:0 3px 9px #183c7018;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:6px;align-items:center}
+      .tx-stat img{width:32px;height:32px;object-fit:contain;grid-row:1 / span 2}
       .tx-stat span{align-self:end}
       .tx-stat b{align-self:start}
       .tx-stat span{display:block;font-size:10px;font-weight:850;color:#203b5e}
@@ -2075,17 +2075,12 @@ async function transactionsPage() {
       .tx-tabs button{padding:8px 2px;border:0;border-radius:9px;background:transparent;color:#284568;font-size:11px;font-weight:900}
       .tx-tabs button.selected{background:linear-gradient(145deg,#155fc0,#073c91);color:#fff;box-shadow:0 3px 8px #124d9c38}
       .tx-tabs .tx-tab-icon{font-size:13px;margin-right:3px}
-      .tx-datebar{display:flex;flex-direction:column;gap:7px;padding:9px;border:1px solid #dce8f8;border-radius:12px;background:#fff;box-shadow:0 2px 7px #183c7010}
-      .tx-date-preset{height:35px;width:100%;padding:5px 9px;border:1px solid #dce5f2;border-radius:9px;background:#f5f9ff;color:#173b70;font-size:11px;font-weight:900}
-      .tx-date-range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
-      .tx-date-field{min-width:0;display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid #dce5f2;border-radius:9px;background:#fff;color:#1769d2}
-      .tx-date-field input{width:100%;min-width:0;height:34px;border:0;background:transparent;color:#17365f;font-size:10px;font-weight:800}
-      .tx-add-wrap{position:relative}
-      .tx-add-main{width:100%;padding:9px 12px;border:1px solid #c9dcf7;border-radius:11px;background:linear-gradient(145deg,#eaf3ff,#dceaff);color:#10458e;font-size:12px;font-weight:950;box-shadow:0 2px 7px #183c7010}
-      .tx-add-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
-      .tx-add-menu[hidden]{display:none}
-      .tx-add-menu button{padding:8px 4px;border:1px solid #e0eafa;border-radius:9px;background:#fff;color:#123d78;font-size:10px;font-weight:900}
-      .tx-add-menu button:first-child{background:#e1f8e9;color:#087542}.tx-add-menu button:nth-child(2){background:#fff0f1;color:#b72e42}.tx-add-menu button:nth-child(3){background:#e8efff;color:#174b9b}
+      .tx-datebar{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.42fr);align-items:center;gap:7px;padding:8px;border:1px solid #dce8f8;border-radius:12px;background:#fff;box-shadow:0 2px 7px #183c7010}
+      .tx-date-preset{height:39px;min-width:0;width:100%;padding:5px 7px;border:1px solid #dce5f2;border-radius:9px;background:#f5f9ff;color:#173b70;font-size:11px;font-weight:900}
+      .tx-date-range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+      .tx-date-field{min-width:0;display:flex;align-items:center;gap:3px;padding:0 4px;border:1px solid #dce5f2;border-radius:9px;background:#fff;color:#1769d2}
+      .tx-date-field span{font-size:10px;flex:none}
+      .tx-date-field input{width:100%;min-width:0;height:35px;padding:0;border:0;background:transparent;color:#17365f;font-size:9px;font-weight:800}
       .tx-filter-panel{padding:10px;border:1px solid #dce8f8;border-radius:13px;background:#fff;box-shadow:0 3px 10px #183c7010}
       .tx-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .tx-filter-grid label{display:block;min-width:0;color:#274466;font-size:10px;font-weight:850}
@@ -2093,9 +2088,6 @@ async function transactionsPage() {
       .tx-filter-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}
       .tx-filter-actions button,.tx-add-actions button{border:0;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:900}
       .tx-reset{background:#edf2f8;color:#405875}.tx-apply{background:#0d4da5;color:#fff}
-      .tx-add-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-      .tx-add-actions button{padding:9px 4px;background:#fff;border:1px solid #e0eafa;color:#123d78;box-shadow:0 2px 7px #183c7010}
-      .tx-add-actions button:first-child{background:#e1f8e9;color:#087542}.tx-add-actions button:nth-child(2){background:#fff0f1;color:#b72e42}.tx-add-actions button:nth-child(3){background:#e8efff;color:#174b9b}
       .tx-day{margin:2px 0 5px;display:flex;align-items:center;justify-content:space-between;color:#173a6c;font-size:12px;font-weight:950}
       .tx-day small{color:#70819a;font-size:10px;font-weight:800}
       .tx-item{margin-bottom:6px;border:1px solid #e4ecf7;border-radius:13px;background:#fff;box-shadow:0 2px 8px #173d700c;overflow:hidden}
@@ -2155,14 +2147,6 @@ async function transactionsPage() {
         </div>
         <div class="tx-filter-actions"><button type="button" class="tx-reset" id="txReset">রিসেট</button><button type="button" class="tx-apply" id="txApply">প্রয়োগ করুন</button></div>
       </section>
-      <div class="tx-add-wrap">
-        <button type="button" class="tx-add-main" id="txAddToggle">＋ নতুন লেনদেন</button>
-        <div class="tx-add-menu" id="txAddMenu" hidden>
-          <button type="button" data-add="income">＋ আয় যোগ</button>
-          <button type="button" data-add="expense">＋ ব্যয় যোগ</button>
-          <button type="button" id="txAddTransfer">⇄ Transfer</button>
-        </div>
-      </div>
       <div class="tx-list">
         ${Object.keys(grouped).length ? Object.entries(grouped).map(([date,items])=>`
           <section class="tx-date-group">
@@ -2182,13 +2166,6 @@ async function transactionsPage() {
     transactionFilter = b.dataset.filter;
     transactionsPage();
   }));
-  $('txAddToggle')?.addEventListener('click', () => {
-    const menu = $('txAddMenu');
-    if (menu) menu.hidden = !menu.hidden;
-  });
-  document.querySelectorAll('.tx-add-menu [data-add]').forEach(b => b.addEventListener('click', () => openEntry(b.dataset.add)));
-  $('txAddTransfer')?.addEventListener('click', () => transferForm());
-
   $('txDatePreset')?.addEventListener('change', e => {
     const preset = e.target.value;
     transactionDatePreset = preset;
