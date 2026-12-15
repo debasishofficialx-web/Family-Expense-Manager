@@ -1980,8 +1980,7 @@ async function transactionsPage() {
     item_search:[t.from_name,t.to_name,t.note,t.amount_paise,dateText(t.transfer_date)].join(' ').toLowerCase()
   }));
 
-  const filtered = [...transactionItems,...transferItems].filter(t => {
-    const typeMatch = transactionFilter === 'all' || t.item_type === transactionFilter;
+  const matchesOtherFilters = t => {
     const categoryMatch = !transactionCategoryId || String(t.category_id || '') === String(transactionCategoryId);
     const dateMatch = (!transactionDateFrom || t.item_date >= transactionDateFrom) &&
       (!transactionDateTo || t.item_date <= transactionDateTo);
@@ -1989,9 +1988,18 @@ async function transactionsPage() {
     const memberMatch = !transactionMemberId || String(t.member_id || '') === String(transactionMemberId);
     const amountMatch = (minPaise === null || t.item_amount >= minPaise) &&
       (maxPaise === null || t.item_amount <= maxPaise);
-    return typeMatch && categoryMatch && dateMatch && accountMatch && memberMatch &&
-      amountMatch && (!q || t.item_search.includes(q));
-  }).sort((a,b) => b.item_date.localeCompare(a.item_date) || Number(b.id)-Number(a.id));
+    return categoryMatch && dateMatch && accountMatch && memberMatch && amountMatch &&
+      (!q || t.item_search.includes(q));
+  };
+  const matchingItems = [...transactionItems,...transferItems].filter(matchesOtherFilters);
+  const counts = {
+    all:matchingItems.length,
+    income:matchingItems.filter(t=>t.item_type==='income').length,
+    expense:matchingItems.filter(t=>t.item_type==='expense').length,
+    transfer:matchingItems.filter(t=>t.item_type==='transfer').length
+  };
+  const filtered = matchingItems.filter(t => transactionFilter === 'all' || t.item_type === transactionFilter)
+    .sort((a,b) => b.item_date.localeCompare(a.item_date) || Number(b.id)-Number(a.id));
 
   const grouped = {};
   filtered.forEach(t => {
