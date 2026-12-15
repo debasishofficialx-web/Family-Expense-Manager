@@ -1482,7 +1482,7 @@ function render(title, content, back = false, nav = true) {
   app.innerHTML = `
     <header class="topbar">
       <button class="icon-btn" id="headerBack" aria-label="${back?'ফিরে যান':'মেনু'}">${back ? '‹' : '☰'}</button>
-      ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : ''}
+      ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : title === 'রিপোর্ট' ? `<img class="header-family-logo" src="${reportsChartIcon}" alt="রিপোর্ট">` : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
         <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
@@ -2902,6 +2902,12 @@ function reportRange(period) {
 const reportMoney = value => '₹' + (Number(value || 0) / 100).toLocaleString('en-IN', {
   maximumFractionDigits: 0
 });
+const reportCompactMoney = value => {
+  const rupees = Number(value || 0) / 100;
+  if (rupees >= 100000) return '₹' + (rupees / 100000).toFixed(1).replace(/\.0$/,'') + 'L';
+  if (rupees >= 1000) return '₹' + (rupees / 1000).toFixed(rupees >= 10000 ? 0 : 1).replace(/\.0$/,'') + 'K';
+  return '₹' + Math.round(rupees).toLocaleString('en-IN');
+};
 
 function reportCard(title, value, icon, tone, hint='') {
   return `<div class="rpt-stat ${tone}">
@@ -2987,8 +2993,11 @@ async function reportsPage() {
   const totalExpense = Number(summary?.expense || 0);
   const net = totalIncome - totalExpense;
   const currentBalance = Number(balanceRow?.total || 0);
-  const savingsRate = totalIncome > 0 ? Math.max(0, net / totalIncome * 100) : 0;
+  const savingsRate = totalIncome > 0 ? (net / totalIncome * 100) : 0;
+  const savingsRingRate = Math.max(0, Math.min(100, savingsRate));
   const maxMonth = Math.max(1, ...monthly.map(x => Math.max(Number(x.income||0), Number(x.expense||0))));
+  const chartCeiling = Math.ceil(maxMonth / 4) * 4 || 4;
+  const chartTicks = [chartCeiling, chartCeiling * 0.75, chartCeiling * 0.5, chartCeiling * 0.25, 0];
   const monthLabels = ['জানু','ফেব','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগ','সেপ্ট','অক্টো','নভে','ডিসে'];
   const chartMonths = [];
   for (let i=5;i>=0;i--) {
@@ -3029,23 +3038,23 @@ async function reportsPage() {
   const monthlyBars = chartMonths.map(x=>`
     <div class="rpt-month-col">
       <div class="rpt-bars">
-        <i class="income-bar" style="height:${x.income?Math.max(2,x.income/maxMonth*100):0}%"></i>
-        <i class="expense-bar" style="height:${x.expense?Math.max(2,x.expense/maxMonth*100):0}%"></i>
+        <div class="rpt-bar-wrap"><b class="rpt-bar-value income-value">${x.income?reportCompactMoney(x.income):''}</b><i class="income-bar" style="height:${x.income?Math.max(2,x.income/chartCeiling*100):0}%"></i></div>
+        <div class="rpt-bar-wrap"><b class="rpt-bar-value expense-value">${x.expense?reportCompactMoney(x.expense):''}</b><i class="expense-bar" style="height:${x.expense?Math.max(2,x.expense/chartCeiling*100):0}%"></i></div>
       </div>
       <small>${x.label}</small>
     </div>`).join('');
 
   const overview = `
     <div class="rpt-stats-grid">
-      ${reportCard('মোট আয়',totalIncome,'↙','green')}
-      ${reportCard('মোট ব্যয়',totalExpense,'↗','red')}
-      ${reportCard('নিট সঞ্চয়',net,'◈',net>=0?'blue':'red')}
-      ${reportCard('বর্তমান ব্যালেন্স',currentBalance,'▣','purple')}
+      ${reportCard('মোট আয়',totalIncome,`<img src="${monthIncomeIcon}" alt="">`,'green')}
+      ${reportCard('মোট ব্যয়',totalExpense,`<img src="${monthExpenseIcon}" alt="">`,'red')}
+      ${reportCard('নিট সঞ্চয়',net,`<img src="${monthSavingsIcon}" alt="">`,net>=0?'blue':'red')}
+      ${reportCard('বর্তমান ব্যালেন্স',currentBalance,`<img src="${balanceWalletIcon}" alt="">`,'purple')}
     </div>
     <section class="rpt-panel">
       <div class="rpt-panel-head"><h3>আয় বনাম ব্যয়</h3><span>গত ৬ মাস</span></div>
       ${monthly.length ? `<div class="rpt-chart">
-        <div class="rpt-y-labels"><span>উচ্চ</span><span>মাঝারি</span><span>কম</span><span>০</span></div>
+        <div class="rpt-y-labels">${chartTicks.map(v=>`<span>${reportCompactMoney(v)}</span>`).join('')}</div>
         <div class="rpt-chart-main">
           <div class="rpt-grid-lines"><i></i><i></i><i></i><i></i></div>
           <div class="rpt-month-bars">${monthlyBars}</div>
@@ -3063,7 +3072,7 @@ async function reportsPage() {
       </section>
       <section class="rpt-panel rpt-saving-panel">
         <div class="rpt-panel-head"><h3>সঞ্চয়ের হার</h3></div>
-        <div class="rpt-saving-ring" style="--saving:${Math.min(100,savingsRate)}%"><div><b>${savingsRate.toFixed(1)}%</b><small>সঞ্চয়</small></div></div>
+        <div class="rpt-saving-ring" style="--saving:${savingsRingRate}%"><div><b>${savingsRate.toFixed(1)}%</b><small>সঞ্চয়</small></div></div>
         <p>সঞ্চয়: <b>${reportMoney(net)}</b></p>
         <small>মোট আয়: ${reportMoney(totalIncome)}</small>
       </section>
@@ -3107,17 +3116,17 @@ async function reportsPage() {
       <div class="rpt-insight"><i>✓</i><span>সঞ্চয়ের হার ${savingsRate.toFixed(1)}%।</span></div>
     </section>`;
 
-  const tab = (key,label,sub,icon) => `
+  const tab = (key,label,icon) => `
     <button type="button" class="rpt-tab ${reportSection===key?'active':''}" data-report-tab="${key}">
-      <span class="rpt-tab-icon">${icon}</span><b>${label}</b><small>${sub}</small>
+      <span class="rpt-tab-icon">${icon}</span><b>${label}</b>
     </button>`;
 
   const content = `
     <div class="rpt-toolbar">
       <div class="rpt-tabs">
-        ${tab('overview','সারাংশ','Overview','▥')}
-        ${tab('flow','টাকার প্রবাহ','Flow','⇄')}
-        ${tab('analysis','বিশ্লেষণ','Analysis','◔')}
+        ${tab('overview','সারাংশ','▥')}
+        ${tab('flow','টাকার প্রবাহ','⇄')}
+        ${tab('analysis','বিশ্লেষণ','◔')}
       </div>
       <div class="rpt-periods">
         ${[['month','এই মাস'],['previous','গত মাস'],['year','এই বছর']].map(([key,label])=>`<button type="button" class="${reportPeriod===key?'active':''}" data-report-period="${key}">${label}</button>`).join('')}
@@ -3131,13 +3140,13 @@ async function reportsPage() {
     style.id = 'premiumReportsStyles';
     style.textContent = `
       #pageContent.reports-page{padding:9px 10px calc(94px + env(safe-area-inset-bottom))!important;overflow-y:auto!important}
-      #pageContent.reports-page .rpt-toolbar{margin-bottom:9px}
+      #pageContent.reports-page .rpt-toolbar{margin-bottom:8px}
+      .topbar .header-family-logo{width:42px;height:42px;object-fit:contain;margin-right:8px}
       #pageContent.reports-page .rpt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-      #pageContent.reports-page .rpt-tab{min-width:0;min-height:48px;padding:5px 3px;border:1px solid #dce7f6;border-radius:13px;background:#fff;color:#18345e;display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;box-shadow:0 2px 7px #18345e0d}
+      #pageContent.reports-page .rpt-tab{min-width:0;min-height:42px;padding:5px 3px;border:1px solid #dce7f6;border-radius:13px;background:#fff;color:#18345e;display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;box-shadow:0 2px 7px #18345e0d}
       #pageContent.reports-page .rpt-tab.active{background:linear-gradient(135deg,#0788f5,#0750ad);color:#fff;border-color:#0b65c9;box-shadow:0 4px 10px #0864c52b}
       #pageContent.reports-page .rpt-tab-icon{font-size:17px;line-height:17px;font-weight:900}
       #pageContent.reports-page .rpt-tab b{font-size:11px;font-weight:900;line-height:1.1}
-      #pageContent.reports-page .rpt-tab small{font-size:8px;font-weight:750;opacity:.82}
       #pageContent.reports-page .rpt-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
       #pageContent.reports-page .rpt-periods button{border:1px solid #dce7f6;background:#fff;color:#18345e;border-radius:18px;padding:7px 4px;font-size:11px;font-weight:850}
       #pageContent.reports-page .rpt-periods button.active{background:#0758b8;color:#fff;border-color:#0758b8}
@@ -3149,7 +3158,8 @@ async function reportsPage() {
       #pageContent.reports-page .rpt-stat.red{background:linear-gradient(135deg,#fff0f2,#ffe0e6)}
       #pageContent.reports-page .rpt-stat.blue{background:linear-gradient(135deg,#e8f7ff,#d8efff)}
       #pageContent.reports-page .rpt-stat.purple{background:linear-gradient(135deg,#f2ebff,#e7dcff)}
-      #pageContent.reports-page .rpt-stat-icon{width:34px;height:34px;flex:none;border-radius:11px;background:#ffffffa8;display:grid;place-items:center;font-size:22px;font-weight:900;color:#1459a2}
+      #pageContent.reports-page .rpt-stat-icon{width:38px;height:38px;flex:none;border-radius:11px;background:#ffffffa8;display:grid;place-items:center;overflow:hidden}
+      #pageContent.reports-page .rpt-stat-icon img{width:34px;height:34px;object-fit:contain}
       #pageContent.reports-page .rpt-stat-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
       #pageContent.reports-page .rpt-stat-copy small{font-size:10px;color:#405675;font-weight:850}
       #pageContent.reports-page .rpt-stat-copy strong{font-size:clamp(15px,4vw,20px);font-weight:950;line-height:1.15;color:#123d72;white-space:nowrap}
@@ -3157,20 +3167,24 @@ async function reportsPage() {
       #pageContent.reports-page .rpt-stat.red strong{color:#cf3b50}
       #pageContent.reports-page .rpt-stat.purple strong{color:#6535ad}
       #pageContent.reports-page .rpt-stat-copy em{font-style:normal;font-size:8px;color:#687a91}
-      #pageContent.reports-page .rpt-panel{background:#fff;border:1px solid #e7eef8;border-radius:17px;padding:10px;margin-bottom:8px;box-shadow:0 3px 12px #173d7010;min-width:0}
+      #pageContent.reports-page .rpt-panel{background:#fff;border:1px solid #e7eef8;border-radius:17px;padding:9px;margin-bottom:8px;box-shadow:0 3px 12px #173d7010;min-width:0}
       #pageContent.reports-page .rpt-panel-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
       #pageContent.reports-page .rpt-panel-head h3{margin:0;color:#102b5c;font-size:14px;font-weight:950}
       #pageContent.reports-page .rpt-panel-head span{font-size:9px;color:#7a899e;font-weight:750}
       #pageContent.reports-page .rpt-panel-head button{border:0;border-radius:14px;padding:5px 9px;background:#edf5ff;color:#0757b4;font-size:10px;font-weight:850}
-      #pageContent.reports-page .rpt-chart{display:grid;grid-template-columns:25px minmax(0,1fr);gap:5px;height:145px}
-      #pageContent.reports-page .rpt-y-labels{display:flex;flex-direction:column;justify-content:space-between;padding-bottom:16px;color:#7b899c;font-size:8px;text-align:right}
+      #pageContent.reports-page .rpt-chart{display:grid;grid-template-columns:39px minmax(0,1fr);gap:5px;height:122px}
+      #pageContent.reports-page .rpt-y-labels{display:flex;flex-direction:column;justify-content:space-between;padding:0 0 16px;color:#7b899c;font-size:7px;text-align:right;white-space:nowrap}
       #pageContent.reports-page .rpt-chart-main{position:relative;min-width:0}
       #pageContent.reports-page .rpt-grid-lines{position:absolute;inset:0 0 17px;display:flex;flex-direction:column;justify-content:space-between}
       #pageContent.reports-page .rpt-grid-lines i{height:1px;background:#e8edf4;width:100%}
       #pageContent.reports-page .rpt-month-bars{position:absolute;inset:0 0 0;display:flex;justify-content:space-around;gap:5px}
       #pageContent.reports-page .rpt-month-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;z-index:1}
       #pageContent.reports-page .rpt-bars{height:calc(100% - 18px);width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid #aab9ce}
-      #pageContent.reports-page .rpt-bars i{display:block;width:27%;min-height:0;border-radius:5px 5px 0 0}
+      #pageContent.reports-page .rpt-bar-wrap{height:100%;width:29%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+      #pageContent.reports-page .rpt-bar-value{font-size:7px;line-height:9px;white-space:nowrap;font-weight:900;margin-bottom:2px}
+      #pageContent.reports-page .rpt-bar-value.income-value{color:#087b43}
+      #pageContent.reports-page .rpt-bar-value.expense-value{color:#075db6}
+      #pageContent.reports-page .rpt-bars i{display:block;width:100%;min-height:0;border-radius:5px 5px 0 0}
       #pageContent.reports-page .rpt-bars .income-bar{background:linear-gradient(180deg,#35cb75,#07964d)}
       #pageContent.reports-page .rpt-bars .expense-bar{background:linear-gradient(180deg,#2997f4,#075ac0)}
       #pageContent.reports-page .rpt-month-col small{font-size:8px;color:#304b70;font-weight:850}
