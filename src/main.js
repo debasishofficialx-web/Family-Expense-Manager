@@ -36,6 +36,10 @@ let transactionSearchQuery = '';
 let transactionDateFrom = '';
 let transactionDateTo = '';
 let transactionCategoryId = '';
+let transactionAccountId = '';
+let transactionMemberId = '';
+let transactionAmountMin = '';
+let transactionAmountMax = '';
 let homeFilterOpen = false;
 let navigationStack = ['home'];
 let activeRoute = 'home';
@@ -1927,77 +1931,250 @@ async function editTransaction(id) {
   await openEntry(t.transaction_type,t);
 }
 
-/* সব লেনদেন */
+/* সব লেনদেন — compact premium transaction centre */
 async function transactionsPage() {
-  const all = await rows(`
-    SELECT t.*,a.name AS account_name,c.name AS category_name,fm.name AS member_name
-    FROM transactions t
-    LEFT JOIN accounts a ON a.id=t.account_id
-    LEFT JOIN categories c ON c.id=t.category_id
-    LEFT JOIN family_members fm ON fm.id=t.member_id
-    WHERE t.is_deleted=0
-    ORDER BY t.transaction_date DESC,t.id DESC
-  `);
+  const [all, transfers, accounts, categories, members] = await Promise.all([
+    rows(`
+      SELECT t.*,a.name AS account_name,c.name AS category_name,fm.name AS member_name
+      FROM transactions t
+      LEFT JOIN accounts a ON a.id=t.account_id
+      LEFT JOIN categories c ON c.id=t.category_id
+      LEFT JOIN family_members fm ON fm.id=t.member_id
+      WHERE t.is_deleted=0
+      ORDER BY t.transaction_date DESC,t.id DESC
+    `),
+    rows(`
+      SELECT f.*,a.name AS from_name,b.name AS to_name
+      FROM fund_transfers f
+      LEFT JOIN accounts a ON a.id=f.from_account_id
+      LEFT JOIN accounts b ON b.id=f.to_account_id
+      ORDER BY f.transfer_date DESC,f.id DESC
+    `),
+    rows('SELECT id,name FROM accounts ORDER BY name'),
+    rows('SELECT id,name,category_type FROM categories ORDER BY name'),
+    rows('SELECT id,name FROM family_members ORDER BY name')
+  ]);
+
+  const incomeTotal = all.filter(t => t.transaction_type === 'income')
+    .reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
+  const expenseTotal = all.filter(t => t.transaction_type === 'expense')
+    .reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
+  const transferTotal = transfers.reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
 
   const q = transactionSearchQuery.trim().toLowerCase();
-  const filtered = all.filter(t => {
-    const typeMatch = transactionFilter === 'all' || t.transaction_type === transactionFilter;
+  const minAmount = transactionAmountMin;
+  const maxAmount = transactionAmountMax;
+  const minPaise = minAmount === '' ? null : toPaise(minAmount);
+  const maxPaise = maxAmount === '' ? null : toPaise(maxAmount);
+
+  const transactionItems = all.map(t => ({
+    ...t, item_type:t.transaction_type, item_date:String(t.transaction_date || '').slice(0,10),
+    item_amount:Number(t.amount_paise || 0),
+    item_account_ids:[String(t.account_id || '')],
+    item_search:[t.title,t.note,t.category_name,t.account_name,t.member_name,t.amount_paise,dateText(t.transaction_date)].join(' ').toLowerCase()
+  }));
+  const transferItems = transfers.map(t => ({
+    ...t, item_type:'transfer', item_date:String(t.transfer_date || '').slice(0,10),
+    item_amount:Number(t.amount_paise || 0),
+    item_account_ids:[String(t.from_account_id || ''),String(t.to_account_id || '')],
+    item_search:[t.from_name,t.to_name,t.note,t.amount_paise,dateText(t.transfer_date)].join(' ').toLowerCase()
+  }));
+
+  const filtered = [...transactionItems,...transferItems].filter(t => {
+    const typeMatch = transactionFilter === 'all' || t.item_type === transactionFilter;
     const categoryMatch = !transactionCategoryId || String(t.category_id || '') === String(transactionCategoryId);
-    const dateMatch = (!transactionDateFrom || String(t.transaction_date) >= transactionDateFrom) && (!transactionDateTo || String(t.transaction_date) <= transactionDateTo);
-    const haystack = [t.title, t.note, t.category_name, t.account_name, t.amount_paise, dateText(t.transaction_date)].join(' ').toLowerCase();
-    return typeMatch && categoryMatch && dateMatch && (!q || haystack.includes(q));
+    const dateMatch = (!transactionDateFrom || t.item_date >= transactionDateFrom) &&
+      (!transactionDateTo || t.item_date <= transactionDateTo);
+    const accountMatch = !transactionAccountId || t.item_account_ids.includes(String(transactionAccountId));
+    const memberMatch = !transactionMemberId || String(t.member_id || '') === String(transactionMemberId);
+    const amountMatch = (minPaise === null || t.item_amount >= minPaise) &&
+      (maxPaise === null || t.item_amount <= maxPaise);
+    return typeMatch && categoryMatch && dateMatch && accountMatch && memberMatch &&
+      amountMatch && (!q || t.item_search.includes(q));
+  }).sort((a,b) => b.item_date.localeCompare(a.item_date) || Number(b.id)-Number(a.id));
+
+  const grouped = {};
+  filtered.forEach(t => {
+    const key = t.item_date || 'তারিখ নেই';
+    (grouped[key] ||= []).push(t);
   });
 
-  render('লেনদেন',`
-    <div class="filter-row">
-      <button data-filter="all"
-        class="${transactionFilter==='all'?'selected':''}">সব</button>
+  const renderItem = t => {
+    const isIncome = t.item_type === 'income';
+    const isTransfer = t.item_type === 'transfer';
+    const label = isTransfer ? 'ট্রান্সফার' : isIncome ? 'আয়' : 'ব্যয়';
+    const title = isTransfer
+      ? `${esc(t.from_name || 'অ্যাকাউন্ট')} → ${esc(t.to_name || 'অ্যাকাউন্ট')}`
+      : esc(t.title || t.category_name || label);
+    const sub = isTransfer
+      ? `${esc(t.note || 'অ্যাকাউন্টের মধ্যে টাকা স্থানান্তর')}`
+      : `${esc(t.category_name || 'অন্যান্য')} · ${esc(t.account_name || 'অ্যাকাউন্ট')}${t.member_name ? ' · '+esc(t.member_name) : ''}`;
+    const amountClass = isTransfer ? 'transfer' : isIncome ? 'income' : 'expense';
+    const sign = isIncome ? '+' : isTransfer ? '⇄' : '−';
+    return `
+      <article class="tx-item ${amountClass}">
+        <button type="button" class="tx-main" data-tx-detail="${t.id}" data-tx-kind="${t.item_type}">
+          <span class="tx-icon ${amountClass}">${isIncome?'↙':isTransfer?'⇄':'↗'}</span>
+          <span class="tx-copy"><strong>${title}</strong><small>${sub}</small></span>
+          <span class="tx-amount ${amountClass}">${sign}${money(t.item_amount)}</span>
+          <span class="tx-chevron">›</span>
+        </button>
+        <div class="tx-detail" id="tx-detail-${t.item_type}-${t.id}" hidden>
+          <div><span>ধরন</span><b>${label}</b></div>
+          <div><span>তারিখ</span><b>${dateText(t.item_date)}</b></div>
+          ${isTransfer ? `
+            <div><span>যে অ্যাকাউন্ট থেকে</span><b>${esc(t.from_name || '—')}</b></div>
+            <div><span>যে অ্যাকাউন্টে</span><b>${esc(t.to_name || '—')}</b></div>
+            <div><span>বিবরণ</span><b>${esc(t.note || 'নেই')}</b></div>
+            <div class="tx-actions"><button data-transfer-edit="${t.id}">সম্পাদনা</button><button class="danger-action" data-transfer-delete="${t.id}">মুছুন</button></div>
+          ` : `
+            <div><span>ক্যাটাগরি</span><b>${esc(t.category_name || 'অন্যান্য')}</b></div>
+            <div><span>অ্যাকাউন্ট</span><b>${esc(t.account_name || '—')}</b></div>
+            <div><span>পরিবারের সদস্য</span><b>${esc(t.member_name || 'যৌথ/সাধারণ')}</b></div>
+            <div><span>নোট</span><b>${esc(t.note || 'নেই')}</b></div>
+            <div class="tx-actions"><button data-edit="${t.id}">সম্পাদনা</button><button class="danger-action" data-delete="${t.id}">মুছুন</button></div>
+          `}
+        </div>
+      </article>`;
+  };
 
-      <button data-filter="income"
-        class="${transactionFilter==='income'?'selected':''}">আয়</button>
-
-      <button data-filter="expense"
-        class="${transactionFilter==='expense'?'selected':''}">ব্যয়</button>
-    </div>
-
-    <input class="search-input"
-      id="transactionSearch"
-      placeholder="লেনদেন খুঁজুন..." value="${esc(transactionSearchQuery)}">
-
-    <div class="page-actions">
-      <button class="text-action" data-add="income">＋ আয় যোগ</button>
-      <button class="text-action" data-add="expense">＋ ব্যয় যোগ</button>
-    </div>
-
-    <div class="transaction-list" id="transactionList">
-      ${filtered.map(transactionCard).join('')||emptyState('কোনো লেনদেন নেই')}
-    </div>
+  render('লেনদেন', `
+    <style>
+      .tx-page{display:flex;flex-direction:column;gap:10px}
+      .tx-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .tx-stat{min-width:0;padding:9px 8px;border:1px solid #fff;border-radius:13px;box-shadow:0 3px 9px #183c7018}
+      .tx-stat span{display:block;font-size:10px;font-weight:850;color:#203b5e}
+      .tx-stat b{display:block;margin-top:4px;font-size:clamp(11px,3.1vw,15px);font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .tx-stat.income{background:linear-gradient(145deg,#d8ffe5,#a8f0c1);color:#087542}
+      .tx-stat.expense{background:linear-gradient(145deg,#ffe0e2,#ffc3cb);color:#b72e42}
+      .tx-stat.transfer{background:linear-gradient(145deg,#e3eaff,#c6d8ff);color:#174b9b}
+      .tx-toolbar{display:flex;gap:7px;align-items:center}
+      .tx-search{flex:1;min-width:0;position:relative}
+      .tx-search input{width:100%;height:42px;margin:0;padding:9px 11px 9px 35px!important;border:1px solid #d9e5f5!important;border-radius:12px!important;background:#fff!important;font-size:12px;font-weight:650}
+      .tx-search:before{content:'⌕';position:absolute;left:12px;top:5px;font-size:25px;color:#1769d2}
+      .tx-filter-toggle{height:42px;padding:0 12px;border:1px solid #cbdcf5;border-radius:12px;background:#fff;color:#123c78;font-size:12px;font-weight:900;white-space:nowrap}
+      .tx-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:4px;background:#e4edfa;border-radius:12px}
+      .tx-tabs button{padding:8px 2px;border:0;border-radius:9px;background:transparent;color:#284568;font-size:11px;font-weight:900}
+      .tx-tabs button.selected{background:linear-gradient(145deg,#155fc0,#073c91);color:#fff;box-shadow:0 3px 8px #124d9c38}
+      .tx-filter-panel{padding:10px;border:1px solid #dce8f8;border-radius:13px;background:#fff;box-shadow:0 3px 10px #183c7010}
+      .tx-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .tx-filter-grid label{display:block;min-width:0;color:#274466;font-size:10px;font-weight:850}
+      .tx-filter-grid input,.tx-filter-grid select{width:100%;height:37px;margin-top:4px;padding:6px 7px;border:1px solid #dce5f2;border-radius:9px;background:#f8fbff;color:#17365f;font-size:11px;font-weight:700}
+      .tx-filter-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}
+      .tx-filter-actions button,.tx-add-actions button{border:0;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:900}
+      .tx-reset{background:#edf2f8;color:#405875}.tx-apply{background:#0d4da5;color:#fff}
+      .tx-add-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .tx-add-actions button{padding:9px 4px;background:#fff;border:1px solid #e0eafa;color:#123d78;box-shadow:0 2px 7px #183c7010}
+      .tx-add-actions button:first-child{background:#e1f8e9;color:#087542}.tx-add-actions button:nth-child(2){background:#fff0f1;color:#b72e42}.tx-add-actions button:nth-child(3){background:#e8efff;color:#174b9b}
+      .tx-day{margin:2px 0 5px;display:flex;align-items:center;justify-content:space-between;color:#173a6c;font-size:12px;font-weight:950}
+      .tx-day small{color:#70819a;font-size:10px;font-weight:800}
+      .tx-item{margin-bottom:6px;border:1px solid #e4ecf7;border-radius:13px;background:#fff;box-shadow:0 2px 8px #173d700c;overflow:hidden}
+      .tx-main{display:flex;align-items:center;gap:8px;width:100%;padding:9px 8px;border:0;background:transparent;text-align:left}
+      .tx-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;font-size:19px;font-weight:950}
+      .tx-icon.income{background:#e0f8e9;color:#0a8b50}.tx-icon.expense{background:#fff0e9;color:#d45b42}.tx-icon.transfer{background:#e8efff;color:#245bb0}
+      .tx-copy{flex:1;min-width:0}.tx-copy strong{display:block;color:#122f59;font-size:12px;font-weight:950;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .tx-copy small{display:block;margin-top:3px;color:#6c7f99;font-size:9px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .tx-amount{flex:none;font-size:11px;font-weight:950;white-space:nowrap}.tx-amount.income{color:#07834b}.tx-amount.expense{color:#c83d4e}.tx-amount.transfer{color:#2058ad}
+      .tx-chevron{flex:none;color:#8293aa;font-size:22px;font-weight:800}
+      .tx-detail{padding:8px 10px 9px;border-top:1px solid #edf2f8;background:#f8fbff}
+      .tx-detail[hidden]{display:none}
+      .tx-detail>div:not(.tx-actions){display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:10px}
+      .tx-detail span{color:#71829a;font-weight:700}.tx-detail b{color:#1a365e;text-align:right;font-weight:900}
+      .tx-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:7px}
+      .tx-actions button{border:0;border-radius:8px;padding:6px 10px;background:#e6efff;color:#164b96;font-size:10px;font-weight:900}
+      .tx-actions .danger-action{background:#ffeaec;color:#bd3447}
+      .tx-empty{padding:22px 10px;text-align:center;border:1px dashed #cbd9ec;border-radius:13px;background:#fff;color:#6b7e98;font-size:12px;font-weight:800}
+      @media(max-width:360px){.tx-stat{padding:8px 5px}.tx-stat span{font-size:9px}.tx-copy strong{font-size:11px}.tx-amount{font-size:10px}}
+    </style>
+    <section class="tx-page">
+      <div class="tx-summary">
+        <div class="tx-stat income"><span>মোট আয়</span><b>${money(incomeTotal)}</b></div>
+        <div class="tx-stat expense"><span>মোট ব্যয়</span><b>${money(expenseTotal)}</b></div>
+        <div class="tx-stat transfer"><span>ট্রান্সফার</span><b>${money(transferTotal)}</b></div>
+      </div>
+      <div class="tx-toolbar">
+        <div class="tx-search"><input id="transactionSearch" placeholder="লেনদেন খুঁজুন..." value="${esc(transactionSearchQuery)}"></div>
+        <button type="button" class="tx-filter-toggle" id="txFilterToggle">☷ ফিল্টার</button>
+      </div>
+      <div class="tx-tabs">
+        <button data-filter="all" class="${transactionFilter==='all'?'selected':''}">সব</button>
+        <button data-filter="income" class="${transactionFilter==='income'?'selected':''}">আয়</button>
+        <button data-filter="expense" class="${transactionFilter==='expense'?'selected':''}">ব্যয়</button>
+        <button data-filter="transfer" class="${transactionFilter==='transfer'?'selected':''}">Transfer</button>
+      </div>
+      <section class="tx-filter-panel" id="txFilterPanel" hidden>
+        <div class="tx-filter-grid">
+          <label>শুরুর তারিখ<input id="txDateFrom" type="date" value="${esc(transactionDateFrom)}"></label>
+          <label>শেষ তারিখ<input id="txDateTo" type="date" value="${esc(transactionDateTo)}"></label>
+          <label>অ্যাকাউন্ট<select id="txAccount"><option value="">সব অ্যাকাউন্ট</option>${accounts.map(a=>`<option value="${a.id}" ${String(transactionAccountId)===String(a.id)?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
+          <label>ক্যাটাগরি<select id="txCategory"><option value="">সব ক্যাটাগরি</option>${categories.map(c=>`<option value="${c.id}" ${String(transactionCategoryId)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+          <label>পরিবারের সদস্য<select id="txMember"><option value="">সব সদস্য</option>${members.map(m=>`<option value="${m.id}" ${String(transactionMemberId)===String(m.id)?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+          <label>সর্বনিম্ন টাকা (₹)<input id="txMinAmount" type="number" min="0" step="0.01" placeholder="0.00" value="${esc(transactionAmountMin)}"></label>
+          <label>সর্বোচ্চ টাকা (₹)<input id="txMaxAmount" type="number" min="0" step="0.01" placeholder="যেকোনো" value="${esc(transactionAmountMax)}"></label>
+        </div>
+        <div class="tx-filter-actions"><button type="button" class="tx-reset" id="txReset">রিসেট</button><button type="button" class="tx-apply" id="txApply">প্রয়োগ করুন</button></div>
+      </section>
+      <div class="tx-add-actions">
+        <button type="button" data-add="income">＋ আয় যোগ</button>
+        <button type="button" data-add="expense">＋ ব্যয় যোগ</button>
+        <button type="button" id="txAddTransfer">⇄ ট্রান্সফার</button>
+      </div>
+      <div class="tx-list">
+        ${Object.keys(grouped).length ? Object.entries(grouped).map(([date,items])=>`
+          <section class="tx-date-group">
+            <div class="tx-day"><span>${dateText(date)}</span><small>${items.length} টি লেনদেন</small></div>
+            ${items.map(renderItem).join('')}
+          </section>
+        `).join('') : `<div class="tx-empty">📭<br>কোনো লেনদেন পাওয়া যায়নি</div>`}
+      </div>
+    </section>
   `);
 
-  document.querySelectorAll('[data-filter]').forEach(b=>
-    b.addEventListener('click',()=>{
-      transactionFilter=b.dataset.filter;
-      transactionsPage();
-    })
-  );
-
-  document.querySelectorAll('[data-add]').forEach(b=>
-    b.addEventListener('click',()=>openEntry(b.dataset.add))
-  );
-
-  bindActions();
-
-  $('transactionSearch')?.addEventListener('input',e=>{
-    const v=e.target.value.toLowerCase();
-    transactionSearchQuery = e.target.value;
-
-    document.querySelectorAll('#transactionList .transaction-card')
-      .forEach(c=>{
-        c.style.display=c.textContent.toLowerCase().includes(v)?'':'none';
-      });
+  $('txFilterToggle')?.addEventListener('click', () => {
+    const panel = $('txFilterPanel');
+    if (panel) panel.hidden = !panel.hidden;
   });
+  document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    transactionFilter = b.dataset.filter;
+    transactionsPage();
+  }));
+  document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => openEntry(b.dataset.add)));
+  $('txAddTransfer')?.addEventListener('click', () => transferForm());
+  $('transactionSearch')?.addEventListener('input', e => {
+    transactionSearchQuery = e.target.value;
+    const value = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.tx-item').forEach(card => {
+      card.hidden = value && !card.textContent.toLowerCase().includes(value);
+    });
+    document.querySelectorAll('.tx-date-group').forEach(group => {
+      group.hidden = !group.querySelector('.tx-item:not([hidden])');
+    });
+  });
+  $('txApply')?.addEventListener('click', () => {
+    transactionDateFrom = $('txDateFrom')?.value || '';
+    transactionDateTo = $('txDateTo')?.value || '';
+    transactionAccountId = $('txAccount')?.value || '';
+    transactionCategoryId = $('txCategory')?.value || '';
+    transactionMemberId = $('txMember')?.value || '';
+    transactionAmountMin = $('txMinAmount')?.value || '';
+    transactionAmountMax = $('txMaxAmount')?.value || '';
+    transactionsPage();
+  });
+  $('txReset')?.addEventListener('click', () => {
+    transactionDateFrom = ''; transactionDateTo = '';
+    transactionAccountId = ''; transactionCategoryId = '';
+    transactionMemberId = ''; transactionAmountMin = ''; transactionAmountMax = '';
+    transactionsPage();
+  });
+  document.querySelectorAll('[data-tx-detail]').forEach(b => b.addEventListener('click', () => {
+    const id = `tx-detail-${b.dataset.txKind}-${b.dataset.txDetail}`;
+    const detail = $(id);
+    if (detail) detail.hidden = !detail.hidden;
+  }));
+  bindActions();
+  document.querySelectorAll('[data-transfer-edit]').forEach(b => b.addEventListener('click', () => editTransfer(Number(b.dataset.transferEdit))));
+  document.querySelectorAll('[data-transfer-delete]').forEach(b => b.addEventListener('click', () => deleteTransfer(Number(b.dataset.transferDelete))));
 }
-
 /* রিসাইকেল বিন */
 async function deleteTransaction(id) {
   const t=await first(
