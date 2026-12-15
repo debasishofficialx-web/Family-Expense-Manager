@@ -1425,7 +1425,7 @@ function routeKeyFromTitle(title) {
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
-    'Shopping List':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
+    'Shopping List':'shopping', 'বাজার লিস্ট':'shopping', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
     'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail'
   };
   return routes[title] || `detail:${title}`;
@@ -2816,7 +2816,7 @@ function openHamburgerMenu() {
         <button data-drawer="reminders" class="drawer-item">⏰ <span>Reminder</span><b>›</b></button>
         <button data-drawer="categories" class="drawer-item">🗂️ <span>Categories</span><b>›</b></button>
         <button data-drawer="calendar" class="drawer-item">📅 <span>Calendar &amp; Scheduled Payments</span><b>›</b></button>
-        <button data-drawer="shopping" class="drawer-item">🛒 <span>Shopping List</span><b>›</b></button>
+        <button data-drawer="shopping" class="drawer-item">🛒 <span>বাজার লিস্ট</span><b>›</b></button>
         <button data-drawer="goals" class="drawer-item">🎯 <span>Savings &amp; Goals</span><b>›</b></button>
         <button data-drawer="financialNotes" class="drawer-item">📝 <span>Financial Notes</span><b>›</b></button>
       </div>
@@ -3079,22 +3079,116 @@ async function financialNotesPage() {
   document.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=async()=>{if(confirm('নোটটি মুছবেন?')){await run('DELETE FROM financial_notes WHERE id=?',[Number(b.dataset.noteDel)]);financialNotesPage();}});
 }
 
-/* Shopping list — পুরোনো shopping_lists ও shopping_items টেবিল ব্যবহার */
+/* Market List — compact unit-based shopping calculator */
+function marketMeta(note) {
+  try { return note ? JSON.parse(note) : {}; } catch { return {}; }
+}
+function marketMoney(paise) {
+  return money(Math.max(0, Number(paise || 0)));
+}
 async function shoppingPage() {
-  const lists=await rows('SELECT * FROM shopping_lists ORDER BY list_date DESC,id DESC');
-  render('Shopping List', `<form class="entry-form" id="shoppingForm"><label>লিস্টের নাম</label><input id="listName" required maxlength="80" placeholder="যেমন: মাসের বাজার"><label>তারিখ</label><input id="listDate" type="date" required value="${today()}"><button class="save-btn">নতুন লিস্ট তৈরি করুন</button></form>
-  <div class="transaction-list">${lists.map(l=>`<article class="transaction-card"><strong>${esc(l.name)}</strong><small>${dateText(l.list_date)} · ${Number(l.is_completed)?'সম্পূর্ণ':'চলমান'}</small><div class="transaction-actions"><button data-list-open="${l.id}">আইটেম দেখুন</button><button data-list-done="${l.id}">${Number(l.is_completed)?'চলমান করুন':'সম্পূর্ণ'}</button></div></article>`).join('')||emptyState('কোনো Shopping List নেই')}</div>`,true);
-  $('shoppingForm').onsubmit=async e=>{e.preventDefault();await run('INSERT INTO shopping_lists(name,list_date) VALUES(?,?)',[$('listName').value.trim(),$('listDate').value]);shoppingPage();};
+  const lists = await rows('SELECT * FROM shopping_lists ORDER BY is_completed ASC,list_date DESC,id DESC');
+  const totals = await Promise.all(lists.map(async list => {
+    const row = await first('SELECT COALESCE(SUM(CASE WHEN is_purchased=1 THEN actual_price_paise ELSE estimated_price_paise END),0) AS total, COUNT(*) AS count FROM shopping_items WHERE list_id=?',[list.id]);
+    return {...list,total:Number(row?.total||0),count:Number(row?.count||0)};
+  }));
+  render('বাজার লিস্ট', `
+    <section class="market-wrap">
+      <div class="market-intro"><strong>বাজারের তালিকা</strong><small>পণ্যের পরিমাণ ও দাম সহজে হিসাব করুন</small></div>
+      <form class="market-create" id="shoppingForm">
+        <input id="listName" required maxlength="80" placeholder="বাজারের নাম (যেমন: আজকের বাজার)">
+        <input id="listDate" type="date" required value="${today()}">
+        <button class="market-primary">নতুন বাজার তৈরি করুন</button>
+      </form>
+      <div class="market-section-title"><strong>সংরক্ষিত বাজার</strong><span>${totals.length} টি</span></div>
+      <div class="market-list-stack">${totals.map(l=>`
+        <article class="market-list-card">
+          <button class="market-list-open" data-list-open="${l.id}">
+            <span class="market-list-info"><strong>${esc(l.name)}</strong><small>${dateText(l.list_date)} · ${l.count} টি পণ্য · ${Number(l.is_completed)?'সম্পন্ন':'চলমান'}</small></span>
+            <span class="market-list-total">${marketMoney(l.total)}</span><span class="market-arrow">›</span>
+          </button>
+          <div class="market-list-actions"><button data-list-done="${l.id}">${Number(l.is_completed)?'আবার চালু করুন':'বাজার সম্পন্ন'}</button></div>
+        </article>`).join('') || `<div class="market-empty">এখনও কোনো বাজারের তালিকা তৈরি হয়নি।</div>`}</div>
+    </section>`,true);
+  $('shoppingForm').onsubmit=async e=>{e.preventDefault();const name=$('listName').value.trim();if(!name)return;await run('INSERT INTO shopping_lists(name,list_date) VALUES(?,?)',[name,$('listDate').value||today()]);shoppingPage();};
   document.querySelectorAll('[data-list-open]').forEach(b=>b.onclick=()=>shoppingItemsPage(Number(b.dataset.listOpen)));
-  document.querySelectorAll('[data-list-done]').forEach(b=>b.onclick=async()=>{await run('UPDATE shopping_lists SET is_completed=CASE WHEN is_completed=1 THEN 0 ELSE 1 END WHERE id=?',[Number(b.dataset.listDone)]);shoppingPage();});
+  document.querySelectorAll('[data-list-done]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.listDone);const l=await first('SELECT is_completed FROM shopping_lists WHERE id=?',[id]);await run('UPDATE shopping_lists SET is_completed=? WHERE id=?',[Number(l?.is_completed)?0:1,id]);shoppingPage();});
 }
 async function shoppingItemsPage(listId) {
   const list=await first('SELECT * FROM shopping_lists WHERE id=?',[listId]);if(!list)return shoppingPage();
   const items=await rows('SELECT * FROM shopping_items WHERE list_id=? ORDER BY id DESC',[listId]);
-  render(list.name, `<form class="entry-form" id="itemForm"><label>আইটেম</label><input id="itemName" required maxlength="100"><label>পরিমাণ</label><input id="itemQty" type="number" min="0.01" step="0.01" value="1"><label>একক</label><input id="itemUnit" maxlength="20" placeholder="কেজি / পিস"><label>আনুমানিক দাম (₹)</label><input id="itemPrice" type="number" min="0" step="0.01" value="0"><button class="save-btn">আইটেম যোগ করুন</button></form><div class="transaction-list">${items.map(i=>`<article class="transaction-card"><strong>${esc(i.item_name)}</strong><small>${i.quantity} ${esc(i.unit||'')} · আনুমানিক ${money(i.estimated_price_paise)}</small><div class="transaction-actions"><button data-item-bought="${i.id}">${Number(i.is_purchased)?'কেনা হয়েছে':'কেনা হয়েছে চিহ্নিত'}</button><button data-item-del="${i.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('এই লিস্টে আইটেম নেই')}</div>`,true);
-  $('itemForm').onsubmit=async e=>{e.preventDefault();const price=toPaise($('itemPrice').value);await run('INSERT INTO shopping_items(list_id,item_name,quantity,unit,estimated_price_paise) VALUES(?,?,?,?,?)',[listId,$('itemName').value.trim(),Number($('itemQty').value)||1,$('itemUnit').value.trim(),price||0]);shoppingItemsPage(listId);};
-  document.querySelectorAll('[data-item-bought]').forEach(b=>b.onclick=async()=>{await run('UPDATE shopping_items SET is_purchased=CASE WHEN is_purchased=1 THEN 0 ELSE 1 END WHERE id=?',[Number(b.dataset.itemBought)]);shoppingItemsPage(listId);});
-  document.querySelectorAll('[data-item-del]').forEach(b=>b.onclick=async()=>{if(confirm('আইটেম মুছবেন?')){await run('DELETE FROM shopping_items WHERE id=?',[Number(b.dataset.itemDel)]);shoppingItemsPage(listId);}});
+  const estimated=items.reduce((s,i)=>s+Number(i.estimated_price_paise||0),0);
+  const actual=items.reduce((s,i)=>s+Number(i.actual_price_paise||0),0);
+  const purchased=items.filter(i=>Number(i.is_purchased)).length;
+  const locked=Number(list.is_completed)===1;
+  render(list.name,`
+    <section class="market-wrap">
+      <div class="market-summary">
+        <div><small>আনুমানিক মোট</small><strong>${marketMoney(estimated)}</strong></div>
+        <div><small>প্রকৃত মোট</small><strong>${marketMoney(actual)}</strong></div>
+        <div><small>কেনা হয়েছে</small><strong>${purchased}/${items.length}</strong></div>
+      </div>
+      ${!locked?`<form class="market-entry" id="itemForm">
+        <div class="market-form-title">নতুন পণ্য যোগ করুন</div>
+        <label>পণ্যের নাম</label><input id="itemName" required maxlength="100" placeholder="যেমন: 🍚 চাল">
+        <div class="market-input-grid">
+          <div><label>দরের টাকা (₹)</label><input id="itemRate" type="number" min="0" step="0.01" value="125" required></div>
+          <div><label>দরের একক</label><select id="rateUnit"><option value="kg">কেজি</option><option value="liter">লিটার</option><option value="piece">পিস</option></select></div>
+        </div>
+        <div class="market-input-grid">
+          <div><label>কেনা পরিমাণ</label><input id="itemQty" type="number" min="0.001" step="0.001" value="1" required></div>
+          <div><label>পরিমাণের একক</label><select id="qtyUnit"><option value="kg">কেজি</option><option value="g" selected>গ্রাম</option><option value="liter">লিটার</option><option value="ml">মিলিলিটার</option><option value="piece">পিস</option></select></div>
+        </div>
+        <div class="market-calc-line"><span>আনুমানিক দাম</span><strong id="marketLiveTotal">₹ 0.00</strong></div>
+        <button class="market-primary">পণ্য যোগ করুন</button>
+      </form>`:`<div class="market-locked-note">এই বাজারটি সম্পন্ন হিসেবে চিহ্নিত। পরিবর্তন করতে তালিকাটি আবার চালু করুন।</div>`}
+      <div class="market-section-title"><strong>পণ্যের হিসাব</strong><span>${items.length} টি পণ্য</span></div>
+      <div class="market-table">
+        <div class="market-table-head"><span>পণ্য</span><span>দর</span><span>পরিমাণ</span><span>মোট</span></div>
+        ${items.map(i=>{const m=marketMeta(i.note);const rateUnitLabel=m.rateUnit==='kg'?'কেজি':m.rateUnit==='liter'?'লিটার':'পিস';const qtyUnitLabel=m.qtyUnit?({g:'গ্রাম',kg:'কেজি',ml:'মিলি',liter:'লিটার',piece:'পিস'}[m.qtyUnit]||m.qtyUnit):(i.unit||'');const rate=m.ratePaise?marketMoney(m.ratePaise):'—';const qty=`${Number(i.quantity||0)} ${qtyUnitLabel}`;const lineTotal=Number(i.is_purchased)?Number(i.actual_price_paise||0):Number(i.estimated_price_paise||0);return `<article class="market-product-row ${Number(i.is_purchased)?'is-bought':''}"><span class="market-product-name">${esc(i.item_name)}${Number(i.is_purchased)?'<small>কেনা হয়েছে</small>':''}</span><span class="market-cell">${rate}<small>/${rateUnitLabel}</small></span><span class="market-cell">${qty}</span><span class="market-product-total">${marketMoney(lineTotal)}</span>${!locked?`<div class="market-product-actions"><button data-item-bought="${i.id}">${Number(i.is_purchased)?'কেনা হয়নি':'কেনা হয়েছে'}</button><button data-item-edit="${i.id}">দাম</button><button data-item-del="${i.id}" class="market-delete">মুছুন</button></div>`:''}</article>`;}).join('')||'<div class="market-empty">এখনও কোনো পণ্য যোগ করা হয়নি।</div>'}
+      </div>
+      <div class="market-grand-total"><span>আনুমানিক মোট</span><strong>${marketMoney(estimated)}</strong><span>প্রকৃত মোট</span><strong>${marketMoney(actual)}</strong></div>
+      ${!locked?`<button class="market-finish" id="finishMarket" ${items.length?'':'disabled'}>বাজার সম্পন্ন করুন</button>`:''}
+    </section>`,true);
+  const calculate=()=>{const rate=Number($('itemRate')?.value||0);const qty=Number($('itemQty')?.value||0);const ru=$('rateUnit')?.value;const qu=$('qtyUnit')?.value;const factors={kg:1000,g:1,liter:1000,ml:1,piece:1};const compatible=(ru==='kg'&&(qu==='kg'||qu==='g'))||(ru==='liter'&&(qu==='liter'||qu==='ml'))||(ru==='piece'&&qu==='piece');let total=0;if(compatible){const baseRate=ru==='kg'||ru==='liter'?rate/factors[ru]:rate;const baseQty=qty*factors[qu];total=baseRate*baseQty;}else if(ru==='piece'&&qu==='piece')total=rate*qty;$('marketLiveTotal').textContent=marketMoney(Math.round(total*100));$('marketLiveTotal').dataset.valid=String(compatible);};
+  ['itemRate','itemQty','rateUnit','qtyUnit'].forEach(id=>$(id)?.addEventListener('input',calculate));calculate();
+  $('itemForm')?.addEventListener('submit',async e=>{e.preventDefault();const rate=Number($('itemRate').value);const qty=Number($('itemQty').value);const ru=$('rateUnit').value;const qu=$('qtyUnit').value;const factors={kg:1000,g:1,liter:1000,ml:1,piece:1};const compatible=(ru==='kg'&&(qu==='kg'||qu==='g'))||(ru==='liter'&&(qu==='liter'||qu==='ml'))||(ru==='piece'&&qu==='piece');if(!compatible){alert('দরের একক ও পরিমাণের একক মিলছে না।');return;}const normalized=(ru==='kg'||ru==='liter')?rate/factors[ru]:rate;const baseQty=qty*factors[qu];const totalPaise=Math.round(normalized*baseQty*100);const meta=JSON.stringify({ratePaise:Math.round(rate*100),rateUnit:ru,qtyUnit:qu});await run('INSERT INTO shopping_items(list_id,item_name,quantity,unit,estimated_price_paise,actual_price_paise,note) VALUES(?,?,?,?,?,?,?)',[listId,$('itemName').value.trim(),qty,qu,totalPaise,0,meta]);shoppingItemsPage(listId);});
+  document.querySelectorAll('[data-item-bought]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.itemBought);const item=await first('SELECT * FROM shopping_items WHERE id=?',[id]);if(!item)return;const isBought=Number(item.is_purchased)===1;if(!isBought){const suggested=(Number(item.estimated_price_paise||0)/100).toFixed(2);const entered=prompt('প্রকৃত কেনা দাম (₹)',suggested);if(entered===null)return;const paise=toPaise(entered);if(paise===null){alert('সঠিক দাম লিখুন।');return;}await run('UPDATE shopping_items SET is_purchased=1,actual_price_paise=? WHERE id=?',[paise,id]);}else{await run('UPDATE shopping_items SET is_purchased=0 WHERE id=?',[id]);}shoppingItemsPage(listId);});
+  document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.itemEdit);const item=await first('SELECT * FROM shopping_items WHERE id=?',[id]);if(!item)return;const entered=prompt('প্রকৃত কেনা দাম (₹)',(Number(item.actual_price_paise||item.estimated_price_paise||0)/100).toFixed(2));if(entered===null)return;const paise=toPaise(entered);if(paise===null){alert('সঠিক দাম লিখুন।');return;}await run('UPDATE shopping_items SET actual_price_paise=?,is_purchased=1 WHERE id=?',[paise,id]);shoppingItemsPage(listId);});
+  document.querySelectorAll('[data-item-del]').forEach(b=>b.onclick=async()=>{if(confirm('এই পণ্যটি মুছবেন?')){await run('DELETE FROM shopping_items WHERE id=?',[Number(b.dataset.itemDel)]);shoppingItemsPage(listId);}});
+  $('finishMarket')?.addEventListener('click',async()=>{
+    const bought=await rows('SELECT * FROM shopping_items WHERE list_id=? AND is_purchased=1',[listId]);
+    const total=bought.reduce((sum,item)=>sum+Number(item.actual_price_paise||0),0);
+    if(!bought.length||total<=0){alert('বাজার সম্পন্ন করার আগে অন্তত একটি পণ্য কেনা হয়েছে চিহ্নিত করে প্রকৃত দাম লিখুন।');return;}
+    const accounts=await activeAccounts();
+    if(!accounts.length){alert('ব্যয় এন্ট্রি তৈরির জন্য আগে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।');return;}
+    const accountChoices=accounts.map((a,i)=>`${i+1}. ${a.name}`).join('\\n');
+    const accountChoice=prompt(`বাজারের ব্যয় কোন অ্যাকাউন্ট থেকে হয়েছে?\\n${accountChoices}`, '1');
+    if(accountChoice===null)return;
+    const account=accounts[Number(accountChoice)-1];
+    if(!account){alert('সঠিক অ্যাকাউন্ট নম্বর দিন।');return;}
+    const expenseCategories=await rows("SELECT id,name FROM categories WHERE category_type='expense' ORDER BY id");
+    const category=expenseCategories[0]||null;
+    if(!confirm(`প্রকৃত বাজার খরচ ${marketMoney(total)}। এটি ${account.name} অ্যাকাউন্টে একটি ব্যয় এন্ট্রি হিসেবে যোগ হবে। চালিয়ে যাবেন?`))return;
+    try{
+      await run('BEGIN TRANSACTION');
+      const note=`বাজারের তালিকা: ${list.name} · ${bought.length} টি পণ্য`;
+      await run(`INSERT INTO transactions(transaction_type,amount_paise,account_id,category_id,title,note,transaction_date) VALUES('expense',?,?,?,?,?,?)`,[total,account.id,category?.id||null,list.name,note,list.list_date||today()]);
+      const created=await first('SELECT last_insert_rowid() AS id');
+      const txId=Number(created?.id||0);
+      if(!txId)throw new Error('ব্যয় এন্ট্রির আইডি পাওয়া যায়নি');
+      await changeBalance(account.id,-total);
+      await run('UPDATE shopping_items SET expense_transaction_id=? WHERE list_id=? AND is_purchased=1',[txId,listId]);
+      await run('UPDATE shopping_lists SET is_completed=1 WHERE id=?',[listId]);
+      await run('COMMIT');
+      alert('বাজার সম্পন্ন হয়েছে এবং একটি ব্যয় এন্ট্রি তৈরি হয়েছে।');
+      shoppingItemsPage(listId);
+    }catch(error){
+      try{await run('ROLLBACK');}catch{}
+      console.error(error);
+      alert('বাজার সম্পন্ন করা যায়নি: '+error.message);
+    }
+  });
 }
 
 function backupPage() { renderBackupPage(db, render); }
