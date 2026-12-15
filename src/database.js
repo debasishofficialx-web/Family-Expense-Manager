@@ -125,6 +125,38 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   FOREIGN KEY (expense_transaction_id) REFERENCES transactions(id)
 );
 
+CREATE TABLE IF NOT EXISTS market_stores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS market_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  store_id INTEGER NOT NULL,
+  market_date TEXT NOT NULL,
+  total_paise INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'open',
+  transaction_id INTEGER,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (store_id) REFERENCES market_stores(id),
+  FOREIGN KEY (transaction_id) REFERENCES transactions(id)
+);
+
+CREATE TABLE IF NOT EXISTS market_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL,
+  item_name TEXT NOT NULL,
+  rate_paise INTEGER NOT NULL DEFAULT 0,
+  rate_unit TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 1,
+  quantity_unit TEXT NOT NULL,
+  total_paise INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (session_id) REFERENCES market_sessions(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS app_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
