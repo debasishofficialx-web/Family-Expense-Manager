@@ -1,10 +1,11 @@
+
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
 /*
- * Backup-এর তালিকায় নতুন টেবিলগুলো যোগ করা হয়েছে।
- * পুরোনো backup formatVersion 1-ও Restore করা যাবে।
+ * Backup-এর সব টেবিল।
+ * Parent table আগে এবং child table পরে রাখা হয়েছে।
  */
 const BACKUP_TABLES = [
   'family_members',
@@ -16,6 +17,12 @@ const BACKUP_TABLES = [
   'debts',
   'shopping_lists',
   'shopping_items',
+
+  // Market List tables
+  'market_stores',
+  'market_sessions',
+  'market_items',
+
   'app_notes',
   'recycle_bin',
   'reminders',
@@ -26,10 +33,12 @@ const BACKUP_TABLES = [
 ];
 
 /*
- * Foreign key-এর কারণে child table আগে খালি করতে হবে।
- * parent table আগে insert হবে (BACKUP_TABLES-এর ক্রম অনুযায়ী)।
+ * Restore-এর সময় Foreign Key-এর child table আগে
+ * এবং parent table পরে খালি করতে হবে।
  */
 const RESTORE_DELETE_ORDER = [
+  'market_items',
+  'market_sessions',
   'shopping_items',
   'scheduled_payments',
   'transactions',
@@ -43,6 +52,7 @@ const RESTORE_DELETE_ORDER = [
   'savings_goals',
   'financial_notes',
   'user_profile',
+  'market_stores',
   'categories',
   'family_members',
   'accounts'
@@ -52,65 +62,98 @@ const ALLOWED_COLUMNS = {
   family_members: [
     'id', 'name', 'relation', 'created_at'
   ],
+
   accounts: [
     'id', 'name', 'account_type', 'opening_balance_paise',
     'current_balance_paise', 'is_active', 'created_at'
   ],
+
   categories: [
     'id', 'name', 'category_type', 'icon', 'is_active'
   ],
+
   transactions: [
     'id', 'transaction_type', 'amount_paise', 'account_id',
     'category_id', 'member_id', 'title', 'note',
     'transaction_date', 'created_at', 'updated_at', 'is_deleted'
   ],
+
   fund_transfers: [
     'id', 'from_account_id', 'to_account_id', 'amount_paise',
     'note', 'transfer_date', 'created_at'
   ],
+
   budgets: [
     'id', 'category_id', 'budget_amount_paise',
     'month', 'year', 'created_at'
   ],
+
   debts: [
     'id', 'person_name', 'debt_type', 'principal_paise',
     'remaining_paise', 'due_date', 'note', 'created_at'
   ],
+
   shopping_lists: [
     'id', 'name', 'list_date', 'is_completed'
   ],
+
   shopping_items: [
     'id', 'list_id', 'item_name', 'quantity', 'unit',
     'estimated_price_paise', 'actual_price_paise',
     'is_purchased', 'expense_transaction_id', 'note'
   ],
+
+  // Market stores
+  market_stores: [
+    'id', 'name', 'is_active', 'created_at'
+  ],
+
+  // Individual market sessions
+  market_sessions: [
+    'id', 'store_id', 'market_date', 'total_paise',
+    'status', 'transaction_id', 'created_at'
+  ],
+
+  // Products inside each market session
+  market_items: [
+    'id', 'session_id', 'item_name', 'rate_paise',
+    'rate_unit', 'quantity', 'quantity_unit',
+    'total_paise', 'created_at'
+  ],
+
   app_notes: [
     'id', 'title', 'note', 'reminder_date', 'created_at'
   ],
+
   recycle_bin: [
     'id', 'original_table', 'original_id',
     'record_data', 'deleted_at'
   ],
+
   reminders: [
     'id', 'title', 'description', 'reminder_date',
     'reminder_time', 'repeat_type', 'is_completed',
     'is_active', 'created_at', 'updated_at'
   ],
+
   scheduled_payments: [
     'id', 'title', 'amount_paise', 'category_id',
     'account_id', 'due_date', 'repeat_type', 'note',
     'is_paid', 'paid_transaction_id', 'is_active',
     'created_at', 'updated_at'
   ],
+
   savings_goals: [
     'id', 'title', 'target_amount_paise',
     'saved_amount_paise', 'target_date', 'note',
     'is_completed', 'is_active', 'created_at', 'updated_at'
   ],
+
   financial_notes: [
     'id', 'title', 'note', 'note_date',
     'created_at', 'updated_at'
   ],
+
   user_profile: [
     'id', 'name', 'phone', 'email', 'address',
     'avatar', 'created_at', 'updated_at'
@@ -119,6 +162,7 @@ const ALLOWED_COLUMNS = {
 
 function makeFileName() {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+
   return `family-expense-backup-${stamp}.json`;
 }
 
@@ -146,6 +190,7 @@ async function saveBackupFile(filename, jsonText) {
     [jsonText],
     { type: 'application/json;charset=utf-8' }
   );
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
 
@@ -178,7 +223,7 @@ function validateBackup(backup) {
 
   /*
    * পুরোনো backup-এ নতুন টেবিল নাও থাকতে পারে।
-   * অনুপস্থিত নতুন টেবিলকে খালি তালিকা ধরা হবে।
+   * অনুপস্থিত টেবিলকে খালি তালিকা ধরা হবে।
    */
   const normalizedTables = {};
 
@@ -229,7 +274,11 @@ export function renderBackupPage(db, render) {
           <small style="color:#68758c">সব হিসাব ও নতুন ফিচারের তথ্য একটি ফাইলে রাখুন</small>
         </div>
       </div>
-      <button class="save-btn" type="button" id="createBackup" style="margin-top:11px;padding:11px!important">ব্যাকআপ তৈরি করুন</button>
+
+      <button class="save-btn" type="button" id="createBackup" style="margin-top:11px;padding:11px!important">
+        ব্যাকআপ তৈরি করুন
+      </button>
+
       <p id="backupStatus" role="status" aria-live="polite" style="font-size:12px;color:#245b9e;margin:8px 0 0;min-height:16px"></p>
     </section>
 
@@ -241,13 +290,25 @@ export function renderBackupPage(db, render) {
           <small style="color:#68758c">আগের JSON ফাইল থেকে হিসাব ফিরিয়ে আনুন</small>
         </div>
       </div>
+
       <label for="restoreFile" style="margin-top:10px">ব্যাকআপ ফাইল নির্বাচন করুন</label>
+
       <input id="restoreFile" type="file" accept=".json,application/json">
-      <button class="save-btn" type="button" id="restoreBackup" style="margin-top:5px;padding:11px!important">Restore করুন</button>
+
+      <button class="save-btn" type="button" id="restoreBackup" style="margin-top:5px;padding:11px!important">
+        Restore করুন
+      </button>
+
       <p id="restoreStatus" role="status" aria-live="polite" style="font-size:12px;color:#68758c;margin:8px 0 0;min-height:16px"></p>
-      <p style="font-size:11px;color:#b45309;margin:8px 0 0">সতর্কতা: Restore করলে বর্তমান ডেটা নির্বাচিত ব্যাকআপের ডেটা দিয়ে প্রতিস্থাপিত হবে।</p>
+
+      <p style="font-size:11px;color:#b45309;margin:8px 0 0">
+        সতর্কতা: Restore করলে বর্তমান ডেটা নির্বাচিত ব্যাকআপের ডেটা দিয়ে প্রতিস্থাপিত হবে।
+      </p>
     </section>
-    <p style="font-size:11px;color:#77849a;text-align:center;margin:10px 4px">ফোন পরিবর্তন বা অ্যাপ আনইনস্টল করার আগে ব্যাকআপ ফাইলটি অন্য নিরাপদ জায়গায় রাখুন।</p>
+
+    <p style="font-size:11px;color:#77849a;text-align:center;margin:10px 4px">
+      ফোন পরিবর্তন বা অ্যাপ আনইনস্টল করার আগে ব্যাকআপ ফাইলটি অন্য নিরাপদ জায়গায় রাখুন।
+    </p>
   `, false);
 
   const root = document.getElementById('pageContent');
@@ -294,6 +355,7 @@ export function renderBackupPage(db, render) {
 
       const jsonText = JSON.stringify(backup, null, 2);
       const filename = makeFileName();
+
       const message = await saveBackupFile(filename, jsonText);
 
       backupStatus.textContent =
@@ -321,6 +383,7 @@ export function renderBackupPage(db, render) {
     if (!file) {
       restoreStatus.textContent =
         'প্রথমে একটি JSON ব্যাকআপ ফাইল নির্বাচন করুন।';
+
       return;
     }
 
@@ -340,6 +403,7 @@ export function renderBackupPage(db, render) {
 
       const statements = [];
 
+      // প্রথমে সব child table খালি হবে।
       for (const table of RESTORE_DELETE_ORDER) {
         statements.push({
           statement: `DELETE FROM ${table}`,
@@ -348,8 +412,12 @@ export function renderBackupPage(db, render) {
       }
 
       /*
-       * BACKUP_TABLES parent-to-child ক্রমে সাজানো।
-       * তাই family_members/accounts/categories আগে Restore হবে।
+       * Parent-to-child ক্রমে Restore।
+       *
+       * market_sessions-এর জন্য market_stores এবং
+       * transactions আগে Restore হওয়া জরুরি।
+       *
+       * market_items-এর জন্য market_sessions আগে Restore হবে।
        */
       for (const table of BACKUP_TABLES) {
         for (const row of tables[table]) {
@@ -358,6 +426,7 @@ export function renderBackupPage(db, render) {
           if (!columns.length) continue;
 
           const placeholders = columns.map(() => '?').join(',');
+
           const columnSql = columns
             .map(column => `"${column}"`)
             .join(',');
@@ -376,6 +445,7 @@ export function renderBackupPage(db, render) {
         'Restore সফল হয়েছে। অ্যাপ রিফ্রেশ হচ্ছে...';
 
       alert('ব্যাকআপ সফলভাবে Restore হয়েছে।');
+
       window.location.reload();
 
     } catch (error) {
