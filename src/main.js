@@ -3062,15 +3062,183 @@ async function remindersPage() {
 }
 
 /* Calendar & Scheduled Payments */
+function nextScheduledDueDate(value, repeatType) {
+  const parts = String(value || '').slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n)) || !parts[0] || !parts[1] || !parts[2]) return '';
+  const [year, month, day] = parts;
+  if (repeatType === 'weekly') {
+    const date = new Date(year, month - 1, day + 7);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  if (repeatType === 'monthly') {
+    const targetMonth = month; // zero-based month after adding one month
+    const targetYear = year + Math.floor(targetMonth / 12);
+    const normalizedMonth = targetMonth % 12;
+    const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+    const date = new Date(targetYear, normalizedMonth, Math.min(day, lastDay));
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  if (repeatType === 'yearly') {
+    const targetYear = year + 1;
+    const lastDay = new Date(targetYear, month, 0).getDate();
+    const date = new Date(targetYear, month - 1, Math.min(day, lastDay));
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  return '';
+}
+
+async function markScheduledPaymentPaid(id) {
+  const payment = await first('SELECT * FROM scheduled_payments WHERE id=? AND is_active=1', [id]);
+  if (!payment) return alert('নির্ধারিত পেমেন্টটি পাওয়া যায়নি।');
+  if (Number(payment.is_paid)) return alert('এই পেমেন্টটি আগেই পরিশোধিত হয়েছে।');
+
+  const accounts = await activeAccounts();
+  if (!accounts.length) return alert('প্রথমে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন।');
+
+  let accountId = Number(payment.account_id || 0);
+  let account = accounts.find(item => Number(item.id) === accountId);
+  if (!account) {
+    const choices = accounts.map(item => `${item.id} = ${item.name} (${money(item.current_balance_paise)})`).join('\n');
+    const answer = prompt(`কোন অ্যাকাউন্ট থেকে পেমেন্ট হবে? অ্যাকাউন্টের ID লিখুন:\n${choices}`);
+    if (answer === null) return;
+    accountId = Number(String(answer).trim());
+    account = accounts.find(item => Number(item.id) === accountId);
+    if (!account) return alert('সঠিক অ্যাকাউন্ট নির্বাচন করুন।');
+  }
+
+  const amount = Number(payment.amount_paise || 0);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return alert('পেমেন্টের পরিমাণ সঠিক নয়।');
+  if (Number(account.current_balance_paise || 0) < amount) {
+    return alert(`এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।\nপ্রয়োজন: ${money(amount)}\nবর্তমান ব্যালেন্স: ${money(account.current_balance_paise)}`);
+  }
+
+  const paymentDate = today();
+  const nextDate = nextScheduledDueDate(payment.due_date, payment.repeat_type);
+  const statements = [
+    {
+      statement: `INSERT INTO transactions
+        (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
+        VALUES('expense',?,?,?,NULL,?,?,?)`,
+      values: [amount, accountId, payment.category_id || null,
+        `নির্ধারিত পেমেন্ট — ${payment.title}`,
+        [payment.note || '', `Scheduled Payment ID: ${id}`].filter(Boolean).join(' · '),
+        paymentDate]
+    },
+    {
+      statement: `UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=? AND is_active=1 AND current_balance_paise>=?`,
+      values: [amount, accountId, amount]
+    },
+    {
+      statement: `UPDATE scheduled_payments
+        SET is_paid=1,account_id=?,paid_transaction_id=last_insert_rowid(),updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND is_paid=0 AND is_active=1`,
+      values: [accountId, id]
+    }
+  ];
+
+  if (nextDate) {
+    statements.push({
+      statement: `INSERT INTO scheduled_payments
+        (title,amount_paise,category_id,account_id,due_date,repeat_type,note)
+        VALUES(?,?,?,?,?,?,?)`,
+      values: [payment.title, amount, payment.category_id || null, accountId, nextDate, payment.repeat_type, payment.note || null]
+    });
+  }
+
+  try {
+    await db.executeSet(statements, true);
+    alert(nextDate
+      ? `পেমেন্ট পরিশোধিত হয়েছে।\nলেনদেন ও অ্যাকাউন্টের ব্যালেন্স আপডেট হয়েছে।\nপরবর্তী তারিখ: ${dateText(nextDate)}`
+      : 'পেমেন্ট পরিশোধিত হয়েছে। লেনদেন ও অ্যাকাউন্টের ব্যালেন্স আপডেট হয়েছে।');
+    await calendarPage();
+  } catch (error) {
+    console.error('Scheduled payment settlement error:', error);
+    alert(`পেমেন্ট সম্পন্ন করা যায়নি। ${error?.message || 'আবার চেষ্টা করুন।'}`);
+  }
+}
+
 async function calendarPage() {
-  const list=await rows(`SELECT s.*,c.name AS category_name FROM scheduled_payments s LEFT JOIN categories c ON c.id=s.category_id ORDER BY s.due_date,s.id`);
+  const list=await rows(`
+    SELECT s.*,c.name AS category_name,a.name AS account_name
+    FROM scheduled_payments s
+    LEFT JOIN categories c ON c.id=s.category_id
+    LEFT JOIN accounts a ON a.id=s.account_id
+    WHERE s.is_active=1
+    ORDER BY s.is_paid,s.due_date,s.id
+  `);
   const cats=await rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name");
   const accounts=await activeAccounts();
-  render('Calendar & Scheduled Payments', `<form class="entry-form" id="scheduledForm"><label>পেমেন্টের নাম</label><input id="schTitle" required maxlength="100"><label>পরিমাণ (₹)</label><input id="schAmount" type="number" min="0.01" step="0.01" required><label>তারিখ</label><input id="schDate" type="date" required value="${today()}"><label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><label>অ্যাকাউন্ট</label><select id="schAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><label>পুনরাবৃত্তি</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বার্ষিক</option></select><label>নোট</label><textarea id="schNote" rows="2"></textarea><button class="save-btn">পেমেন্ট নির্ধারণ করুন</button></form>
-  <div class="transaction-list">${list.map(x=>`<article class="transaction-card"><strong>${esc(x.title)}</strong><small>${dateText(x.due_date)} · ${money(x.amount_paise)} · ${esc(x.category_name||'')}</small><p>${esc(x.note||'')}</p><div class="transaction-actions"><button data-sch-paid="${x.id}" ${Number(x.is_paid)?'disabled':''}>${Number(x.is_paid)?'পরিশোধিত':'পরিশোধিত চিহ্নিত'}</button><button data-sch-del="${x.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div>`,true);
-  $('scheduledForm').onsubmit=async e=>{e.preventDefault();const amount=toPaise($('schAmount').value);if(!amount)return alert('সঠিক পরিমাণ দিন।');await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[$('schTitle').value.trim(),amount,$('schCategory').value||null,$('schAccount').value||null,$('schDate').value,$('schRepeat').value,$('schNote').value.trim()]);calendarPage();};
-  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{await run('UPDATE scheduled_payments SET is_paid=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schPaid)]);calendarPage();});
-  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{if(confirm('এই পেমেন্ট মুছবেন?')){await run('DELETE FROM scheduled_payments WHERE id=?',[Number(b.dataset.schDel)]);calendarPage();}});
+  const repeatLabels={none:'একবার',weekly:'সাপ্তাহিক',monthly:'মাসিক',yearly:'বার্ষিক'};
+  const cards=list.map(x=>{
+    const paid=Number(x.is_paid)===1;
+    const overdue=!paid && String(x.due_date||'')<today();
+    const status=paid?'পরিশোধিত':overdue?'বকেয়া': 'অপেক্ষমাণ';
+    const statusClass=paid?'paid':overdue?'overdue':'pending';
+    return `<article class="transaction-card scheduled-payment-card">
+      <div class="scheduled-payment-head"><strong>${esc(x.title)}</strong><span class="scheduled-payment-status ${statusClass}">${status}</span></div>
+      <small>${dateText(x.due_date)} · ${money(x.amount_paise)} · ${esc(x.category_name||'ক্যাটাগরি নেই')}</small>
+      <small>অ্যাকাউন্ট: ${esc(x.account_name||'পরিশোধের সময় নির্বাচন হবে')} · ${repeatLabels[x.repeat_type]||'একবার'}</small>
+      ${x.note?`<p>${esc(x.note)}</p>`:''}
+      ${paid?'<small class="scheduled-payment-done-note">এই পেমেন্টের Expense লেনদেন তৈরি হয়েছে।</small>':''}
+      <div class="transaction-actions">
+        <button data-sch-paid="${x.id}" ${paid?'disabled':''}>${paid?'পরিশোধিত':'পরিশোধ করুন'}</button>
+        <button data-sch-del="${x.id}" class="danger-action">মুছুন</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  render('Calendar & Scheduled Payments', `<style>
+    .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}
+    .scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}
+    .scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}
+    .scheduled-payment-status.paid{background:#e8f7ef;color:#138451}
+    .scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}
+    .scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}
+    .scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}
+    .scheduled-payment-card .scheduled-payment-done-note{color:#138451;font-weight:700}
+    .scheduled-payment-card .transaction-actions{margin-top:9px}
+    .scheduled-payment-card button:disabled{opacity:.65;cursor:default}
+  </style>
+  <form class="entry-form" id="scheduledForm">
+    <label>পেমেন্টের নাম</label><input id="schTitle" required maxlength="100">
+    <label>পরিমাণ (₹)</label><input id="schAmount" type="number" min="0.01" step="0.01" required>
+    <label>তারিখ</label><input id="schDate" type="date" required value="${today()}">
+    <label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+    <label>অ্যাকাউন্ট</label><select id="schAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`).join('')}</select>
+    <label>পুনরাবৃত্তি</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বার্ষিক</option></select>
+    <label>নোট</label><textarea id="schNote" rows="2"></textarea>
+    <button class="save-btn">পেমেন্ট নির্ধারণ করুন</button>
+  </form>
+  <div class="section-heading"><h3>নির্ধারিত পেমেন্ট (${list.length})</h3></div>
+  <div class="transaction-list">${cards||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div>`,true);
+
+  $('scheduledForm').onsubmit=async e=>{
+    e.preventDefault();
+    const amount=toPaise($('schAmount').value);
+    const title=$('schTitle').value.trim();
+    const dueDate=$('schDate').value;
+    if(!title)return alert('পেমেন্টের নাম লিখুন।');
+    if(!amount||amount<=0)return alert('সঠিক পরিমাণ দিন।');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))return alert('সঠিক তারিখ নির্বাচন করুন।');
+    try{
+      await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[
+        title,amount,$('schCategory').value||null,$('schAccount').value||null,dueDate,$('schRepeat').value,$('schNote').value.trim()
+      ]);
+      await calendarPage();
+    }catch(error){console.error('Scheduled payment save error:',error);alert(`পেমেন্ট নির্ধারণ করা যায়নি। ${error?.message||''}`);}
+  };
+  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    await markScheduledPaymentPaid(Number(b.dataset.schPaid));
+  });
+  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('এই নির্ধারিত পেমেন্টটি তালিকা থেকে সরাবেন? ইতিমধ্যে তৈরি হওয়া Expense লেনদেন ও অ্যাকাউন্টের হিসাব অপরিবর্তিত থাকবে।'))return;
+    try{
+      await run('UPDATE scheduled_payments SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schDel)]);
+      await calendarPage();
+    }catch(error){console.error('Scheduled payment delete error:',error);alert(`পেমেন্ট সরানো যায়নি। ${error?.message||''}`);}
+  });
 }
 
 /* Savings & Goals */
