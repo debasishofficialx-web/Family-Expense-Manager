@@ -3339,8 +3339,8 @@ async function goalsPage() {
       .savings-page textarea{height:54px;resize:vertical}
       .savings-page .wide{grid-column:1/-1}
       .savings-primary,.savings-action{border:0;border-radius:8px;padding:8px 9px;background:#102b5c;color:#fff;font-size:11px;font-weight:950}
-      .savings-action{background:#eaf1ff;color:#174b9b;min-width:0;min-height:43px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
-      .savings-action .savings-action-icon{font-size:16px;font-weight:950}
+      .savings-action{background:#eaf1ff;color:#174b9b;min-width:0;min-height:30px;height:30px;padding:4px 3px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;line-height:1.15;white-space:nowrap}
+      .savings-action .savings-action-icon{font-size:14px;font-weight:950;line-height:1;flex:0 0 auto}
       .savings-action.withdraw{background:#e9f7ef;color:#087542}
       .savings-action.delete{background:#fdecef;color:#c43d4b}
       .savings-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
