@@ -2829,7 +2829,6 @@ function openHamburgerMenu() {
         <button data-drawer="reminders" class="drawer-item">⏰ <span>Reminder</span><b>›</b></button>
         <button data-drawer="categories" class="drawer-item">🗂️ <span>Categories</span><b>›</b></button>
         <button data-drawer="calendar" class="drawer-item">📅 <span>Calendar &amp; Scheduled Payments</span><b>›</b></button>
-        <button data-drawer="shopping" class="drawer-item">🛒 <span>Shopping List</span><b>›</b></button>
         <button data-drawer="marketPrices" class="drawer-item">🏷️ <span>বাজার তালিকা</span><b>›</b></button>
         <button data-drawer="goals" class="drawer-item">🎯 <span>Savings &amp; Goals</span><b>›</b></button>
         <button data-drawer="financialNotes" class="drawer-item">📝 <span>Financial Notes</span><b>›</b></button>
@@ -3102,8 +3101,10 @@ async function marketPriceListPage() {
     .map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   render('বাজারের দাম', `
     <section class="market-price-page">
-      <div class="market-price-search"><span aria-hidden="true">⌕</span><input id="marketPriceSearch" type="search" placeholder="পণ্যের নাম খুঁজুন..." autocomplete="off"></div>
-      <button type="button" class="market-price-add-toggle" id="marketPriceAddToggle">＋ নতুন পণ্য</button>
+      <div class="market-price-tools">
+        <label class="market-price-search"><span aria-hidden="true">⌕</span><input id="marketPriceSearch" type="search" placeholder="পণ্যের নাম খুঁজুন..." autocomplete="off"></label>
+        <button type="button" class="market-price-add-toggle" id="marketPriceAddToggle">＋ নতুন পণ্য</button>
+      </div>
       <form id="marketPriceForm" class="market-price-form" hidden>
         <input type="hidden" id="marketPriceId">
         <label>পণ্যের নাম<input id="marketPriceName" maxlength="80" required placeholder="যেমন: চাল"></label>
@@ -3119,13 +3120,14 @@ async function marketPriceListPage() {
     </section>
     <style>
       .market-price-page{display:flex;flex-direction:column;gap:9px;padding-bottom:14px}
-      .market-price-search{height:42px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border:1px solid #dbe5f2;border-radius:11px;box-shadow:0 2px 7px #102b5c0a}
+      .market-price-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+      .market-price-search{height:42px;min-width:0;display:flex;align-items:center;gap:8px;padding:0 10px;background:#fff;border:1px solid #dbe5f2;border-radius:11px;box-shadow:0 2px 7px #102b5c0a}
       .market-price-search span{font-size:23px;color:#77849a;line-height:1}
-      .market-price-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;padding:0!important;font-size:14px}
-      .market-price-add-toggle{align-self:flex-end;border:0;border-radius:9px;padding:8px 12px;background:#102b5c;color:#fff;font-weight:800;font-size:12px}
+      .market-price-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;padding:0!important;font-size:13px;font-weight:700}
+      .market-price-add-toggle{min-width:112px;border:0;border-radius:9px;padding:8px 10px;background:#102b5c;color:#fff;font-weight:850;font-size:12px;white-space:nowrap}
       .market-price-form{padding:11px;background:#fff;border:1px solid #dbe5f2;border-radius:11px;display:grid;gap:8px}
       .market-price-form[hidden]{display:none}
-      .market-price-form label{display:grid;gap:4px;font-size:11px;color:#68778d;font-weight:750}
+      .market-price-form label{display:grid;gap:4px;font-size:11px;color:#53647c;font-weight:850}
       .market-price-form input,.market-price-form select{width:100%;min-width:0;height:37px;border:1px solid #dce5f0;border-radius:8px;padding:0 9px;background:#fff;color:#172b4d;font-size:13px}
       .market-price-form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       .market-price-form-actions{display:flex;justify-content:flex-end;gap:7px}
@@ -3136,11 +3138,11 @@ async function marketPriceListPage() {
       .market-price-row:last-child{border-bottom:0}
       .market-price-name{font-size:13px;font-weight:750;color:#172b4d;overflow-wrap:anywhere}
       .market-price-amount{font-size:13px;font-weight:850;color:#102b5c;white-space:nowrap;font-variant-numeric:tabular-nums}
-      .market-price-amount small{font-size:10px;color:#75839a;font-weight:650;margin-left:3px}
+      .market-price-amount small{font-size:10px;color:#596b83;font-weight:850;margin-left:3px}
       .market-price-actions{display:flex;gap:4px}
-      .market-price-actions button{border:0;background:#f0f4fa;color:#365477;border-radius:6px;padding:5px 7px;font-size:10px;font-weight:750}
+      .market-price-actions button{border:0;background:#f0f4fa;color:#365477;border-radius:6px;padding:5px 7px;font-size:10px;font-weight:900}
       .market-price-actions .delete{color:#bd4350}
-      .market-price-date{grid-column:1/-1;margin-top:-4px;font-size:9px;color:#8995a7}
+      .market-price-date{grid-column:1/-1;margin-top:-4px;font-size:10px;color:#718096;font-weight:800}
       .market-price-empty{padding:22px 12px;text-align:center;color:#8995a7;font-size:12px}
     </style>
   `, true, true, 'marketPrices');
