@@ -6,7 +6,7 @@ import {
 
 const DATABASE_NAME = 'family_expense_manager';
 const DATABASE_VERSION = 1;
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 
@@ -223,6 +223,20 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS savings_goal_transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  goal_id INTEGER NOT NULL,
+  account_id INTEGER NOT NULL,
+  movement_type TEXT NOT NULL
+    CHECK(movement_type IN ('deposit','withdrawal')),
+  amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
+  movement_date TEXT NOT NULL,
+  note TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (goal_id) REFERENCES savings_goals(id),
+  FOREIGN KEY (account_id) REFERENCES accounts(id)
+);
+
 CREATE TABLE IF NOT EXISTS financial_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -262,6 +276,10 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_payments_due
   ON scheduled_payments(due_date);
 CREATE INDEX IF NOT EXISTS idx_savings_goals_active
   ON savings_goals(is_active);
+CREATE INDEX IF NOT EXISTS idx_savings_goal_transactions_goal
+  ON savings_goal_transactions(goal_id, movement_date, id);
+CREATE INDEX IF NOT EXISTS idx_savings_goal_transactions_account
+  ON savings_goal_transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_financial_notes_date
   ON financial_notes(note_date);
 `;
@@ -335,6 +353,14 @@ async function applyMigrations(db) {
     await db.run(
       'INSERT INTO schema_migrations (version) VALUES (?)',
       [2]
+    );
+  }
+
+  if (currentVersion < 3) {
+    // Savings deposit/withdrawal history; existing savings goals remain untouched.
+    await db.run(
+      'INSERT INTO schema_migrations (version) VALUES (?)',
+      [3]
     );
   }
 }
