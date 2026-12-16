@@ -2291,7 +2291,7 @@ async function deleteTransaction(id) {
 
 async function recycleBinPage() {
   const deleted=await rows(
-    "SELECT * FROM recycle_bin WHERE original_table='transactions' ORDER BY deleted_at DESC,id DESC"
+    "SELECT * FROM recycle_bin WHERE original_table IN ('transactions','savings_goals') ORDER BY deleted_at DESC,id DESC"
   );
 
   render('রিসাইকেল বিন',
@@ -2299,25 +2299,30 @@ async function recycleBinPage() {
       ? deleted.map(item=>{
           let r={};
           try { r=JSON.parse(item.record_data); } catch {}
-
+          if(item.original_table==='savings_goals'){
+            return `
+              <article class="transaction-card">
+                <div class="transaction-card-main">
+                  <div class="transaction-card-icon expense">🎯</div>
+                  <div class="transaction-card-info"><strong>${esc(r.title||'সঞ্চয়ের লক্ষ্য')}</strong><small>সঞ্চয়ের লক্ষ্য · ${dateText(item.deleted_at?.slice(0,10))}</small></div>
+                  <strong>${money(r.target_amount_paise)}</strong>
+                </div>
+                <div class="transaction-actions">
+                  <button data-restore-goal="${item.id}">ফিরিয়ে আনুন</button>
+                  <button class="danger-action" data-permanent-goal="${item.id}">স্থায়ীভাবে মুছুন</button>
+                </div>
+              </article>`;
+          }
           return `
             <article class="transaction-card">
               <div class="transaction-card-main">
                 <div class="transaction-card-icon expense">♲</div>
-
-                <div class="transaction-card-info">
-                  <strong>${esc(r.title||'লেনদেন')}</strong>
-                  <small>${dateText(r.transaction_date)}</small>
-                </div>
-
+                <div class="transaction-card-info"><strong>${esc(r.title||'লেনদেন')}</strong><small>${dateText(r.transaction_date)}</small></div>
                 <strong>${money(r.amount_paise)}</strong>
               </div>
-
               <div class="transaction-actions">
                 <button data-restore="${item.id}">ফিরিয়ে আনুন</button>
-                <button class="danger-action" data-permanent="${item.id}">
-                  স্থায়ীভাবে মুছুন
-                </button>
+                <button class="danger-action" data-permanent="${item.id}">স্থায়ীভাবে মুছুন</button>
               </div>
             </article>`;
         }).join('')
@@ -2328,10 +2333,45 @@ async function recycleBinPage() {
   document.querySelectorAll('[data-restore]').forEach(b=>
     b.addEventListener('click',()=>restoreTransaction(Number(b.dataset.restore)))
   );
-
   document.querySelectorAll('[data-permanent]').forEach(b=>
     b.addEventListener('click',()=>permanentlyDelete(Number(b.dataset.permanent)))
   );
+  document.querySelectorAll('[data-restore-goal]').forEach(b=>
+    b.addEventListener('click',()=>restoreSavingsGoal(Number(b.dataset.restoreGoal)))
+  );
+  document.querySelectorAll('[data-permanent-goal]').forEach(b=>
+    b.addEventListener('click',()=>permanentlyDeleteSavingsGoal(Number(b.dataset.permanentGoal)))
+  );
+}
+
+async function restoreSavingsGoal(id) {
+  const item=await first("SELECT * FROM recycle_bin WHERE id=? AND original_table='savings_goals'",[id]);
+  if(!item)return;
+  try{
+    const goal=await first('SELECT id FROM savings_goals WHERE id=?',[item.original_id]);
+    if(!goal)throw new Error('লক্ষ্যের মূল রেকর্ড পাওয়া যায়নি; ইতিহাস নিরাপদ রাখতে Restore বন্ধ রাখা হয়েছে।');
+    await db.executeSet([
+      {statement:'UPDATE savings_goals SET is_active=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',values:[item.original_id]},
+      {statement:'DELETE FROM recycle_bin WHERE id=?',values:[id]}
+    ],true);
+    alert('সঞ্চয়ের লক্ষ্য ও তার ইতিহাস ফিরিয়ে আনা হয়েছে।');
+    await recycleBinPage();
+  }catch(error){console.error(error);alert('লক্ষ্য ফিরিয়ে আনা যায়নি: '+error.message);}
+}
+
+async function permanentlyDeleteSavingsGoal(id) {
+  if(!confirm('এই সঞ্চয়ের লক্ষ্য ও তার সম্পূর্ণ জমা-তোলার ইতিহাস স্থায়ীভাবে মুছে ফেলবেন?'))return;
+  const item=await first("SELECT * FROM recycle_bin WHERE id=? AND original_table='savings_goals'",[id]);
+  if(!item)return;
+  try{
+    await db.executeSet([
+      {statement:'DELETE FROM savings_goal_transactions WHERE goal_id=?',values:[item.original_id]},
+      {statement:'DELETE FROM savings_goals WHERE id=? AND is_active=0',values:[item.original_id]},
+      {statement:'DELETE FROM recycle_bin WHERE id=?',values:[id]}
+    ],true);
+    alert('সঞ্চয়ের লক্ষ্য ও তার ইতিহাস স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+    await recycleBinPage();
+  }catch(error){console.error(error);alert('স্থায়ীভাবে মুছতে সমস্যা হয়েছে: '+error.message);}
 }
 
 async function restoreTransaction(id) {
@@ -3291,32 +3331,41 @@ async function goalsPage() {
     <style>
       .savings-page{display:grid;gap:10px;padding-bottom:12px}
       .savings-create,.savings-card,.savings-history{background:#fff;border:1px solid #e1e9f4;border-radius:13px;padding:11px;box-shadow:0 3px 10px #183c700c}
-      .savings-create h3,.savings-history h4{margin:0 0 8px;color:#102b5c;font-size:13px;font-weight:900}
+      .savings-create h3,.savings-history h4{margin:0 0 8px;color:#102b5c;font-size:14px;font-weight:950}
       .savings-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-      .savings-page label{display:grid;gap:4px;color:#53647c;font-size:10px;font-weight:850}
-      .savings-page input,.savings-page select,.savings-page textarea{width:100%;min-width:0;height:37px;padding:7px 9px;border:1px solid #dce5f0;border-radius:8px;background:#fff;color:#172b4d;font-size:12px}
+      .savings-page label{display:grid;gap:4px;color:#53647c;font-size:11px;font-weight:950}
+      .savings-page input,.savings-page select,.savings-page textarea{width:100%;min-width:0;height:39px;padding:7px 9px;border:1px solid #dce5f0;border-radius:8px;background:#fff;color:#172b4d;font-size:12px;font-weight:750}
       .savings-page textarea{height:54px;resize:vertical}
       .savings-page .wide{grid-column:1/-1}
-      .savings-primary,.savings-action{border:0;border-radius:8px;padding:8px 11px;background:#102b5c;color:#fff;font-size:11px;font-weight:900}
-      .savings-action{background:#eaf1ff;color:#174b9b}
+      .savings-primary,.savings-action{border:0;border-radius:8px;padding:8px 9px;background:#102b5c;color:#fff;font-size:11px;font-weight:950}
+      .savings-action{background:#eaf1ff;color:#174b9b;min-width:0;min-height:43px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+      .savings-action .savings-action-icon{font-size:16px;font-weight:950}
       .savings-action.withdraw{background:#e9f7ef;color:#087542}
+      .savings-action.delete{background:#fdecef;color:#c43d4b}
       .savings-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-      .savings-card-head strong{font-size:13px;color:#142f58}
-      .savings-card-head small{font-size:10px;color:#718096}
-      .savings-amount{margin-top:7px;font-size:12px;font-weight:900;color:#102b5c}
+      .savings-card-head strong{font-size:14px;color:#142f58;font-weight:950}
+      .savings-card-head small{font-size:11px;color:#66758a;font-weight:850;text-align:right}
+      .savings-amount{margin-top:7px;font-size:13px;font-weight:950;color:#102b5c}
       .savings-progress{height:7px;background:#e8eef7;border-radius:8px;overflow:hidden;margin:7px 0}
       .savings-progress span{display:block;height:100%;background:#159b65;border-radius:8px}
-      .savings-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+      .savings-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:9px}
+      .savings-edit-form{display:none;margin-top:9px;padding-top:9px;border-top:1px solid #edf1f6}
+      .savings-edit-form.open{display:grid;gap:7px}
       .savings-move-form{display:none;margin-top:9px;padding-top:9px;border-top:1px solid #edf1f6}
       .savings-move-form.open{display:grid;gap:7px}
       .savings-move-actions{display:flex;justify-content:flex-end;gap:6px}
-      .savings-history-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #edf1f6;font-size:11px}
+      .savings-history-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f6;font-size:12px}
       .savings-history-row:last-child{border-bottom:0}
-      .savings-history-row strong{display:block;color:#1a365e}
-      .savings-history-row small{display:block;margin-top:3px;color:#77849a}
-      .savings-deposit{color:#087542;font-weight:900;white-space:nowrap}
-      .savings-withdraw{color:#bd4350;font-weight:900;white-space:nowrap}
-      .savings-empty{padding:15px;text-align:center;color:#8290a3;font-size:12px}
+      .savings-history-row strong{display:block;color:#1a365e;font-weight:950}
+      .savings-history-row small{display:block;margin-top:3px;color:#64748b;font-weight:850}
+      .savings-deposit{color:#087542;font-weight:950;white-space:nowrap}
+      .savings-withdraw{color:#bd4350;font-weight:950;white-space:nowrap}
+      .savings-empty{padding:15px;text-align:center;color:#66758a;font-size:12px;font-weight:850}
+      .savings-detail-card{background:#fff;border:1px solid #e1e9f4;border-radius:13px;padding:13px;box-shadow:0 3px 10px #183c700c}
+      .savings-detail-title{font-size:17px;font-weight:950;color:#102b5c}
+      .savings-detail-meta{font-size:12px;font-weight:850;color:#52647d;margin-top:5px}
+      .savings-detail-total{font-size:16px;font-weight:950;color:#102b5c;margin-top:12px}
+      @media(max-width:360px){.savings-action{font-size:9px;padding:6px 2px}.savings-action .savings-action-icon{font-size:14px}}
     </style>
     <section class="savings-page">
       <form class="savings-create" id="goalForm">
@@ -3325,10 +3374,8 @@ async function goalsPage() {
           <label class="wide">লক্ষ্যের নাম<input id="goalTitle" required maxlength="100" placeholder="যেমন: নতুন ফোন কেনা"></label>
           <label>লক্ষ্যমাত্রা (₹)<input id="goalTarget" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="50000"></label>
           <label>লক্ষ্যের তারিখ<input id="goalDate" type="date"></label>
-          <label class="wide">নোট<textarea id="goalNote" rows="2" placeholder="ঐচ্ছিক"></textarea></label>
         </div>
-        <p style="margin:7px 0;color:#77849a;font-size:10px">সঞ্চয়ের বর্তমান টাকা অ্যাকাউন্ট থেকে জমা করলে হিসাব হবে।</p>
-        <button class="savings-primary" type="submit">লক্ষ্য তৈরি করুন</button>
+        <button class="savings-primary" type="submit" style="margin-top:9px">লক্ষ্য তৈরি করুন</button>
       </form>
 
       <div class="savings-goal-list">
@@ -3339,30 +3386,30 @@ async function goalsPage() {
           return `
             <article class="savings-card">
               <div class="savings-card-head"><strong>${esc(g.title)}</strong><small>${g.target_date?`লক্ষ্যের তারিখ: ${dateText(g.target_date)}`:'তারিখ নির্ধারিত নয়'}</small></div>
-              <div class="savings-amount">${money(saved)} <span style="color:#8290a3;font-weight:700">/ ${money(target)}</span> · ${pct}%</div>
+              <div class="savings-amount">${money(saved)} <span style="color:#718096;font-weight:900">/ ${money(target)}</span> · ${pct}%</div>
               <div class="savings-progress"><span style="width:${pct}%"></span></div>
               <div class="savings-actions">
-                <button type="button" class="savings-action" data-savings-open="${g.id}" data-movement="deposit">＋ টাকা জমা</button>
-                <button type="button" class="savings-action withdraw" data-savings-open="${g.id}" data-movement="withdrawal">− টাকা তুলুন</button>
-                <button type="button" class="savings-action" data-savings-history="${g.id}">ইতিহাস (${goalHistory.length})</button>
-                <button type="button" class="savings-action" data-goal-del="${g.id}">মুছুন</button>
+                <button type="button" class="savings-action" data-savings-open="${g.id}" data-movement="deposit"><span class="savings-action-icon">＋</span>টাকা জমা</button>
+                <button type="button" class="savings-action withdraw" data-savings-open="${g.id}" data-movement="withdrawal"><span class="savings-action-icon">−</span>টাকা তোলা</button>
+                <button type="button" class="savings-action" data-goal-edit="${g.id}"><span class="savings-action-icon">✎</span>এডিট</button>
+                <button type="button" class="savings-action delete" data-goal-del="${g.id}"><span class="savings-action-icon">▤</span>ডিলিট</button>
+                <button type="button" class="savings-action" data-savings-history="${g.id}" aria-label="ইতিহাস দেখুন"><span class="savings-action-icon">➜</span>ইতিহাস</button>
               </div>
+              <form class="savings-edit-form" id="savingsEdit-${g.id}" data-goal-id="${g.id}">
+                <strong style="font-size:12px;color:#173a6c;font-weight:950">লক্ষ্য পরিবর্তন</strong>
+                <label>লক্ষ্যের নাম<input class="edit-title" maxlength="100" required value="${esc(g.title)}"></label>
+                <label>লক্ষ্যমাত্রা (₹)<input class="edit-target" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${(target/100).toFixed(2)}"></label>
+                <label>লক্ষ্যের তারিখ<input class="edit-date" type="date" value="${esc(g.target_date||'')}"></label>
+                <div class="savings-move-actions"><button type="button" class="savings-action" data-goal-edit-cancel="${g.id}">বাতিল</button><button type="submit" class="savings-primary">সংরক্ষণ</button></div>
+              </form>
               <form class="savings-move-form" id="savingsMove-${g.id}" data-goal-id="${g.id}">
-                <strong class="move-heading" style="font-size:11px;color:#173a6c">সঞ্চয়ে টাকা জমা</strong>
+                <strong class="move-heading" style="font-size:12px;color:#173a6c;font-weight:950">সঞ্চয়ে টাকা জমা</strong>
                 <label>অ্যাকাউন্ট<select class="move-account" required><option value="">অ্যাকাউন্ট নির্বাচন করুন</option>${accountOptions}</select></label>
                 <label>পরিমাণ (₹)<input class="move-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="1000"></label>
                 <label>তারিখ<input class="move-date" type="date" value="${today()}" required></label>
                 <label>নোট<input class="move-note" maxlength="200" placeholder="ঐচ্ছিক"></label>
                 <div class="savings-move-actions"><button type="button" class="savings-action" data-savings-cancel="${g.id}">বাতিল</button><button type="submit" class="savings-primary">সংরক্ষণ</button></div>
               </form>
-              <div class="savings-history" id="savingsHistory-${g.id}" hidden>
-                <h4>জমা ও তোলার ইতিহাস</h4>
-                ${goalHistory.map(h=>`
-                  <div class="savings-history-row">
-                    <div><strong>${h.movement_type==='deposit'?'টাকা জমা':'টাকা তোলা'} · ${esc(h.account_name||'অ্যাকাউন্ট')}</strong><small>${dateText(h.movement_date)}${h.note?' · '+esc(h.note):''}</small></div>
-                    <span class="${h.movement_type==='deposit'?'savings-deposit':'savings-withdraw'}">${h.movement_type==='deposit'?'+':'−'}${money(h.amount_paise)}</span>
-                  </div>`).join('')||'<div class="savings-empty">এখনও কোনো জমা বা তোলার ইতিহাস নেই।</div>'}
-              </div>
             </article>`;
         }).join('')||'<div class="savings-empty">এখনও কোনো সঞ্চয়ের লক্ষ্য তৈরি করা হয়নি।</div>'}
       </div>
@@ -3374,15 +3421,15 @@ async function goalsPage() {
     const title=$('goalTitle').value.trim(), target=toPaise($('goalTarget').value);
     if(!title||target===null||target<=0)return alert('লক্ষ্যের নাম ও সঠিক লক্ষ্যমাত্রা দিন।');
     try{
-      await run('INSERT INTO savings_goals(title,target_amount_paise,saved_amount_paise,target_date,note) VALUES(?,?,?,?,?)',
-        [title,target,0,$('goalDate').value||null,$('goalNote').value.trim()]);
+      await run('INSERT INTO savings_goals(title,target_amount_paise,saved_amount_paise,target_date) VALUES(?,?,?,?)',
+        [title,target,0,$('goalDate').value||null]);
       await goalsPage();
     }catch(error){console.error(error);alert('লক্ষ্য তৈরি করা যায়নি: '+error.message);}
   });
 
   document.querySelectorAll('[data-savings-open]').forEach(b=>b.addEventListener('click',()=>{
     const id=Number(b.dataset.savingsOpen), form=$(`savingsMove-${id}`);
-    document.querySelectorAll('.savings-move-form.open').forEach(f=>f.classList.remove('open'));
+    document.querySelectorAll('.savings-move-form.open,.savings-edit-form.open').forEach(f=>f.classList.remove('open'));
     const type=b.dataset.movement;
     form.classList.add('open');
     form.dataset.movement=type;
@@ -3397,8 +3444,31 @@ async function goalsPage() {
   }));
 
   document.querySelectorAll('[data-savings-history]').forEach(b=>b.addEventListener('click',()=>{
-    const panel=$(`savingsHistory-${Number(b.dataset.savingsHistory)}`);
-    if(panel)panel.hidden=!panel.hidden;
+    savingsGoalHistoryPage(Number(b.dataset.savingsHistory));
+  }));
+
+  document.querySelectorAll('[data-goal-edit]').forEach(b=>b.addEventListener('click',()=>{
+    const id=Number(b.dataset.goalEdit), form=$(`savingsEdit-${id}`);
+    document.querySelectorAll('.savings-edit-form.open,.savings-move-form.open').forEach(f=>f.classList.remove('open'));
+    form?.classList.add('open');
+  }));
+
+  document.querySelectorAll('[data-goal-edit-cancel]').forEach(b=>b.addEventListener('click',()=>{
+    $(`savingsEdit-${Number(b.dataset.goalEditCancel)}`)?.classList.remove('open');
+  }));
+
+  document.querySelectorAll('.savings-edit-form').forEach(form=>form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const id=Number(form.dataset.goalId), title=form.querySelector('.edit-title').value.trim();
+    const target=toPaise(form.querySelector('.edit-target').value), targetDate=form.querySelector('.edit-date').value||null;
+    try{
+      const goal=await first('SELECT * FROM savings_goals WHERE id=? AND is_active=1',[id]);
+      if(!goal)throw new Error('লক্ষ্যটি পাওয়া যায়নি।');
+      if(!title||target===null||target<=0)throw new Error('সঠিক নাম ও লক্ষ্যমাত্রা দিন।');
+      if(target<Number(goal.saved_amount_paise||0))throw new Error('লক্ষ্যমাত্রা বর্তমান জমা টাকার চেয়ে কম হতে পারবে না।');
+      await run('UPDATE savings_goals SET title=?,target_amount_paise=?,target_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',[title,target,targetDate,id]);
+      await goalsPage();
+    }catch(error){console.error(error);alert('লক্ষ্য পরিবর্তন করা যায়নি: '+error.message);}
   }));
 
   document.querySelectorAll('.savings-move-form').forEach(form=>form.addEventListener('submit',async e=>{
@@ -3431,10 +3501,66 @@ async function goalsPage() {
   }));
 
   document.querySelectorAll('[data-goal-del]').forEach(b=>b.addEventListener('click',async()=>{
-    if(!confirm('লক্ষ্যটি আড়াল করবেন? আগের জমা-তোলার ইতিহাস অক্ষত থাকবে।'))return;
-    await run('UPDATE savings_goals SET is_active=0 WHERE id=?',[Number(b.dataset.goalDel)]);
-    await goalsPage();
+    const id=Number(b.dataset.goalDel);
+    if(!confirm('লক্ষ্যটি Recycle Bin-এ পাঠাবেন? জমা-তোলার ইতিহাস অক্ষত থাকবে।'))return;
+    try{
+      const goal=await first('SELECT * FROM savings_goals WHERE id=? AND is_active=1',[id]);
+      if(!goal)return;
+      await db.executeSet([
+        {statement:"INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('savings_goals',?,?)",values:[id,JSON.stringify(goal)]},
+        {statement:'UPDATE savings_goals SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',values:[id]}
+      ],true);
+      await goalsPage();
+    }catch(error){console.error(error);alert('লক্ষ্য Recycle Bin-এ পাঠানো যায়নি: '+error.message);}
   }));
+}
+
+async function savingsGoalHistoryPage(goalId) {
+  const goal=await first('SELECT * FROM savings_goals WHERE id=?',[goalId]);
+  if(!goal){alert('সঞ্চয়ের লক্ষ্যটি পাওয়া যায়নি।');return goalsPage();}
+  const history=await rows(`
+    SELECT st.*,a.name AS account_name
+    FROM savings_goal_transactions st
+    LEFT JOIN accounts a ON a.id=st.account_id
+    WHERE st.goal_id=?
+    ORDER BY st.movement_date DESC,st.id DESC
+  `,[goalId]);
+  const saved=Number(goal.saved_amount_paise||0),target=Number(goal.target_amount_paise||0);
+  const pct=Math.min(100,Math.round(saved*100/Math.max(1,target)));
+  render('সঞ্চয়ের ইতিহাস',`
+    <style>
+      .savings-history-page{display:grid;gap:10px;padding-bottom:12px}
+      .savings-history-page .savings-detail-card,.savings-history-page .savings-history{background:#fff;border:1px solid #e1e9f4;border-radius:13px;padding:13px;box-shadow:0 3px 10px #183c700c}
+      .savings-detail-title{font-size:17px;font-weight:950;color:#102b5c}
+      .savings-detail-meta{font-size:12px;font-weight:900;color:#53647c;margin-top:6px}
+      .savings-detail-total{font-size:15px;font-weight:950;color:#102b5c;margin-top:12px}
+      .savings-detail-progress{height:8px;background:#e8eef7;border-radius:8px;overflow:hidden;margin-top:8px}
+      .savings-detail-progress span{display:block;height:100%;background:#159b65}
+      .savings-history-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf1f6;font-size:12px}
+      .savings-history-row:last-child{border-bottom:0}
+      .savings-history-row strong{display:block;color:#1a365e;font-weight:950}
+      .savings-history-row small{display:block;margin-top:3px;color:#64748b;font-weight:850}
+      .savings-deposit{color:#087542;font-weight:950;white-space:nowrap}
+      .savings-withdraw{color:#bd4350;font-weight:950;white-space:nowrap}
+    </style>
+    <section class="savings-history-page">
+      <article class="savings-detail-card">
+        <div class="savings-detail-title">${esc(goal.title)}</div>
+        <div class="savings-detail-meta">লক্ষ্যের তারিখ: ${goal.target_date?dateText(goal.target_date):'নির্ধারিত নয়'}</div>
+        <div class="savings-detail-meta">লক্ষ্যমাত্রা: ${money(target)}</div>
+        <div class="savings-detail-total">${money(saved)} / ${money(target)} · ${pct}%</div>
+        <div class="savings-detail-progress"><span style="width:${pct}%"></span></div>
+      </article>
+      <article class="savings-history">
+        <h3 style="margin:0 0 8px;color:#102b5c;font-size:14px;font-weight:950">লেনদেনের ইতিহাস (${history.length})</h3>
+        ${history.map(h=>`
+          <div class="savings-history-row">
+            <div><strong>${h.movement_type==='deposit'?'টাকা জমা':'টাকা তোলা'}</strong><small>${dateText(h.movement_date)} · ${esc(h.account_name||'অ্যাকাউন্ট')}${h.note?' · '+esc(h.note):''}</small></div>
+            <span class="${h.movement_type==='deposit'?'savings-deposit':'savings-withdraw'}">${h.movement_type==='deposit'?'+':'−'}${money(h.amount_paise)}</span>
+          </div>`).join('')||'<div class="savings-empty">এখনও কোনো জমা বা তোলার ইতিহাস নেই।</div>'}
+      </article>
+    </section>
+  `,true,true,`goalHistory:${goalId}`);
 }
 
 /* Financial Notes */
@@ -4145,6 +4271,7 @@ function openPage(page) {
   else if(page==='shopping')shoppingPage();
   else if(page==='marketPrices')marketPriceListPage();
   else if(page==='goals')goalsPage();
+  else if(page.startsWith('goalHistory:'))savingsGoalHistoryPage(Number(page.split(':')[1]));
   else if(page==='financialNotes')financialNotesPage();
   else if(page==='income')openEntry('income');
   else if(page==='expense')openEntry('expense');
