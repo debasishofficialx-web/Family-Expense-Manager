@@ -1,4 +1,4 @@
-let editingBudgetId = null;
+let editingBudgetIds = [];
 let activeBudgetPeriod = '';
 
 const $ = id => document.getElementById(id);
@@ -66,6 +66,9 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     const left = limit - spent;
     const over = left < 0;
     const pct = limit > 0 ? Math.round(spent * 100 / limit) : 0;
+    const warning = !over && pct >= 80;
+    const statusText = over ? 'বাজেট অতিক্রম' : warning ? 'সতর্কতা · ৮০%+ খরচ' : 'স্বাভাবিক';
+    const statusClass = over ? 'over' : warning ? 'warning' : 'normal';
     return `<article class="transaction-card budget-detail-card">
       <div class="budget-detail-top">
         <strong>${esc(item.category_name || 'মুছে ফেলা ক্যাটাগরি')}</strong>
@@ -76,11 +79,11 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
         <span>খরচ <b>${money(spent)}</b></span>
         <span>বাকি <b class="${over ? 'over' : ''}">${money(left)}</b></span>
       </div>
-      <div class="budget-progress"><i style="width:${Math.min(100,Math.max(0,pct))}%;${over?'background:#dc5865':''}"></i></div>
+      <div class="budget-progress"><i style="width:${Math.min(100,Math.max(0,pct))}%;${over?'background:#dc5865':warning?'background:#ee8b2c':''}"></i></div>
       <div class="budget-detail-foot">
-        <small class="${over ? 'over' : ''}">${over ? `বাজেটের চেয়ে ${money(-left)} বেশি` : `${pct}% খরচ হয়েছে`}</small>
+        <small class="${statusClass}">${statusText} · ${over ? `বাজেটের চেয়ে ${money(-left)} বেশি` : `${pct}% খরচ হয়েছে`}</small>
         <div class="transaction-actions">
-          <button type="button" data-budget-edit="${item.ids[0]}">সম্পাদনা</button>
+          <button type="button" data-budget-edit="${item.ids.join(',')}">সম্পাদনা</button>
           <button type="button" class="danger-action" data-budget-delete="${item.category_id}">মুছুন</button>
         </div>
       </div>
@@ -109,6 +112,8 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       .budget-detail-top strong{font-size:12px;color:#102b5c}
       .budget-detail-top>b{font-size:12px;color:#159b65;white-space:nowrap}
       .budget-detail-top>b.over,.budget-detail-values b.over,.budget-detail-foot small.over{color:#dc5865}
+      .budget-detail-foot small.warning{color:#c47712;font-weight:800}
+      .budget-detail-foot small.normal{color:#159b65}
       .budget-detail-values{margin-top:6px;flex-wrap:wrap}
       .budget-detail-values span{font-size:9px;color:#718098}
       .budget-detail-values b{color:#243d61;font-size:10px}
@@ -119,6 +124,9 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       .budget-detail-foot .transaction-actions button{padding:5px 8px}
       .budget-unset-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #e8eef7;border-radius:10px;background:#fff;margin-bottom:6px;font-size:11px}
       .budget-unset-row button{border:0;background:#edf4ff;color:#1769d2;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:800}
+      .budget-alert{padding:10px 12px;border-radius:11px;margin:0 0 12px;font-size:11px;font-weight:800}
+      .budget-alert-warning{background:#fff5e5;border:1px solid #f4d8a8;color:#a96508}
+      .budget-alert-over{background:#fff0f1;border:1px solid #f0c4c8;color:#c33c4a}
       .budget-form-compact{padding:13px!important}
       .budget-form-compact h3{font-size:14px}
       @media(max-width:360px){.budget-summary-compact{gap:4px}.budget-summary-compact>div{padding:8px 5px}.budget-detail-values{gap:5px}}
@@ -133,6 +141,11 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       <div class="left"><small>${remaining<0?'অতিরিক্ত':'অবশিষ্ট'}</small><strong>${money(Math.abs(remaining))}</strong></div>
     </section>
     <div style="font-size:10px;color:#718098;margin:0 2px 12px">${esc(formatPeriod(activeBudgetPeriod))} · ${percent}% বাজেট খরচ হয়েছে</div>
+    ${totalBudget > 0 && percent >= 100
+      ? `<div class="budget-alert budget-alert-over">⚠️ বাজেট অতিক্রম হয়েছে। মোট বাজেটের ${percent}% খরচ হয়েছে।</div>`
+      : totalBudget > 0 && percent >= 80
+        ? `<div class="budget-alert budget-alert-warning">⚠️ সতর্কতা: মোট বাজেটের ${percent}% খরচ হয়ে গেছে।</div>`
+        : ''}
 
     <form class="entry-form budget-form-compact" id="budgetForm">
       <h3 id="budgetFormTitle" style="margin:0 0 7px;color:#102b5c">নতুন বাজেট যোগ করুন</h3>
@@ -161,7 +174,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
   `, true);
 
   const resetForm = () => {
-    editingBudgetId = null;
+    editingBudgetIds = [];
     $('budgetForm')?.reset();
     if ($('budgetFormTitle')) $('budgetFormTitle').textContent = 'নতুন বাজেট যোগ করুন';
     if ($('budgetSave')) $('budgetSave').textContent = 'বাজেট সংরক্ষণ করুন';
@@ -171,7 +184,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
   $('budgetPeriod')?.addEventListener('change', event => {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) return;
     activeBudgetPeriod = event.target.value;
-    editingBudgetId = null;
+    editingBudgetIds = [];
     budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
   });
 
@@ -184,17 +197,22 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
       return;
     }
     try {
-      if (editingBudgetId) {
+      if (editingBudgetIds.length) {
+        const placeholders = editingBudgetIds.map(() => '?').join(',');
         const conflict = await first(
-          'SELECT id FROM budgets WHERE category_id=? AND month=? AND year=? AND id<>? LIMIT 1',
-          [categoryId,month,year,editingBudgetId]
+          `SELECT id FROM budgets WHERE category_id=? AND month=? AND year=? AND id NOT IN (${placeholders}) LIMIT 1`,
+          [categoryId,month,year,...editingBudgetIds]
         );
         if (conflict) {
           alert('এই মাসে এই ক্যাটাগরির বাজেট আগে থেকেই আছে।');
           return;
         }
         await run('UPDATE budgets SET category_id=?,budget_amount_paise=?,month=?,year=? WHERE id=?',
-          [categoryId,amount,month,year,editingBudgetId]);
+          [categoryId,amount,month,year,editingBudgetIds[0]]);
+        if (editingBudgetIds.length > 1) {
+          const duplicatePlaceholders = editingBudgetIds.slice(1).map(() => '?').join(',');
+          await run(`DELETE FROM budgets WHERE id IN (${duplicatePlaceholders})`, editingBudgetIds.slice(1));
+        }
       } else {
         const existing = await first(
           'SELECT id FROM budgets WHERE category_id=? AND month=? AND year=? ORDER BY id LIMIT 1',
@@ -207,7 +225,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
             [categoryId,amount,month,year]);
         }
       }
-      editingBudgetId = null;
+      editingBudgetIds = [];
       await budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
     } catch(error) {
       console.error('Budget save error:',error);
@@ -220,11 +238,16 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
   document.querySelectorAll('[data-budget-edit]').forEach(button=>{
     button.addEventListener('click',async()=>{
       try {
-        const item=await first('SELECT * FROM budgets WHERE id=?',[Number(button.dataset.budgetEdit)]);
-        if(!item)return;
-        editingBudgetId=Number(item.id);
+        const ids = String(button.dataset.budgetEdit).split(',').map(Number).filter(id => Number.isInteger(id) && id > 0);
+        if (!ids.length) return;
+        const placeholders = ids.map(() => '?').join(',');
+        const editItems = await rows(`SELECT * FROM budgets WHERE id IN (${placeholders}) ORDER BY id`, ids);
+        if(!editItems.length)return;
+        const item = editItems[0];
+        editingBudgetIds = editItems.map(row => Number(row.id));
+        const combinedAmount = editItems.reduce((sum, row) => sum + Number(row.budget_amount_paise || 0), 0);
         $('budgetCategory').value=String(item.category_id);
-        $('budgetAmount').value=(Number(item.budget_amount_paise||0)/100).toFixed(2);
+        $('budgetAmount').value=(combinedAmount/100).toFixed(2);
         $('budgetFormTitle').textContent='বাজেট সম্পাদনা করুন';
         $('budgetSave').textContent='পরিবর্তন সংরক্ষণ করুন';
         $('budgetCancel').style.display='inline-block';
