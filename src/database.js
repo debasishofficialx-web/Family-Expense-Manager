@@ -6,7 +6,7 @@ import {
 
 const DATABASE_NAME = 'family_expense_manager';
 const DATABASE_VERSION = 1;
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 
@@ -149,6 +149,15 @@ CREATE TABLE IF NOT EXISTS market_items (
   total_paise INTEGER NOT NULL DEFAULT 0,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (session_id) REFERENCES market_sessions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS market_price_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  item_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise >= 0),
+  price_unit TEXT NOT NULL DEFAULT 'kg',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS app_notes (
@@ -318,6 +327,14 @@ async function applyMigrations(db) {
     await db.run(
       'INSERT INTO schema_migrations (version) VALUES (?)',
       [1]
+    );
+  }
+
+  if (currentVersion < 2) {
+    // Separate reference price list; existing shopping sessions remain untouched.
+    await db.run(
+      'INSERT INTO schema_migrations (version) VALUES (?)',
+      [2]
     );
   }
 }
