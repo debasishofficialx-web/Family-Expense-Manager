@@ -1849,85 +1849,81 @@ async function openEntry(type, transaction=null) {
 async function saveEntry(event) {
   event.preventDefault();
 
-  const amount = toPaise($('amount').value);
-  const accountId = Number($('account').value);
-  const categoryId = $('category').value
-    ? Number($('category').value)
-    : null;
+  const amount = toPaise($('amount')?.value);
+  const accountId = Number($('account')?.value);
+  const categoryId = $('category')?.value ? Number($('category').value) : null;
   const memberId = entryType === 'expense'
     ? ($('member')?.value ? Number($('member').value) : null)
     : null;
+  const title = $('title')?.value.trim() || '';
+  const note = $('note')?.value.trim() || '';
+  const date = $('date')?.value || today();
 
-  const title = $('title').value.trim();
-  const note = $('note').value.trim();
-  const date = $('date').value || today();
-
-  if (amount===null || amount<=0) {
-    return alert('সঠিক পরিমাণ লিখুন।');
-  }
-
-  if (entryType === 'expense' && !memberId) {
-    return alert('পরিবারের সদস্য নির্বাচন করুন।');
-  }
-
-  const account = await first(
-    'SELECT * FROM accounts WHERE id=? AND is_active=1',
-    [accountId]
-  );
-
-  if (!account) {
-    return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
-  }
+  if (amount === null || amount <= 0) return alert('সঠিক পরিমাণ লিখুন।');
+  if (entryType === 'expense' && !memberId) return alert('পরিবারের সদস্য নির্বাচন করুন।');
 
   try {
+    const account = await first(
+      'SELECT * FROM accounts WHERE id=? AND is_active=1',
+      [accountId]
+    );
+    if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+
+    const statements = [];
+
     if (editingTransactionId) {
       const old = await first(
         'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
         [editingTransactionId]
       );
-
       if (!old) throw new Error('পুরোনো লেনদেন পাওয়া যায়নি।');
 
-      const oldEffect = old.transaction_type==='income'
-        ? Number(old.amount_paise)
-        : -Number(old.amount_paise);
+      const oldEffect = old.transaction_type === 'income'
+        ? Number(old.amount_paise) : -Number(old.amount_paise);
+      const newEffect = entryType === 'income' ? amount : -amount;
 
-      const newEffect = entryType==='income'
-        ? amount
-        : -amount;
-
-      await changeBalance(old.account_id,-oldEffect);
-      await changeBalance(accountId,newEffect);
-
-      await run(
-        `UPDATE transactions
-         SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,member_id=?,
-         title=?,note=?,transaction_date=?,updated_at=CURRENT_TIMESTAMP
-         WHERE id=?`,
-        [entryType,amount,accountId,categoryId,memberId,title,note,date,editingTransactionId]
+      statements.push(
+        {
+          statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise-? WHERE id=?',
+          values: [oldEffect, Number(old.account_id)]
+        },
+        {
+          statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
+          values: [newEffect, accountId]
+        },
+        {
+          statement: `UPDATE transactions
+            SET transaction_type=?,amount_paise=?,account_id=?,category_id=?,member_id=?,
+                title=?,note=?,transaction_date=?,updated_at=CURRENT_TIMESTAMP
+            WHERE id=? AND is_deleted=0`,
+          values: [entryType, amount, accountId, categoryId, memberId, title, note, date, editingTransactionId]
+        }
       );
     } else {
-      await run(
-        `INSERT INTO transactions(
-          transaction_type,amount_paise,account_id,category_id,member_id,
-          title,note,transaction_date
-        ) VALUES(?,?,?,?,?,?,?,?)`,
-        [entryType,amount,accountId,categoryId,memberId,title,note,date]
-      );
-
-      await changeBalance(
-        accountId,
-        entryType==='income'?amount:-amount
+      statements.push(
+        {
+          statement: `INSERT INTO transactions(
+            transaction_type,amount_paise,account_id,category_id,member_id,
+            title,note,transaction_date
+          ) VALUES(?,?,?,?,?,?,?,?)`,
+          values: [entryType, amount, accountId, categoryId, memberId, title, note, date]
+        },
+        {
+          statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
+          values: [entryType === 'income' ? amount : -amount, accountId]
+        }
       );
     }
 
-    editingTransactionId=null;
+    // Multi-step changes are committed together; no nested beginTransaction().
+    await db.executeSet(statements, true);
+
+    editingTransactionId = null;
     alert('সফলভাবে সংরক্ষণ হয়েছে।');
     await homePage();
-
-  } catch(error) {
-    console.error(error);
-    alert('সংরক্ষণ করা যায়নি: '+error.message);
+  } catch (error) {
+    console.error('saveEntry failed:', error);
+    alert('সংরক্ষণ করা যায়নি: ' + error.message);
   }
 }
 
@@ -2232,36 +2228,36 @@ async function transactionsPage() {
 }
 /* রিসাইকেল বিন */
 async function deleteTransaction(id) {
-  const t=await first(
+  const t = await first(
     'SELECT * FROM transactions WHERE id=? AND is_deleted=0',
     [id]
   );
-
-  if(!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
+  if (!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
 
   try {
-    await run(
-      "INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('transactions',?,?)",
-      [id,JSON.stringify(t)]
-    );
+    const balanceEffect = t.transaction_type === 'income'
+      ? -Number(t.amount_paise) : Number(t.amount_paise);
 
-    await run(
-      'UPDATE transactions SET is_deleted=1 WHERE id=?',
-      [id]
-    );
-
-    await changeBalance(
-      t.account_id,
-      t.transaction_type==='income'
-        ? -Number(t.amount_paise)
-        : Number(t.amount_paise)
-    );
+    await db.executeSet([
+      {
+        statement: "INSERT INTO recycle_bin(original_table,original_id,record_data) VALUES('transactions',?,?)",
+        values: [id, JSON.stringify(t)]
+      },
+      {
+        statement: 'UPDATE transactions SET is_deleted=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=0',
+        values: [id]
+      },
+      {
+        statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
+        values: [balanceEffect, Number(t.account_id)]
+      }
+    ], true);
 
     alert('রিসাইকেল বিনে পাঠানো হয়েছে।');
     await transactionsPage();
-
-  } catch(e) {
-    alert('মুছতে সমস্যা: '+e.message);
+  } catch (error) {
+    console.error('deleteTransaction failed:', error);
+    alert('মুছতে সমস্যা: ' + error.message);
   }
 }
 
@@ -2311,65 +2307,72 @@ async function recycleBinPage() {
 }
 
 async function restoreTransaction(id) {
-  const item=await first(
-    'SELECT * FROM recycle_bin WHERE id=?',
+  const item = await first(
+    "SELECT * FROM recycle_bin WHERE id=? AND original_table='transactions'",
     [id]
   );
-
-  if(!item)return;
+  if (!item) return;
 
   try {
-    const r=JSON.parse(item.record_data);
+    const r = JSON.parse(item.record_data);
+    if (!r?.account_id || !r?.amount_paise || !['income', 'expense'].includes(r.transaction_type)) {
+      throw new Error('Backup record-এর তথ্য সঠিক নয়।');
+    }
 
-    await run(
-      'UPDATE transactions SET is_deleted=0 WHERE id=?',
-      [item.original_id]
-    );
+    const balanceEffect = r.transaction_type === 'income'
+      ? Number(r.amount_paise) : -Number(r.amount_paise);
 
-    await changeBalance(
-      r.account_id,
-      r.transaction_type==='income'
-        ? Number(r.amount_paise)
-        : -Number(r.amount_paise)
-    );
-
-    await run(
-      'DELETE FROM recycle_bin WHERE id=?',
-      [id]
-    );
+    await db.executeSet([
+      {
+        statement: 'UPDATE transactions SET is_deleted=0,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=1',
+        values: [item.original_id]
+      },
+      {
+        statement: 'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',
+        values: [balanceEffect, Number(r.account_id)]
+      },
+      {
+        statement: 'DELETE FROM recycle_bin WHERE id=?',
+        values: [id]
+      }
+    ], true);
 
     alert('লেনদেন ফিরিয়ে আনা হয়েছে।');
     await recycleBinPage();
-
-  } catch(e) {
-    alert('Restore করা যায়নি: '+e.message);
+  } catch (error) {
+    console.error('restoreTransaction failed:', error);
+    alert('Restore করা যায়নি: ' + error.message);
   }
 }
 
 async function permanentlyDelete(id) {
-  if(!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?'))return;
+  if (!confirm('এই লেনদেন স্থায়ীভাবে মুছে ফেলবেন?')) return;
 
-  const item=await first(
-    'SELECT * FROM recycle_bin WHERE id=?',
+  const item = await first(
+    "SELECT * FROM recycle_bin WHERE id=? AND original_table='transactions'",
     [id]
   );
+  if (!item) return;
 
-  if(!item)return;
+  try {
+    await db.executeSet([
+      {
+        statement: 'DELETE FROM transactions WHERE id=? AND is_deleted=1',
+        values: [item.original_id]
+      },
+      {
+        statement: 'DELETE FROM recycle_bin WHERE id=?',
+        values: [id]
+      }
+    ], true);
 
-  await run(
-    'DELETE FROM transactions WHERE id=?',
-    [item.original_id]
-  );
-
-  await run(
-    'DELETE FROM recycle_bin WHERE id=?',
-    [id]
-  );
-
-  alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
-  await recycleBinPage();
+    alert('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+    await recycleBinPage();
+  } catch (error) {
+    console.error('permanentlyDelete failed:', error);
+    alert('স্থায়ীভাবে মুছতে সমস্যা হয়েছে: ' + error.message);
+  }
 }
-
 
 /* ফান্ড ট্রান্সফার: একই ডেটাবেস ট্রান্সফ্যাকশনে হিসাব ও রেকর্ড আপডেট */
 async function transferPage() {
