@@ -1434,7 +1434,8 @@ function routeKeyFromTitle(title) {
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
     'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
-    'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail'
+    'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
+    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'goalHistory'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -3348,7 +3349,7 @@ async function goalsPage() {
       .savings-amount{margin-top:7px;font-size:13px;font-weight:950;color:#102b5c}
       .savings-progress{height:7px;background:#e8eef7;border-radius:8px;overflow:hidden;margin:7px 0}
       .savings-progress span{display:block;height:100%;background:#159b65;border-radius:8px}
-      .savings-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:9px}
+      .savings-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
       .savings-edit-form{display:none;margin-top:9px;padding-top:9px;border-top:1px solid #edf1f6}
       .savings-edit-form.open{display:grid;gap:7px}
       .savings-move-form{display:none;margin-top:9px;padding-top:9px;border-top:1px solid #edf1f6}
@@ -3389,10 +3390,10 @@ async function goalsPage() {
               <div class="savings-amount">${money(saved)} <span style="color:#718096;font-weight:900">/ ${money(target)}</span> · ${pct}%</div>
               <div class="savings-progress"><span style="width:${pct}%"></span></div>
               <div class="savings-actions">
-                <button type="button" class="savings-action" data-savings-open="${g.id}" data-movement="deposit"><span class="savings-action-icon">＋</span>টাকা জমা</button>
-                <button type="button" class="savings-action withdraw" data-savings-open="${g.id}" data-movement="withdrawal"><span class="savings-action-icon">−</span>টাকা তোলা</button>
+                <button type="button" class="savings-action" data-savings-open="${g.id}" data-movement="deposit"><span class="savings-action-icon">＋</span>জমা</button>
+                <button type="button" class="savings-action withdraw" data-savings-open="${g.id}" data-movement="withdrawal"><span class="savings-action-icon">−</span>তোলা</button>
                 <button type="button" class="savings-action" data-goal-edit="${g.id}"><span class="savings-action-icon">✎</span>এডিট</button>
-                <button type="button" class="savings-action delete" data-goal-del="${g.id}"><span class="savings-action-icon">▤</span>ডিলিট</button>
+                <button type="button" class="savings-action delete" data-goal-del="${g.id}"><span class="savings-action-icon">🗑</span>ডিলিট</button>
                 <button type="button" class="savings-action" data-savings-history="${g.id}" aria-label="ইতিহাস দেখুন"><span class="savings-action-icon">➜</span>ইতিহাস</button>
               </div>
               <form class="savings-edit-form" id="savingsEdit-${g.id}" data-goal-id="${g.id}">
@@ -3414,7 +3415,7 @@ async function goalsPage() {
         }).join('')||'<div class="savings-empty">এখনও কোনো সঞ্চয়ের লক্ষ্য তৈরি করা হয়নি।</div>'}
       </div>
     </section>
-  `,true);
+  `,true,true,'goals');
 
   $('goalForm')?.addEventListener('submit',async e=>{
     e.preventDefault();
