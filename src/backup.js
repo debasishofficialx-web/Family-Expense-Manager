@@ -221,10 +221,29 @@ function validateBackup(backup) {
     );
   }
 
-  /*
-   * পুরোনো backup-এ নতুন টেবিল নাও থাকতে পারে।
-   * অনুপস্থিত টেবিলকে খালি তালিকা ধরা হবে।
-   */
+  // Required fields: prevent malformed records from reaching SQLite.
+  const REQUIRED_COLUMNS = {
+    family_members: ['id', 'name'],
+    accounts: ['id', 'name', 'account_type', 'opening_balance_paise', 'current_balance_paise'],
+    categories: ['id', 'name', 'category_type'],
+    transactions: ['id', 'transaction_type', 'amount_paise', 'account_id', 'transaction_date'],
+    fund_transfers: ['id', 'from_account_id', 'to_account_id', 'amount_paise', 'transfer_date'],
+    budgets: ['id', 'budget_amount_paise', 'month', 'year'],
+    debts: ['id', 'person_name', 'debt_type', 'principal_paise', 'remaining_paise'],
+    shopping_lists: ['id', 'name', 'list_date'],
+    shopping_items: ['id', 'list_id', 'item_name'],
+    market_stores: ['id', 'name'],
+    market_sessions: ['id', 'store_id', 'market_date', 'total_paise', 'status'],
+    market_items: ['id', 'session_id', 'item_name', 'rate_paise', 'rate_unit', 'quantity', 'quantity_unit', 'total_paise'],
+    app_notes: ['id', 'title'],
+    recycle_bin: ['id', 'original_table', 'original_id', 'record_data'],
+    reminders: ['id', 'title', 'reminder_date', 'repeat_type'],
+    scheduled_payments: ['id', 'title', 'amount_paise', 'due_date', 'repeat_type'],
+    savings_goals: ['id', 'title', 'target_amount_paise', 'saved_amount_paise'],
+    financial_notes: ['id', 'title'],
+    user_profile: ['id']
+  };
+
   const normalizedTables = {};
 
   for (const table of BACKUP_TABLES) {
@@ -234,32 +253,93 @@ function validateBackup(backup) {
       throw new Error(`${table} টেবিলের ডেটা সঠিক নয়।`);
     }
 
-    for (const row of rows) {
-      if (
-        !row ||
-        typeof row !== 'object' ||
-        Array.isArray(row)
-      ) {
-        throw new Error(`${table} টেবিলের একটি রেকর্ড সঠিক নয়।`);
+    const seenIds = new Set();
+
+    for (const [index, row] of rows.entries()) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new Error(`${table} টেবিলের ${index + 1} নম্বর রেকর্ড সঠিক নয়।`);
       }
 
       const columns = Object.keys(row);
 
-      if (
-        columns.some(column =>
-          !ALLOWED_COLUMNS[table].includes(column)
-        )
-      ) {
+      if (columns.some(column => !ALLOWED_COLUMNS[table].includes(column))) {
         throw new Error(`${table} টেবিলের কলাম সঠিক নয়।`);
+      }
+
+      for (const column of REQUIRED_COLUMNS[table]) {
+        if (row[column] === undefined || row[column] === null || row[column] === '') {
+          throw new Error(`${table} টেবিলের ${index + 1} নম্বর রেকর্ডে ${column} নেই।`);
+        }
+      }
+
+      if (!Number.isSafeInteger(Number(row.id)) || Number(row.id) <= 0) {
+        throw new Error(`${table} টেবিলের রেকর্ড ID সঠিক নয়।`);
+      }
+
+      const id = Number(row.id);
+      if (seenIds.has(id)) {
+        throw new Error(`${table} টেবিলে Duplicate ID পাওয়া গেছে: ${id}`);
+      }
+      seenIds.add(id);
+
+      if (table === 'transactions') {
+        if (!['income', 'expense'].includes(row.transaction_type) ||
+            !Number.isSafeInteger(Number(row.amount_paise)) ||
+            Number(row.amount_paise) <= 0) {
+          throw new Error(`transactions টেবিলের ${id} নম্বর রেকর্ডে Type বা Amount সঠিক নয়।`);
+        }
+      }
+
+      if (table === 'categories' &&
+          !['income', 'expense'].includes(row.category_type)) {
+        throw new Error(`categories টেবিলের ${id} নম্বর রেকর্ডে Category Type সঠিক নয়।`);
+      }
+
+      if (table === 'market_items' &&
+          (!Number.isFinite(Number(row.quantity)) || Number(row.quantity) <= 0)) {
+        throw new Error(`market_items টেবিলের ${id} নম্বর রেকর্ডে Quantity সঠিক নয়।`);
       }
     }
 
     normalizedTables[table] = rows;
   }
 
+  // Check important relationships before any existing data is deleted.
+  const hasId = (table, id) =>
+    id === null || id === undefined ||
+    normalizedTables[table].some(row => Number(row.id) === Number(id));
+
+  const foreignKeys = [
+    ['transactions', 'account_id', 'accounts', false],
+    ['transactions', 'category_id', 'categories', true],
+    ['transactions', 'member_id', 'family_members', true],
+    ['fund_transfers', 'from_account_id', 'accounts', false],
+    ['fund_transfers', 'to_account_id', 'accounts', false],
+    ['budgets', 'category_id', 'categories', true],
+    ['shopping_items', 'list_id', 'shopping_lists', false],
+    ['shopping_items', 'expense_transaction_id', 'transactions', true],
+    ['market_sessions', 'store_id', 'market_stores', false],
+    ['market_sessions', 'transaction_id', 'transactions', true],
+    ['market_items', 'session_id', 'market_sessions', false],
+    ['scheduled_payments', 'category_id', 'categories', true],
+    ['scheduled_payments', 'account_id', 'accounts', true],
+    ['scheduled_payments', 'paid_transaction_id', 'transactions', true]
+  ];
+
+  for (const [table, column, parent, nullable] of foreignKeys) {
+    for (const row of normalizedTables[table]) {
+      const value = row[column];
+      if (nullable && (value === null || value === undefined)) continue;
+      if (!hasId(parent, value)) {
+        throw new Error(
+          `${table} টেবিলের ${row.id} নম্বর রেকর্ডে ${column} সংযোগটি পাওয়া যায়নি।`
+        );
+      }
+    }
+  }
+
   return normalizedTables;
 }
-
 export function renderBackupPage(db, render) {
   if (typeof render !== 'function') {
     throw new Error('পেজ রেন্ডার করা যায়নি।');
