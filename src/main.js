@@ -1946,7 +1946,7 @@ async function transactionsPage() {
     transactionDateTo = todayISO;
   }
 
-  const [all, transfers, accounts, categories, members] = await Promise.all([
+  const [all, transfers, savingsMovements, accounts, categories, members] = await Promise.all([
     rows(`
       SELECT t.*,a.name AS account_name,c.name AS category_name,fm.name AS member_name
       FROM transactions t
@@ -1963,6 +1963,13 @@ async function transactionsPage() {
       LEFT JOIN accounts b ON b.id=f.to_account_id
       ORDER BY f.transfer_date DESC,f.id DESC
     `),
+    rows(`
+      SELECT st.*,g.title AS goal_title,a.name AS account_name
+      FROM savings_goal_transactions st
+      LEFT JOIN savings_goals g ON g.id=st.goal_id
+      LEFT JOIN accounts a ON a.id=st.account_id
+      ORDER BY st.movement_date DESC,st.id DESC
+    `),
     rows('SELECT id,name FROM accounts ORDER BY name'),
     rows('SELECT id,name,category_type FROM categories ORDER BY name'),
     rows('SELECT id,name FROM family_members ORDER BY name')
@@ -1972,7 +1979,8 @@ async function transactionsPage() {
     .reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
   const expenseTotal = all.filter(t => t.transaction_type === 'expense')
     .reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
-  const transferTotal = transfers.reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
+  const transferTotal = transfers.reduce((sum,t) => sum + Number(t.amount_paise || 0), 0) +
+    savingsMovements.reduce((sum,t) => sum + Number(t.amount_paise || 0), 0);
 
   const q = transactionSearchQuery.trim().toLowerCase();
   const minAmount = transactionAmountMin;
@@ -1993,6 +2001,24 @@ async function transactionsPage() {
     item_search:[t.from_name,t.to_name,t.note,t.amount_paise,dateText(t.transfer_date)].join(' ').toLowerCase()
   }));
 
+  const savingsItems = savingsMovements.map(t => {
+    const isDeposit = t.movement_type === 'deposit';
+    const fromName = isDeposit ? (t.account_name || 'অ্যাকাউন্ট') : (t.goal_title || 'সঞ্চয়');
+    const toName = isDeposit ? (t.goal_title || 'সঞ্চয়') : (t.account_name || 'অ্যাকাউন্ট');
+    return {
+      ...t, id:1000000000 + Number(t.id), savings_movement_id:Number(t.id),
+      item_type:'transfer', item_source:'savings',
+      from_name:fromName, to_name:toName,
+      note:t.note || (isDeposit ? 'সঞ্চয়ে টাকা জমা' : 'সঞ্চয় থেকে টাকা তোলা'),
+      from_account_id:isDeposit?t.account_id:null,
+      to_account_id:isDeposit?null:t.account_id,
+      item_date:String(t.movement_date || '').slice(0,10),
+      item_amount:Number(t.amount_paise || 0),
+      item_account_ids:[String(t.account_id || '')],
+      item_search:[t.goal_title,t.account_name,t.note,t.amount_paise,dateText(t.movement_date),'সঞ্চয়'].join(' ').toLowerCase()
+    };
+  });
+
   const matchesOtherFilters = t => {
     const categoryMatch = !transactionCategoryId || String(t.category_id || '') === String(transactionCategoryId);
     const dateMatch = (!transactionDateFrom || t.item_date >= transactionDateFrom) &&
@@ -2004,7 +2030,7 @@ async function transactionsPage() {
     return categoryMatch && dateMatch && accountMatch && memberMatch && amountMatch &&
       (!q || t.item_search.includes(q));
   };
-  const matchingItems = [...transactionItems,...transferItems].filter(matchesOtherFilters);
+  const matchingItems = [...transactionItems,...transferItems,...savingsItems].filter(matchesOtherFilters);
   const counts = {
     all:matchingItems.length,
     income:matchingItems.filter(t=>t.item_type==='income').length,
@@ -2047,7 +2073,9 @@ async function transactionsPage() {
             <div><span>যে অ্যাকাউন্ট থেকে</span><b>${esc(t.from_name || '—')}</b></div>
             <div><span>যে অ্যাকাউন্টে</span><b>${esc(t.to_name || '—')}</b></div>
             <div><span>বিবরণ</span><b>${esc(t.note || 'নেই')}</b></div>
-            <div class="tx-actions"><button data-transfer-edit="${t.id}">সম্পাদনা</button><button class="danger-action" data-transfer-delete="${t.id}">মুছুন</button></div>
+            ${t.item_source==='savings'
+              ? `<div><span>সঞ্চয়ের লক্ষ্য</span><b>${esc(t.goal_title || 'সঞ্চয়')}</b></div><div><span>অ্যাকাউন্ট</span><b>${esc(t.account_name || '—')}</b></div><div><span>নোট</span><b>${esc(t.note || 'নেই')}</b></div>`
+              : `<div class="tx-actions"><button data-transfer-edit="${t.id}">সম্পাদনা</button><button class="danger-action" data-transfer-delete="${t.id}">মুছুন</button></div>`}
           ` : `
             <div><span>ক্যাটাগরি</span><b>${esc(t.category_name || 'অন্যান্য')}</b></div>
             <div><span>অ্যাকাউন্ট</span><b>${esc(t.account_name || '—')}</b></div>
@@ -3242,13 +3270,171 @@ async function calendarPage() {
 }
 
 /* Savings & Goals */
-async function goalsPage() {
-  const goals=await rows('SELECT * FROM savings_goals WHERE is_active=1 ORDER BY target_date,id');
-  render('Savings & Goals', `<form class="entry-form" id="goalForm"><label>লক্ষ্যের নাম</label><input id="goalTitle" required maxlength="100"><label>লক্ষ্যমাত্রা (₹)</label><input id="goalTarget" type="number" min="0.01" step="0.01" required><label>এখন পর্যন্ত সঞ্চয় (₹)</label><input id="goalSaved" type="number" min="0" step="0.01" value="0"><label>লক্ষ্যের তারিখ</label><input id="goalDate" type="date"><label>নোট</label><textarea id="goalNote" rows="2"></textarea><button class="save-btn">লক্ষ্য তৈরি করুন</button></form>
-  <div class="transaction-list">${goals.map(g=>{const pct=Math.min(100,Math.round(Number(g.saved_amount_paise)*100/Math.max(1,Number(g.target_amount_paise))));return `<article class="transaction-card"><strong>${esc(g.title)}</strong><small>${money(g.saved_amount_paise)} / ${money(g.target_amount_paise)} · ${pct}%</small><div style="height:9px;background:#e2eaf5;border-radius:9px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${pct}%;background:#159b65"></div></div><small>লক্ষ্যের তারিখ: ${dateText(g.target_date)}</small><div class="transaction-actions"><button data-goal-add="${g.id}">সঞ্চয় যোগ</button><button data-goal-del="${g.id}" class="danger-action">মুছুন</button></div></article>`;}).join('')||emptyState('কোনো সঞ্চয়ের লক্ষ্য নেই')}</div>`,true);
-  $('goalForm').onsubmit=async e=>{e.preventDefault();const target=toPaise($('goalTarget').value),saved=toPaise($('goalSaved').value);if(!target||saved===null)return alert('সঠিক পরিমাণ দিন।');await run('INSERT INTO savings_goals(title,target_amount_paise,saved_amount_paise,target_date,note) VALUES(?,?,?,?,?)',[$('goalTitle').value.trim(),target,saved,$('goalDate').value||null,$('goalNote').value.trim()]);goalsPage();};
-  document.querySelectorAll('[data-goal-add]').forEach(b=>b.onclick=async()=>{const v=prompt('কত টাকা সঞ্চয় যোগ করবেন?');if(v===null)return;const amount=toPaise(v);if(!amount)return alert('সঠিক পরিমাণ দিন।');await run('UPDATE savings_goals SET saved_amount_paise=saved_amount_paise+?,updated_at=CURRENT_TIMESTAMP WHERE id=?',[amount,Number(b.dataset.goalAdd)]);goalsPage();});
-  document.querySelectorAll('[data-goal-del]').forEach(b=>b.onclick=async()=>{if(confirm('লক্ষ্যটি মুছবেন?')){await run('UPDATE savings_goals SET is_active=0 WHERE id=?',[Number(b.dataset.goalDel)]);goalsPage();}});
+async async function goalsPage() {
+  const [goals, accounts, history] = await Promise.all([
+    rows('SELECT * FROM savings_goals WHERE is_active=1 ORDER BY target_date,id'),
+    activeAccounts(),
+    rows(`
+      SELECT st.*,g.title AS goal_title,a.name AS account_name
+      FROM savings_goal_transactions st
+      LEFT JOIN savings_goals g ON g.id=st.goal_id
+      LEFT JOIN accounts a ON a.id=st.account_id
+      ORDER BY st.movement_date DESC,st.id DESC
+    `)
+  ]);
+
+  const accountOptions = accounts.map(a =>
+    `<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`
+  ).join('');
+
+  render('সঞ্চয়ের লক্ষ্য', `
+    <style>
+      .savings-page{display:grid;gap:10px;padding-bottom:12px}
+      .savings-create,.savings-card,.savings-history{background:#fff;border:1px solid #e1e9f4;border-radius:13px;padding:11px;box-shadow:0 3px 10px #183c700c}
+      .savings-create h3,.savings-history h4{margin:0 0 8px;color:#102b5c;font-size:13px;font-weight:900}
+      .savings-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+      .savings-page label{display:grid;gap:4px;color:#53647c;font-size:10px;font-weight:850}
+      .savings-page input,.savings-page select,.savings-page textarea{width:100%;min-width:0;height:37px;padding:7px 9px;border:1px solid #dce5f0;border-radius:8px;background:#fff;color:#172b4d;font-size:12px}
+      .savings-page textarea{height:54px;resize:vertical}
+      .savings-page .wide{grid-column:1/-1}
+      .savings-primary,.savings-action{border:0;border-radius:8px;padding:8px 11px;background:#102b5c;color:#fff;font-size:11px;font-weight:900}
+      .savings-action{background:#eaf1ff;color:#174b9b}
+      .savings-action.withdraw{background:#e9f7ef;color:#087542}
+      .savings-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+      .savings-card-head strong{font-size:13px;color:#142f58}
+      .savings-card-head small{font-size:10px;color:#718096}
+      .savings-amount{margin-top:7px;font-size:12px;font-weight:900;color:#102b5c}
+      .savings-progress{height:7px;background:#e8eef7;border-radius:8px;overflow:hidden;margin:7px 0}
+      .savings-progress span{display:block;height:100%;background:#159b65;border-radius:8px}
+      .savings-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+      .savings-move-form{display:none;margin-top:9px;padding-top:9px;border-top:1px solid #edf1f6}
+      .savings-move-form.open{display:grid;gap:7px}
+      .savings-move-actions{display:flex;justify-content:flex-end;gap:6px}
+      .savings-history-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #edf1f6;font-size:11px}
+      .savings-history-row:last-child{border-bottom:0}
+      .savings-history-row strong{display:block;color:#1a365e}
+      .savings-history-row small{display:block;margin-top:3px;color:#77849a}
+      .savings-deposit{color:#087542;font-weight:900;white-space:nowrap}
+      .savings-withdraw{color:#bd4350;font-weight:900;white-space:nowrap}
+      .savings-empty{padding:15px;text-align:center;color:#8290a3;font-size:12px}
+    </style>
+    <section class="savings-page">
+      <form class="savings-create" id="goalForm">
+        <h3>＋ নতুন সঞ্চয়ের লক্ষ্য</h3>
+        <div class="savings-create-grid">
+          <label class="wide">লক্ষ্যের নাম<input id="goalTitle" required maxlength="100" placeholder="যেমন: নতুন ফোন কেনা"></label>
+          <label>লক্ষ্যমাত্রা (₹)<input id="goalTarget" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="50000"></label>
+          <label>লক্ষ্যের তারিখ<input id="goalDate" type="date"></label>
+          <label class="wide">নোট<textarea id="goalNote" rows="2" placeholder="ঐচ্ছিক"></textarea></label>
+        </div>
+        <p style="margin:7px 0;color:#77849a;font-size:10px">সঞ্চয়ের বর্তমান টাকা অ্যাকাউন্ট থেকে জমা করলে হিসাব হবে।</p>
+        <button class="savings-primary" type="submit">লক্ষ্য তৈরি করুন</button>
+      </form>
+
+      <div class="savings-goal-list">
+        ${goals.map(g=>{
+          const saved=Number(g.saved_amount_paise||0), target=Number(g.target_amount_paise||0);
+          const pct=Math.min(100,Math.round(saved*100/Math.max(1,target)));
+          const goalHistory=history.filter(h=>Number(h.goal_id)===Number(g.id));
+          return `
+            <article class="savings-card">
+              <div class="savings-card-head"><strong>${esc(g.title)}</strong><small>${g.target_date?`লক্ষ্যের তারিখ: ${dateText(g.target_date)}`:'তারিখ নির্ধারিত নয়'}</small></div>
+              <div class="savings-amount">${money(saved)} <span style="color:#8290a3;font-weight:700">/ ${money(target)}</span> · ${pct}%</div>
+              <div class="savings-progress"><span style="width:${pct}%"></span></div>
+              <div class="savings-actions">
+                <button type="button" class="savings-action" data-savings-open="${g.id}" data-movement="deposit">＋ টাকা জমা</button>
+                <button type="button" class="savings-action withdraw" data-savings-open="${g.id}" data-movement="withdrawal">− টাকা তুলুন</button>
+                <button type="button" class="savings-action" data-savings-history="${g.id}">ইতিহাস (${goalHistory.length})</button>
+                <button type="button" class="savings-action" data-goal-del="${g.id}">মুছুন</button>
+              </div>
+              <form class="savings-move-form" id="savingsMove-${g.id}" data-goal-id="${g.id}">
+                <strong class="move-heading" style="font-size:11px;color:#173a6c">সঞ্চয়ে টাকা জমা</strong>
+                <label>অ্যাকাউন্ট<select class="move-account" required><option value="">অ্যাকাউন্ট নির্বাচন করুন</option>${accountOptions}</select></label>
+                <label>পরিমাণ (₹)<input class="move-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="1000"></label>
+                <label>তারিখ<input class="move-date" type="date" value="${today()}" required></label>
+                <label>নোট<input class="move-note" maxlength="200" placeholder="ঐচ্ছিক"></label>
+                <div class="savings-move-actions"><button type="button" class="savings-action" data-savings-cancel="${g.id}">বাতিল</button><button type="submit" class="savings-primary">সংরক্ষণ</button></div>
+              </form>
+              <div class="savings-history" id="savingsHistory-${g.id}" hidden>
+                <h4>জমা ও তোলার ইতিহাস</h4>
+                ${goalHistory.map(h=>`
+                  <div class="savings-history-row">
+                    <div><strong>${h.movement_type==='deposit'?'টাকা জমা':'টাকা তোলা'} · ${esc(h.account_name||'অ্যাকাউন্ট')}</strong><small>${dateText(h.movement_date)}${h.note?' · '+esc(h.note):''}</small></div>
+                    <span class="${h.movement_type==='deposit'?'savings-deposit':'savings-withdraw'}">${h.movement_type==='deposit'?'+':'−'}${money(h.amount_paise)}</span>
+                  </div>`).join('')||'<div class="savings-empty">এখনও কোনো জমা বা তোলার ইতিহাস নেই।</div>'}
+              </div>
+            </article>`;
+        }).join('')||'<div class="savings-empty">এখনও কোনো সঞ্চয়ের লক্ষ্য তৈরি করা হয়নি।</div>'}
+      </div>
+    </section>
+  `,true);
+
+  $('goalForm')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const title=$('goalTitle').value.trim(), target=toPaise($('goalTarget').value);
+    if(!title||target===null||target<=0)return alert('লক্ষ্যের নাম ও সঠিক লক্ষ্যমাত্রা দিন।');
+    try{
+      await run('INSERT INTO savings_goals(title,target_amount_paise,saved_amount_paise,target_date,note) VALUES(?,?,?,?,?)',
+        [title,target,0,$('goalDate').value||null,$('goalNote').value.trim()]);
+      await goalsPage();
+    }catch(error){console.error(error);alert('লক্ষ্য তৈরি করা যায়নি: '+error.message);}
+  });
+
+  document.querySelectorAll('[data-savings-open]').forEach(b=>b.addEventListener('click',()=>{
+    const id=Number(b.dataset.savingsOpen), form=$(`savingsMove-${id}`);
+    document.querySelectorAll('.savings-move-form.open').forEach(f=>f.classList.remove('open'));
+    const type=b.dataset.movement;
+    form.classList.add('open');
+    form.dataset.movement=type;
+    form.querySelector('.move-heading').textContent=type==='deposit'?'সঞ্চয়ে টাকা জমা':'সঞ্চয় থেকে টাকা তোলা';
+    form.querySelector('.move-amount').value='';
+    form.querySelector('.move-account').value='';
+    form.querySelector('.move-amount').focus();
+  }));
+
+  document.querySelectorAll('[data-savings-cancel]').forEach(b=>b.addEventListener('click',()=>{
+    $(`savingsMove-${Number(b.dataset.savingsCancel)}`)?.classList.remove('open');
+  }));
+
+  document.querySelectorAll('[data-savings-history]').forEach(b=>b.addEventListener('click',()=>{
+    const panel=$(`savingsHistory-${Number(b.dataset.savingsHistory)}`);
+    if(panel)panel.hidden=!panel.hidden;
+  }));
+
+  document.querySelectorAll('.savings-move-form').forEach(form=>form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const goalId=Number(form.dataset.goalId), type=form.dataset.movement;
+    const accountId=Number(form.querySelector('.move-account').value);
+    const amount=toPaise(form.querySelector('.move-amount').value);
+    const movementDate=form.querySelector('.move-date').value||today();
+    const note=form.querySelector('.move-note').value.trim();
+    if(!accountId||amount===null||amount<=0)return alert('অ্যাকাউন্ট ও সঠিক পরিমাণ নির্বাচন করুন।');
+    try{
+      const [goal,account]=await Promise.all([
+        first('SELECT * FROM savings_goals WHERE id=? AND is_active=1',[goalId]),
+        first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId])
+      ]);
+      if(!goal||!account)throw new Error('সক্রিয় লক্ষ্য ও অ্যাকাউন্ট পাওয়া যায়নি।');
+      const saved=Number(goal.saved_amount_paise||0), balance=Number(account.current_balance_paise||0);
+      if(type==='deposit'&&balance<amount)throw new Error('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
+      if(type==='withdrawal'&&saved<amount)throw new Error('লক্ষ্যে এত টাকা জমা নেই।');
+      const delta=type==='deposit'?-amount:amount;
+      const goalDelta=type==='deposit'?amount:-amount;
+      await db.executeSet([
+        {statement:'UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=?',values:[delta,accountId]},
+        {statement:'UPDATE savings_goals SET saved_amount_paise=saved_amount_paise+?,updated_at=CURRENT_TIMESTAMP WHERE id=?',values:[goalDelta,goalId]},
+        {statement:'INSERT INTO savings_goal_transactions(goal_id,account_id,movement_type,amount_paise,movement_date,note) VALUES(?,?,?,?,?,?)',values:[goalId,accountId,type,amount,movementDate,note]}
+      ],true);
+      alert(type==='deposit'?'সঞ্চয়ে টাকা জমা হয়েছে।':'সঞ্চয় থেকে টাকা অ্যাকাউন্টে ফেরত এসেছে।');
+      await goalsPage();
+    }catch(error){console.error(error);alert('সঞ্চয়ের হিসাব আপডেট হয়নি: '+error.message);}
+  }));
+
+  document.querySelectorAll('[data-goal-del]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!confirm('লক্ষ্যটি আড়াল করবেন? আগের জমা-তোলার ইতিহাস অক্ষত থাকবে।'))return;
+    await run('UPDATE savings_goals SET is_active=0 WHERE id=?',[Number(b.dataset.goalDel)]);
+    await goalsPage();
+  }));
 }
 
 /* Financial Notes */
