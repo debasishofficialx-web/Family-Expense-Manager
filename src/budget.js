@@ -68,7 +68,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     const pct = limit > 0 ? Math.round(spent * 100 / limit) : 0;
     return `<article class="transaction-card budget-detail-card">
       <div class="budget-detail-top">
-        <strong>${esc(item.category_name || 'মুছে ফেলা খাত')}</strong>
+        <strong>${esc(item.category_name || 'মুছে ফেলা ক্যাটাগরি')}</strong>
         <b class="${over ? 'over' : ''}">${money(left)}</b>
       </div>
       <div class="budget-detail-values">
@@ -136,9 +136,9 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
 
     <form class="entry-form budget-form-compact" id="budgetForm">
       <h3 id="budgetFormTitle" style="margin:0 0 7px;color:#102b5c">নতুন বাজেট যোগ করুন</h3>
-      <label for="budgetCategory">ব্যয়ের খাত</label>
+      <label for="budgetCategory">ব্যয়ের ক্যাটাগরি</label>
       <select id="budgetCategory" required>
-        <option value="">খাত নির্বাচন করুন</option>
+        <option value="">ক্যাটাগরি নির্বাচন করুন</option>
         ${categories.map(item=>`<option value="${item.id}">${esc(item.name)}</option>`).join('')}
       </select>
       <label for="budgetAmount">বাজেটের পরিমাণ (₹)</label>
@@ -147,7 +147,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
         <button class="save-btn" id="budgetSave" type="submit">বাজেট সংরক্ষণ করুন</button>
         <button class="text-action" id="budgetCancel" type="button" style="display:none">বাতিল</button>
       </div>
-      ${categories.length?'':'<small>প্রথমে Categories থেকে একটি সক্রিয় ব্যয়ের খাত তৈরি করুন।</small>'}
+      ${categories.length?'':'<small>প্রথমে Categories থেকে একটি সক্রিয় ব্যয়ের ক্যাটাগরি তৈরি করুন।</small>'}
     </form>
 
     <section class="section">
@@ -156,7 +156,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     </section>
     <section class="section">
       <div class="section-heading"><h3>এখনও বাজেট করা হয়নি (${unbudgeted.length})</h3></div>
-      <div>${unbudgetedHTML || '<div class="empty-state"><small>সব সক্রিয় ব্যয়ের খাতে বাজেট নির্ধারণ করা হয়েছে।</small></div>'}</div>
+      <div>${unbudgetedHTML || '<div class="empty-state"><small>সব সক্রিয় ব্যয়ের ক্যাটাগরিে বাজেট নির্ধারণ করা হয়েছে।</small></div>'}</div>
     </section>
   `, true);
 
@@ -169,7 +169,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
   };
 
   $('budgetPeriod')?.addEventListener('change', event => {
-    if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) return;
     activeBudgetPeriod = event.target.value;
     editingBudgetId = null;
     budgetPage({rows,first,run,render,money,toPaise,today,esc,openPage});
@@ -180,7 +180,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
     const categoryId = Number($('budgetCategory')?.value);
     const amount = toPaise($('budgetAmount')?.value);
     if (!categoryId || !amount || amount <= 0) {
-      alert('সঠিক খাত ও বাজেটের পরিমাণ দিন।');
+      alert('সঠিক ক্যাটাগরি ও বাজেটের পরিমাণ দিন।');
       return;
     }
     try {
@@ -190,7 +190,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
           [categoryId,month,year,editingBudgetId]
         );
         if (conflict) {
-          alert('এই মাসে এই খাতের বাজেট আগে থেকেই আছে।');
+          alert('এই মাসে এই ক্যাটাগরির বাজেট আগে থেকেই আছে।');
           return;
         }
         await run('UPDATE budgets SET category_id=?,budget_amount_paise=?,month=?,year=? WHERE id=?',
@@ -246,7 +246,7 @@ export async function budgetPage({ rows, first, run, render, money, toPaise, tod
 
   document.querySelectorAll('[data-budget-delete]').forEach(button=>{
     button.addEventListener('click',async()=>{
-      if(!confirm('এই খাতের বাজেট মুছে ফেলবেন?'))return;
+      if(!confirm('এই ক্যাটাগরির বাজেট মুছে ফেলবেন?'))return;
       try {
         await run('DELETE FROM budgets WHERE category_id=? AND month=? AND year=?',
           [Number(button.dataset.budgetDelete),month,year]);
@@ -309,7 +309,7 @@ export async function budgetHistoryPage({ rows, render, money, today, esc }) {
     return `<button type="button" class="history-category-card" data-history-category="${Number(item.category_id)}">
       <span class="history-category-icon">◷</span>
       <span class="history-category-copy">
-        <strong>${esc(item.category_name || 'মুছে ফেলা খাত')}</strong>
+        <strong>${esc(item.category_name || 'মুছে ফেলা ক্যাটাগরি')}</strong>
         <small>বাজেট ${money(limit)} · খরচ ${money(spent)}</small>
         <i class="history-progress"><b style="width:${pct}%;${over?'background:#dc5865':''}"></b></i>
       </span>
@@ -370,13 +370,13 @@ export async function budgetHistoryPage({ rows, render, money, today, esc }) {
       <div class="history-percent-line"><span>${esc(historyPeriodText(activeHistoryPeriod))} · বাজেটের ব্যবহার</span><b>${percent}%</b></div>
       <i class="history-progress"><b style="width:${Math.min(100,Math.max(0,percent))}%;${percent>100?'background:#dc5865':''}"></b></i>
     </section>
-    <h3 style="color:#102b5c;font-size:15px;margin:14px 2px 10px">খাতভিত্তিক বাজেটের বিবরণ</h3>
+    <h3 style="color:#102b5c;font-size:15px;margin:14px 2px 10px">ক্যাটাগরিভিত্তিক বাজেটের বিবরণ</h3>
     ${categoryCards || '<div class="empty-state"><strong>এই মাসে কোনো বাজেট নির্ধারণ করা হয়নি</strong><small>Navigation-এর Budget থেকে বাজেট যোগ করতে পারবেন।</small></div>'}
     <p class="history-readonly-note">শুধু দেখার জন্য · কোনো বাজেট বা লেনদেন এখানে সম্পাদনা বা মুছে ফেলা যাবে না।</p>
   `, true);
 
   $('historyPeriod')?.addEventListener('change', event => {
-    if (!/^\d{4}-\d{2}$/.test(event.target.value)) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) return;
     activeHistoryPeriod = event.target.value;
     budgetHistoryPage({ rows, render, money, today, esc });
   });
@@ -417,7 +417,7 @@ async function budgetHistoryDetailPage({ rows, render, money, esc }, item, perio
       .history-detail-summary .spent strong{color:#bd3949}
       .history-detail-summary .left strong{color:${remaining<0?'#dc5865':'#159b65'}}
     </style>
-    <h3 style="color:#102b5c;margin:5px 0 2px">${esc(item.category_name || 'খরচের খাত')}</h3>
+    <h3 style="color:#102b5c;margin:5px 0 2px">${esc(item.category_name || 'খরচের ক্যাটাগরি')}</h3>
     <small style="color:#718098">${esc(historyPeriodText(period))} · শুধু দেখার জন্য</small>
     <section class="history-detail-summary">
       <div><small>বাজেট</small><strong>${money(limit)}</strong></div>
