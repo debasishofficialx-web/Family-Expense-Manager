@@ -351,22 +351,17 @@ async function initializeDatabaseInternal() {
     }
 
     await connection.open();
-    await connection.execute('PRAGMA foreign_keys = ON;');
 
-    await connection.beginTransaction();
-    try {
-      await connection.execute(schema);
-      await applyMigrations(connection);
-      await seedDefaults(connection);
-      await connection.commitTransaction();
-    } catch (migrationError) {
-      try {
-        await connection.rollbackTransaction();
-      } catch (rollbackError) {
-        console.error('Database rollback failed:', rollbackError);
-      }
-      throw migrationError;
-    }
+    // IMPORTANT: Capacitor SQLite's execute() manages its own transaction.
+    // Do not wrap execute(schema) in beginTransaction(), or Android SQLite
+    // can fail with "beginTransactionAlready in transaction".
+    await connection.execute('PRAGMA foreign_keys = ON;');
+    await connection.execute(schema);
+
+    // These operations are intentionally executed outside an explicit
+    // transaction to avoid nested transaction handling in the plugin.
+    await applyMigrations(connection);
+    await seedDefaults(connection);
 
     return connection;
   } catch (error) {
