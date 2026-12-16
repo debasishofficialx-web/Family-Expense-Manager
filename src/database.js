@@ -5,22 +5,20 @@ import {
 } from '@capacitor-community/sqlite';
 
 const DATABASE_NAME = 'family_expense_manager';
-
-/*
- * গুরুত্বপূর্ণ:
- * DATABASE_VERSION আপাতত 1 রাখা হয়েছে।
- * পুরোনো ডেটাবেসের version না বদলে CREATE TABLE IF NOT EXISTS দিয়ে
- * নতুন টেবিল যোগ করা হচ্ছে, যাতে আগের হিসাব/টেবিল মুছে না যায়।
- */
 const DATABASE_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 let database = null;
+let initializationPromise = null;
 
+/*
+ * Schema changes must be additive. Never drop or recreate user tables here.
+ * When a future schema change is needed, add a new numbered migration below
+ * and increment SCHEMA_VERSION only after that migration is implemented.
+ */
 const schema = `
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS family_members (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -61,7 +59,6 @@ CREATE TABLE IF NOT EXISTS transactions (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
   is_deleted INTEGER NOT NULL DEFAULT 0,
-
   FOREIGN KEY (account_id) REFERENCES accounts(id),
   FOREIGN KEY (category_id) REFERENCES categories(id),
   FOREIGN KEY (member_id) REFERENCES family_members(id)
@@ -75,7 +72,6 @@ CREATE TABLE IF NOT EXISTS fund_transfers (
   note TEXT,
   transfer_date TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
   FOREIGN KEY (from_account_id) REFERENCES accounts(id),
   FOREIGN KEY (to_account_id) REFERENCES accounts(id)
 );
@@ -87,7 +83,6 @@ CREATE TABLE IF NOT EXISTS budgets (
   month INTEGER NOT NULL,
   year INTEGER NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
   FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 
@@ -120,7 +115,6 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   is_purchased INTEGER NOT NULL DEFAULT 0,
   expense_transaction_id INTEGER,
   note TEXT,
-
   FOREIGN KEY (list_id) REFERENCES shopping_lists(id),
   FOREIGN KEY (expense_transaction_id) REFERENCES transactions(id)
 );
@@ -173,7 +167,6 @@ CREATE TABLE IF NOT EXISTS recycle_bin (
   deleted_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন: রিমাইন্ডার */
 CREATE TABLE IF NOT EXISTS reminders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -188,7 +181,6 @@ CREATE TABLE IF NOT EXISTS reminders (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন: নির্ধারিত/ভবিষ্যৎ পেমেন্ট */
 CREATE TABLE IF NOT EXISTS scheduled_payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -209,13 +201,11 @@ CREATE TABLE IF NOT EXISTS scheduled_payments (
   FOREIGN KEY (paid_transaction_id) REFERENCES transactions(id)
 );
 
-/* নতুন: সঞ্চয়ের লক্ষ্য */
 CREATE TABLE IF NOT EXISTS savings_goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
   target_amount_paise INTEGER NOT NULL CHECK(target_amount_paise > 0),
-  saved_amount_paise INTEGER NOT NULL DEFAULT 0
-    CHECK(saved_amount_paise >= 0),
+  saved_amount_paise INTEGER NOT NULL DEFAULT 0 CHECK(saved_amount_paise >= 0),
   target_date TEXT,
   note TEXT,
   is_completed INTEGER NOT NULL DEFAULT 0,
@@ -224,9 +214,6 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন: আর্থিক নোট
- * app_notes পুরোনো টেবিল অপরিবর্তিত রাখা হয়েছে।
- */
 CREATE TABLE IF NOT EXISTS financial_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -236,7 +223,6 @@ CREATE TABLE IF NOT EXISTS financial_notes (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-/* নতুন: ব্যবহারকারীর প্রোফাইল */
 CREATE TABLE IF NOT EXISTS user_profile (
   id INTEGER PRIMARY KEY CHECK(id = 1),
   name TEXT,
@@ -248,59 +234,108 @@ CREATE TABLE IF NOT EXISTS user_profile (
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version INTEGER PRIMARY KEY,
+  applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_transactions_date
-ON transactions(transaction_date);
-
+  ON transactions(transaction_date);
 CREATE INDEX IF NOT EXISTS idx_transactions_type
-ON transactions(transaction_type);
-
+  ON transactions(transaction_type);
 CREATE INDEX IF NOT EXISTS idx_transactions_deleted
-ON transactions(is_deleted);
-
+  ON transactions(is_deleted);
 CREATE INDEX IF NOT EXISTS idx_shopping_list
-ON shopping_items(list_id);
-
-/* নতুন টেবিলগুলোর দ্রুত অনুসন্ধানের জন্য index */
+  ON shopping_items(list_id);
 CREATE INDEX IF NOT EXISTS idx_reminders_date
-ON reminders(reminder_date);
-
+  ON reminders(reminder_date);
 CREATE INDEX IF NOT EXISTS idx_scheduled_payments_due
-ON scheduled_payments(due_date);
-
+  ON scheduled_payments(due_date);
 CREATE INDEX IF NOT EXISTS idx_savings_goals_active
-ON savings_goals(is_active);
-
+  ON savings_goals(is_active);
 CREATE INDEX IF NOT EXISTS idx_financial_notes_date
-ON financial_notes(note_date);
+  ON financial_notes(note_date);
 `;
 
-/* Database চালু করা */
+async function seedDefaults(db) {
+  const accountCount = await db.query(
+    'SELECT COUNT(*) AS total FROM accounts'
+  );
+  const totalAccounts = Number(accountCount.values?.[0]?.total || 0);
 
-export async function initializeDatabase() {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error('SQLite চালাতে Android অ্যাপ ব্যবহার করুন।');
+  if (totalAccounts === 0) {
+    await db.run(
+      `INSERT INTO accounts (
+        name, account_type, opening_balance_paise, current_balance_paise
+      ) VALUES (?, ?, ?, ?)`,
+      ['নগদ', 'cash', 0, 0]
+    );
   }
 
-  if (database) {
-    return database;
+  const categoryCount = await db.query(
+    'SELECT COUNT(*) AS total FROM categories'
+  );
+  const totalCategories = Number(categoryCount.values?.[0]?.total || 0);
+
+  if (totalCategories === 0) {
+    const defaults = [
+      ['বেতন', 'income', '💼'],
+      ['অন্যান্য আয়', 'income', '💰'],
+      ['বাজার', 'expense', '🛒'],
+      ['বাড়ি ভাড়া', 'expense', '🏠'],
+      ['বিদ্যুৎ বিল', 'expense', '💡'],
+      ['চিকিৎসা', 'expense', '🏥'],
+      ['যাতায়াত', 'expense', '🚌'],
+      ['শিক্ষা', 'expense', '📚'],
+      ['অন্যান্য ব্যয়', 'expense', '📦']
+    ];
+
+    for (const category of defaults) {
+      await db.run(
+        `INSERT INTO categories (name, category_type, icon)
+         VALUES (?, ?, ?)`,
+        category
+      );
+    }
+  }
+}
+
+async function applyMigrations(db) {
+  const result = await db.query(
+    'SELECT MAX(version) AS version FROM schema_migrations'
+  );
+  const currentVersion = Number(result.values?.[0]?.version || 0);
+
+  if (currentVersion > SCHEMA_VERSION) {
+    throw new Error(
+      `Database version ${currentVersion} is newer than this app supports (${SCHEMA_VERSION}).`
+    );
+  }
+
+  // Version 1 is the existing baseline schema. CREATE TABLE IF NOT EXISTS
+  // above safely adds missing tables without deleting existing records.
+  if (currentVersion < 1) {
+    await db.run(
+      'INSERT INTO schema_migrations (version) VALUES (?)',
+      [1]
+    );
+  }
+}
+
+async function initializeDatabaseInternal() {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error('SQLite চালাতে Android অ্যাপ ব্যবহার করুন।');
   }
 
   let connection = null;
 
   try {
-    const consistency =
-      await sqlite.checkConnectionsConsistency();
-
-    const connectionCheck =
-      await sqlite.isConnection(DATABASE_NAME, false);
-
-    const exists = connectionCheck.result;
+    const consistency = await sqlite.checkConnectionsConsistency();
+    const connectionCheck = await sqlite.isConnection(DATABASE_NAME, false);
+    const exists = Boolean(connectionCheck.result);
 
     if (consistency.result && exists) {
-      connection = await sqlite.retrieveConnection(
-        DATABASE_NAME,
-        false
-      );
+      connection = await sqlite.retrieveConnection(DATABASE_NAME, false);
     } else {
       if (exists) {
         await sqlite.closeConnection(DATABASE_NAME, false);
@@ -316,126 +351,75 @@ export async function initializeDatabase() {
     }
 
     await connection.open();
+    await connection.execute('PRAGMA foreign_keys = ON;');
 
-    /*
-     * CREATE TABLE IF NOT EXISTS:
-     * আগে থেকে থাকা টেবিল/ডেটা পরিবর্তন বা মুছে ফেলে না।
-     * নতুন টেবিল না থাকলে শুধু নতুন টেবিল তৈরি করে।
-     */
-    await connection.execute(schema);
+    await connection.beginTransaction();
+    try {
+      await connection.execute(schema);
+      await applyMigrations(connection);
+      await seedDefaults(connection);
+      await connection.commitTransaction();
+    } catch (migrationError) {
+      try {
+        await connection.rollbackTransaction();
+      } catch (rollbackError) {
+        console.error('Database rollback failed:', rollbackError);
+      }
+      throw migrationError;
+    }
 
-    await seedDefaults(connection);
-
-    database = connection;
-
-    return database;
-
+    return connection;
   } catch (error) {
-    console.error(
-      'Database initialization failed:',
-      error
-    );
+    console.error('Database initialization failed:', error);
 
     if (connection) {
       try {
         await connection.close();
       } catch (closeError) {
-        console.error(
-          'Database cleanup failed:',
-          closeError
-        );
+        console.warn('Database connection close failed:', closeError);
       }
 
       try {
-        await sqlite.closeConnection(
-          DATABASE_NAME,
-          false
-        );
+        await sqlite.closeConnection(DATABASE_NAME, false);
       } catch (closeError) {
-        console.error(
-          'Connection cleanup failed:',
-          closeError
-        );
+        console.warn('SQLite connection cleanup failed:', closeError);
       }
     }
 
-    database = null;
     throw error;
   }
 }
 
-/* প্রাথমিক অ্যাকাউন্ট ও ক্যাটাগরি */
+export async function initializeDatabase() {
+  if (database) return database;
 
-async function seedDefaults(db) {
-  const accountCount = await db.query(
-    'SELECT COUNT(*) AS total FROM accounts'
-  );
-
-  const totalAccounts = Number(
-    accountCount.values?.[0]?.total || 0
-  );
-
-  if (totalAccounts === 0) {
-    await db.run(
-      `INSERT INTO accounts (
-        name,
-        account_type,
-        opening_balance_paise,
-        current_balance_paise
-      ) VALUES (?, ?, ?, ?)`,
-      ['নগদ', 'cash', 0, 0]
-    );
+  // Prevent two startup calls from creating/initializing the same connection
+  // at the same time.
+  if (!initializationPromise) {
+    initializationPromise = initializeDatabaseInternal()
+      .then(connection => {
+        database = connection;
+        return database;
+      })
+      .finally(() => {
+        initializationPromise = null;
+      });
   }
 
-  const categoryCount = await db.query(
-    'SELECT COUNT(*) AS total FROM categories'
-  );
-
-  const totalCategories = Number(
-    categoryCount.values?.[0]?.total || 0
-  );
-
-  if (totalCategories === 0) {
-    const defaultCategories = [
-      ['বেতন', 'income', '💼'],
-      ['অন্যান্য আয়', 'income', '💰'],
-      ['বাজার', 'expense', '🛒'],
-      ['বাড়ি ভাড়া', 'expense', '🏠'],
-      ['বিদ্যুৎ বিল', 'expense', '💡'],
-      ['চিকিৎসা', 'expense', '🏥'],
-      ['যাতায়াত', 'expense', '🚌'],
-      ['শিক্ষা', 'expense', '📚'],
-      ['অন্যান্য ব্যয়', 'expense', '📦']
-    ];
-
-    for (const category of defaultCategories) {
-      await db.run(
-        `INSERT INTO categories (
-          name,
-          category_type,
-          icon
-        ) VALUES (?, ?, ?)`,
-        category
-      );
-    }
-  }
+  return initializationPromise;
 }
-
-/* সক্রিয় Database পাওয়া */
 
 export function getDatabase() {
   if (!database) {
-    throw new Error(
-      'প্রথমে Database চালু করতে হবে।'
-    );
+    throw new Error('প্রথমে Database চালু করতে হবে।');
   }
-
   return database;
 }
 
-/* Database বন্ধ */
-
 export async function closeDatabase() {
+  if (initializationPromise) {
+    await initializationPromise;
+  }
   if (!database) return;
 
   const connection = database;
@@ -443,18 +427,11 @@ export async function closeDatabase() {
 
   try {
     await connection.close();
-
-    await sqlite.closeConnection(
-      DATABASE_NAME,
-      false
-    );
-
-  } catch (error) {
-    console.error(
-      'Database close failed:',
-      error
-    );
-
-    throw error;
+  } finally {
+    try {
+      await sqlite.closeConnection(DATABASE_NAME, false);
+    } catch (error) {
+      console.warn('SQLite connection cleanup failed:', error);
+    }
   }
 }
