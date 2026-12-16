@@ -3270,7 +3270,7 @@ async function calendarPage() {
 }
 
 /* Savings & Goals */
-async function goalsPage()
+async function goalsPage() {
   const [goals, accounts, history] = await Promise.all([
     rows('SELECT * FROM savings_goals WHERE is_active=1 ORDER BY target_date,id'),
     activeAccounts(),
