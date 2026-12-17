@@ -1429,7 +1429,7 @@ function installPremiumTheme() {
 /* Android Back Button / Edge Back Navigation */
 function routeKeyFromTitle(title) {
   const routes = {
-    'হোম':'home', 'লেনদেন':'transactions', 'আরও':'more', 'অ্যাকাউন্ট':'accounts',
+    'হোম':'home', 'লেনদেন':'transactions', 'আরও':'more', 'অ্যাকাউন্ট':'accounts', 'নগদ লেনদেন':'cashHistory', 'ব্যাঙ্ক লেনদেন':'bankHistory',
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
@@ -1603,17 +1603,17 @@ async function homePage() {
     .filter(a => a.account_type === 'bank')
     .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
   const tiles = `
-    <button class="account-tile cash" data-action="accounts" type="button">
+    <button class="account-tile cash" data-action="cashHistory" type="button">
       <div class="tile-icon">${illustratedIcon('cash','নগদ')}</div>
       <span class="account-copy"><strong>নগদ</strong><b>${homeMoney(cashBalance)}</b></span>
     </button>
-    <button class="account-tile bank" data-action="accounts" type="button">
+    <button class="account-tile bank" data-action="bankHistory" type="button">
       <div class="tile-icon">${illustratedIcon('bank','ব্যাঙ্ক')}</div>
       <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
     </button>
     <button class="account-tile upi" data-action="transfer" type="button">
       <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
-      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="font-size:clamp(8px,2.2vw,10px);white-space:nowrap;overflow:visible;overflow-wrap:normal">ফান্ড ট্রান্সফার</strong></span>
+      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="font-size:clamp(10px,2.6vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ফান্ড</strong></span>
     </button>`;
 
 
@@ -2647,6 +2647,128 @@ async function deleteTransfer(id) {
 }
 
 /* অ্যাকাউন্ট */
+
+/* নগদ ও ব্যাঙ্কের পৃথক অ্যাকাউন্ট ব্যালান্স এবং পূর্ণ লেনদেন ইতিহাস */
+async function accountHistoryPage(accountTypeFilter) {
+  const type = accountTypeFilter === 'bankHistory' ? 'bank' : 'cash';
+  const pageTitle = type === 'cash' ? 'নগদ' : 'ব্যাঙ্ক';
+  const [accountList, transactions, transfers, savings] = await Promise.all([
+    rows(`SELECT id,name,current_balance_paise,is_active FROM accounts
+      WHERE account_type=? AND is_active=1 ORDER BY id`, [type]),
+    rows(`SELECT t.*,a.name AS account_name,c.name AS category_name
+      FROM transactions t
+      JOIN accounts a ON a.id=t.account_id
+      LEFT JOIN categories c ON c.id=t.category_id
+      WHERE a.account_type=? AND t.is_deleted=0
+      ORDER BY t.transaction_date DESC,t.id DESC`, [type]),
+    rows(`SELECT f.*,fa.name AS from_name,fa.account_type AS from_type,
+                  ta.name AS to_name,ta.account_type AS to_type
+      FROM fund_transfers f
+      JOIN accounts fa ON fa.id=f.from_account_id
+      JOIN accounts ta ON ta.id=f.to_account_id
+      WHERE fa.account_type=? OR ta.account_type=?
+      ORDER BY f.transfer_date DESC,f.id DESC`, [type,type]),
+    rows(`SELECT st.*,g.title AS goal_title,a.name AS account_name
+      FROM savings_goal_transactions st
+      JOIN accounts a ON a.id=st.account_id
+      LEFT JOIN savings_goals g ON g.id=st.goal_id
+      WHERE a.account_type=?
+      ORDER BY st.movement_date DESC,st.id DESC`, [type])
+  ]);
+
+  const totalBalance = accountList.reduce((sum,a) =>
+    sum + Number(a.current_balance_paise || 0), 0);
+
+  const items = [];
+  transactions.forEach(t => {
+    const income = t.transaction_type === 'income';
+    items.push({
+      date: String(t.transaction_date || '').slice(0,10),
+      id: Number(t.id),
+      kind: income ? 'জমা' : 'খরচ',
+      title: t.title || t.category_name || (income ? 'আয়' : 'খরচ'),
+      detail: [t.account_name,t.category_name,t.note].filter(Boolean).join(' · '),
+      amount: (income ? 1 : -1) * Number(t.amount_paise || 0)
+    });
+  });
+
+  transfers.forEach(t => {
+    const incoming = t.to_type === type;
+    const outgoing = t.from_type === type;
+    if (!incoming && !outgoing) return;
+    items.push({
+      date: String(t.transfer_date || '').slice(0,10),
+      id: 2000000000 + Number(t.id),
+      kind: 'ট্রান্সফার',
+      title: incoming
+        ? `${t.from_name} থেকে টাকা এসেছে`
+        : `${t.to_name} এ টাকা পাঠানো হয়েছে`,
+      detail: t.note || 'ফান্ড ট্রান্সফার',
+      amount: (incoming ? 1 : -1) * Number(t.amount_paise || 0)
+    });
+  });
+
+  savings.forEach(t => {
+    const deposit = t.movement_type === 'deposit';
+    items.push({
+      date: String(t.movement_date || '').slice(0,10),
+      id: 3000000000 + Number(t.id),
+      kind: 'সঞ্চয়',
+      title: deposit ? 'সঞ্চয়ে জমা' : 'সঞ্চয় থেকে উত্তোলন',
+      detail: [t.account_name,t.goal_title,t.note].filter(Boolean).join(' · '),
+      amount: (deposit ? -1 : 1) * Number(t.amount_paise || 0)
+    });
+  });
+
+  items.sort((a,b) => b.date.localeCompare(a.date) || b.id-a.id);
+
+  render(`${pageTitle} লেনদেন`, `
+    <section class="balance-card">
+      <span>সক্রিয় ${pageTitle} অ্যাকাউন্টের মোট ব্যালান্স</span>
+      <h1>${money(totalBalance)}</h1>
+      <div class="balance-footer">মোট ${accountList.length} টি সক্রিয় ${pageTitle} অ্যাকাউন্ট</div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading"><h3>আমার ${pageTitle} অ্যাকাউন্ট</h3></div>
+      <div class="transaction-list">
+        ${accountList.map(a => `
+          <article class="transaction-card">
+            <div class="transaction-card-main">
+              <div class="transaction-card-icon income">${type === 'cash' ? '₹' : '🏦'}</div>
+              <div class="transaction-card-info"><strong>${esc(a.name)}</strong><small>${pageTitle} অ্যাকাউন্ট</small></div>
+              <strong>${money(a.current_balance_paise)}</strong>
+            </div>
+          </article>
+        `).join('') || emptyState(`কোনো সক্রিয় ${pageTitle} অ্যাকাউন্ট নেই`)}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading"><h3>${pageTitle} লেনদেনের ইতিহাস</h3></div>
+      <div class="transaction-list">
+        ${items.map(item => `
+          <article class="transaction-card">
+            <div class="transaction-card-main">
+              <div class="transaction-card-icon ${item.amount >= 0 ? 'income' : 'expense'}">
+                ${item.kind === 'ট্রান্সফার' ? '⇄' : item.amount >= 0 ? '↓' : '↑'}
+              </div>
+              <div class="transaction-card-info">
+                <strong>${esc(item.title)}</strong>
+                <small>${dateText(item.date)} · ${esc(item.kind)}</small>
+              </div>
+              <strong class="transaction-amount ${item.amount >= 0 ? 'income' : 'expense'}">
+                ${item.amount >= 0 ? '+' : '−'} ${money(Math.abs(item.amount))}
+              </strong>
+            </div>
+            ${item.detail ? `<div class="transaction-note">${esc(item.detail)}</div>` : ''}
+          </article>
+        `).join('') || emptyState('এখনও কোনো লেনদেন নেই', `${pageTitle} অ্যাকাউন্টে জমা, খরচ বা ট্রান্সফার হলে এখানে দেখা যাবে।`)}
+      </div>
+    </section>
+  `, true);
+}
+
 async function accountsPage() {
   const accounts=await rows(
     'SELECT * FROM accounts ORDER BY is_active DESC,id DESC'
@@ -4261,6 +4383,7 @@ function openPage(page) {
   else if(page==='transactions')transactionsPage();
   else if(page==='more')morePage();
   else if(page==='accounts')accountsPage();
+  else if(page==='cashHistory'||page==='bankHistory')accountHistoryPage(page);
   else if(page==='transfer')transferPage();
   else if(page==='recycle')recycleBinPage();
   else if(page==='backup')backupPage();
