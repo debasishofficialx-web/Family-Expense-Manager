@@ -4490,28 +4490,28 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
     ${chart}`;
   render('এই মাসের সঞ্চয়', `
     <style>
-      .savings-history-page{display:grid;gap:12px;padding-bottom:18px}
+      .savings-history-page{display:grid;gap:12px;padding-bottom:150px}
       .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#fff;border:1px solid #dce6f5;border-radius:14px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
       .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0;max-width:58%}
       .savings-history-heading{font-size:16px;font-weight:950;color:#102b5c;margin:4px 2px}
       .savings-history-table{background:#fff;border:1px solid #dce6f5;border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #183c700c}
-      .savings-history-grid{display:grid;grid-template-columns:1.08fr .9fr .9fr 1.08fr;align-items:center;gap:4px;padding:16px 10px;border-bottom:1px solid #edf1f7;text-align:right;font-size:clamp(12px,3.5vw,16px);font-weight:950}
-      .savings-history-grid>*:first-child{text-align:left}
-      .savings-history-grid.header{background:#eaf2ff;color:#173b70;font-size:clamp(10px,2.8vw,13px);font-weight:950;padding-top:14px;padding-bottom:14px}
-      .savings-history-grid .date{color:#243b60;font-weight:950;white-space:nowrap;display:flex;align-items:center;gap:7px}.savings-history-grid .date svg{width:19px;height:19px;flex:none;color:#1454a2;stroke:currentColor;stroke-width:2.4;fill:none}
-      .savings-history-grid .income{color:#08783d;font-weight:950}.savings-history-grid .expense{color:#c42d38;font-weight:950}.savings-history-grid .balance{color:#1454a2;font-weight:950}
+      .savings-history-grid{display:grid;grid-template-columns:minmax(0,1.28fr) repeat(3,minmax(0,.92fr));align-items:center;gap:3px;padding:15px 7px;border-bottom:1px solid #edf1f7;text-align:right;font-size:clamp(10px,2.85vw,14px);font-weight:950;font-variant-numeric:tabular-nums}
+      .savings-history-grid>*:first-child{text-align:left;min-width:0}.savings-history-grid>span{min-width:0;white-space:nowrap}
+      .savings-history-grid.header{background:#eaf2ff;color:#173b70;font-size:clamp(9px,2.55vw,12px);font-weight:950;padding:13px 7px}
+      .savings-history-grid .date{color:#243b60;font-weight:950;white-space:nowrap;display:flex;align-items:center;gap:5px;font-size:clamp(9px,2.65vw,13px)}.savings-history-grid .date svg{width:17px;height:17px;flex:none;color:#1454a2;stroke:currentColor;stroke-width:2.5;fill:none}
+      .savings-history-grid .income{color:#08783d;font-weight:950;white-space:nowrap}.savings-history-grid .expense{color:#c42d38;font-weight:950;white-space:nowrap}.savings-history-grid .balance{color:#1454a2;font-weight:950;white-space:nowrap}
       .savings-overview{background:#fff;border:1px solid #dce6f5;border-radius:18px;padding:18px 16px;box-shadow:0 3px 10px #183c700c;display:grid;gap:15px}
       .savings-overview-title{font-size:23px;font-weight:950;color:#102b5c}
       .savings-overview select{width:100%;height:56px;padding:0 15px;border:1px solid #cbd8ec;border-radius:13px;background:#fff;color:#102b5c;font-weight:950;font-size:clamp(14px,3.7vw,18px);outline:none;box-shadow:none}.savings-overview select:focus{border-color:#cbd8ec;box-shadow:none}
       .savings-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
       .savings-compare-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-      .savings-overview-card{min-width:0;padding:14px 10px;border-radius:14px;background:#eff8f1;display:flex;align-items:center;gap:9px}
-      .savings-overview-card .overview-icon{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#d5f5df;color:#159b55;font-size:30px;font-weight:950;line-height:1}
+      .savings-overview-card{min-width:0;padding:10px 6px;border-radius:14px;background:#eff8f1;display:flex;align-items:center;gap:5px;overflow:hidden}
+      .savings-overview-card .overview-icon{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#d5f5df;color:#159b55;font-size:23px;font-weight:950;line-height:1}
       .savings-overview-card.expense .overview-icon{background:#ffe0e3;color:#d83d48}
       .savings-overview-card.balance .overview-icon{background:#d8eaff;color:#1762bb}
-      .savings-overview-card small{display:block;font-size:clamp(12px,3.1vw,14px);font-weight:950;color:#344b6c;white-space:nowrap}
-      .savings-overview-card strong{display:block;margin-top:6px;font-size:clamp(13px,4vw,17px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
-      .savings-formula{padding:14px 10px;border-radius:14px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(12px,3.25vw,17px);font-weight:950;white-space:normal}
+      .savings-overview-card>div{min-width:0;flex:1 1 auto}.savings-overview-card small{display:block;font-size:clamp(9px,2.45vw,12px);font-weight:950;color:#344b6c;white-space:nowrap;overflow:hidden;text-overflow:clip}
+      .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(9px,2.55vw,13px);line-height:1.2;font-weight:950;white-space:nowrap;overflow:visible;letter-spacing:-.25px;color:#08783d}
+      .savings-formula{padding:13px 7px;border-radius:14px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(10px,2.8vw,15px);font-weight:950;white-space:nowrap;letter-spacing:-.2px;overflow:hidden}
       .savings-formula .plus{color:#08783d}.savings-formula .minus{color:#c42d38}.savings-formula .result{color:#1454a2}
       .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
       .savings-overview-card.balance{background:#e8f2ff}.savings-overview-card.balance strong{color:#1454a2}
@@ -4521,11 +4521,11 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       .savings-compare-bars b{display:block;height:100%;border-radius:9px;background:#16a05c}
       .savings-compare-bars b.expense-bar{background:#df5963}
       .savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
-      .savings-chart-wrap{padding:8px 2px 0}
-      .savings-chart{display:block;width:100%;height:auto;overflow:visible}
+      .savings-chart-wrap{padding:12px 2px 16px;min-height:250px}
+      .savings-chart{display:block;width:100%;height:auto;overflow:visible;max-height:none}
       .savings-chart-labels{display:flex;justify-content:space-between;gap:4px;padding:4px 2px 0;color:#243b60;font-size:clamp(11px,2.9vw,14px);font-weight:950}
       .savings-history-empty{padding:18px;text-align:center;color:#748197;font-size:12px}
-      @media(max-width:360px){.savings-overview{padding:10px}.savings-compare-three{gap:4px}.savings-overview-card{padding:9px 5px}}
+      @media(max-width:390px){.savings-overview{padding:14px 10px}.savings-compare-three{gap:6px}.savings-overview-card{padding:9px 5px;gap:4px}.savings-overview-card .overview-icon{flex-basis:26px;width:26px;height:26px;font-size:20px}.savings-overview-card small{font-size:9px}.savings-overview-card strong{font-size:clamp(8.5px,2.35vw,10px);letter-spacing:-.35px}.savings-history-grid{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.9fr));gap:2px;padding-left:6px;padding-right:6px;font-size:clamp(9px,2.55vw,11px)}.savings-history-grid.header{font-size:clamp(8px,2.25vw,10px)}.savings-history-grid .date{font-size:clamp(8.5px,2.4vw,10px);gap:3px}.savings-history-grid .date svg{width:15px;height:15px}.savings-formula{font-size:clamp(9px,2.55vw,11px);padding:12px 4px}}
     </style>
     <div class="savings-history-page">
       <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
