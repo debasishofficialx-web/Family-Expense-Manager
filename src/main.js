@@ -13,7 +13,6 @@ import reportsChartIcon from './assets/icons/07_reports_bar_chart.png';
 import calendarIcon from './assets/icons/08_calendar.png';
 import cashIcon from './assets/icons/09_cash.png';
 import bankIcon from './assets/icons/10_bank.png';
-import upiIcon from './assets/icons/11_upi.png';
 import familyLogoIcon from './assets/icons/12_family_logo.png';
 import familyAvatarIcon from './assets/icons/13_family_avatar.png';
 import balanceWalletIcon from './assets/icons/14_balance_wallet.png';
@@ -113,7 +112,7 @@ async function changeBalance(accountId, amount) {
 }
 
 function accountType(type) {
-  return ({cash:'নগদ',bank:'ব্যাংক',upi:'UPI',other:'অন্যান্য'})[type] || 'অন্যান্য';
+  return ({cash:'নগদ',bank:'ব্যাঙ্ক',upi:'পুরোনো UPI',other:'পুরোনো অ্যাকাউন্ট'})[type] || 'পুরোনো অ্যাকাউন্ট';
 }
 
 async function activeAccounts() {
@@ -826,7 +825,6 @@ function installPremiumTheme() {
     }
     .account-tile.cash { background:linear-gradient(145deg,#d7f8ff,#83dfff)!important; }
     .account-tile.bank { background:linear-gradient(145deg,#f0e4ff,#c6a7ff)!important; }
-    .account-tile.upi { background:linear-gradient(145deg,#fff3c9,#ffd56a)!important; }
     .account-tile.other { background:linear-gradient(145deg,#dcffed,#9debc3)!important; }
     .account-tile .tile-icon {
       background:#ffffff88!important; border:1px solid #ffffffaa;
@@ -1130,12 +1128,12 @@ function installPremiumTheme() {
     }
     #pageContent.home-fixed .account-tile.cash { background:linear-gradient(145deg,#c9f8df,#83eabd)!important; }
     #pageContent.home-fixed .account-tile.bank { background:linear-gradient(145deg,#f0dfff,#d0a9f3)!important; }
-    #pageContent.home-fixed .account-tile.upi { background:linear-gradient(145deg,#fff0bd,#ffd15b)!important; }
     #pageContent.home-fixed .account-tile.other { background:linear-gradient(145deg,#dff8e9,#a8eac5)!important; }
     #pageContent.home-fixed .account-tile .tile-icon { width:clamp(31px,8vw,48px)!important;height:clamp(31px,8vw,48px)!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;font-size:0!important; }
     #pageContent.home-fixed .account-tile .tile-icon img { width:100%!important;height:100%!important;object-fit:contain!important;display:block!important; }
     #pageContent.home-fixed .account-tile strong { display:block!important;color:#102b4d!important;font-size:clamp(8px,2.6vw,12px)!important;font-weight:900!important;line-height:1.15!important; }
-    #pageContent.home-fixed .account-tile b { display:block!important;margin:2px 0 0!important;color:#071d49!important;font-size:clamp(10px,3vw,15px)!important;font-weight:950!important;line-height:1.1!important; }
+    #pageContent.home-fixed .account-tile strong {font-size:clamp(11px,3.2vw,15px)!important;line-height:1.15!important;}
+    #pageContent.home-fixed .account-tile b { display:block!important;margin:2px 0 0!important;color:#071d49!important;font-size:clamp(12px,3.4vw,17px)!important;font-weight:950!important;line-height:1.1!important; }
 
     #pageContent.home-fixed .summary-grid { flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:0!important; }
     #pageContent.home-fixed .summary-card { min-width:0!important;min-height:clamp(49px,7.5vh,70px)!important;padding:6px 5px!important;border:1px solid #fff!important;border-radius:16px!important;box-shadow:0 4px 10px #173d7020,inset 0 1px #ffffffcc!important; }
@@ -1192,8 +1190,8 @@ function installPremiumTheme() {
       #pageContent.home-fixed .account-grid,#pageContent.home-fixed .summary-grid,#pageContent.home-fixed .action-grid,#pageContent.home-fixed .home-info-grid { gap:4px!important; }
       #pageContent.home-fixed .action-btn { min-height:clamp(48px,7.4vh,67px)!important; }
       #pageContent.home-fixed .account-tile { gap:3px!important; }
-      #pageContent.home-fixed .account-tile strong { font-size:8px!important; }
-      #pageContent.home-fixed .account-tile b { font-size:10px!important; }
+      #pageContent.home-fixed .account-tile strong { font-size:11px!important; }
+      #pageContent.home-fixed .account-tile b { font-size:12px!important; }
     }
     @media(max-height:740px) {
       #pageContent.home-fixed { gap:2px!important;padding-top:3px!important;padding-bottom:3px!important; }
@@ -1336,7 +1334,6 @@ function installPremiumTheme() {
     }
     .account-tile.cash {background:linear-gradient(135deg,#a8ffdc,#49dfaa)!important;}
     .account-tile.bank {background:linear-gradient(135deg,#f1d5ff,#c98cf3)!important;}
-    .account-tile.upi {background:linear-gradient(135deg,#fff0a3,#ffc928)!important;}
     #pageContent.home-fixed .tile-icon {width:clamp(46px,13vw,76px)!important;height:clamp(46px,13vw,76px)!important;flex:none!important;margin:0!important;}
     .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:none;}
     .account-copy {min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;}
@@ -1419,8 +1416,8 @@ function installPremiumTheme() {
       #pageContent.home-fixed .tile-icon {width:40px!important;height:40px!important;}
       #pageContent.home-fixed .summary-icon {width:38px;height:38px;}
       #pageContent.home-fixed .action-icon {width:44px!important;height:44px!important;}
-      #pageContent.home-fixed .account-tile strong {font-size:8px!important;}
-      #pageContent.home-fixed .account-tile b {font-size:10px!important;}
+      #pageContent.home-fixed .account-tile strong {font-size:11px!important;}
+      #pageContent.home-fixed .account-tile b {font-size:12px!important;}
     }
   `;
   document.head.appendChild(referenceStyle);
@@ -1557,12 +1554,11 @@ const imageIcons = {
   calendar: calendarIcon,
   cash: cashIcon,
   bank: bankIcon,
-  upi: upiIcon
 };
 
 function illustratedIcon(name, alt='') {
   if (name === 'shoppingTray') {
-    return `<svg class="shopping-tray-icon" style="display:block;width:100%;height:100%" viewBox="0 0 64 64" role="img" aria-label="${esc(alt)}" xmlns="http://www.w3.org/2000/svg"><path d="M9 24h46l-5 29H14L9 24Z" fill="#20A6E8" stroke="#0756B5" stroke-width="3" stroke-linejoin="round"/><path d="m19 24 9-14m17 14-9-14" fill="none" stroke="#0756B5" stroke-width="5" stroke-linecap="round"/><path d="M20 33v11m12-11v11m12-11v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M8 24h48" stroke="#8BE4FF" stroke-width="4" stroke-linecap="round"/></svg>`;
+    return `<svg class="shopping-tray-icon" style="display:block;width:100%;height:100%" viewBox="0 0 64 64" role="img" aria-label="${esc(alt)}" xmlns="http://www.w3.org/2000/svg"><path d="M9 27h46l-5 27H14L9 27Z" fill="#1686d9" stroke="#0756a8" stroke-width="3" stroke-linejoin="round"/><path d="m18 27 9-15m19 15-9-15" fill="none" stroke="#0756a8" stroke-width="4.5" stroke-linecap="round"/><path d="M17 26c-2-9 7-14 13-7 3-10 15-8 15 2 6-3 10 1 10 6" fill="#75c94b" stroke="#398b32" stroke-width="2"/><circle cx="24" cy="22" r="6" fill="#f04444" stroke="#b92727" stroke-width="1.5"/><path d="M24 16c-1-3 2-4 4-4" stroke="#398b32" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M38 18c-4-5 2-9 7-7 1 5-2 8-7 7Z" fill="#ffb52e" stroke="#d17a13" stroke-width="1.5"/><path d="M20 36v10m12-10v10m12-10v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
   }
   const src = imageIcons[name] || incomeWalletIcon;
   return `<img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
@@ -1611,9 +1607,9 @@ async function homePage() {
       <div class="tile-icon">${illustratedIcon('bank','ব্যাঙ্ক')}</div>
       <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
     </button>
-    <button class="account-tile upi" data-action="transfer" type="button">
+    <button class="account-tile fund" data-action="transfer" type="button">
       <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
-      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="font-size:clamp(10px,2.6vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ফান্ড</strong></span>
+      <span class="account-copy" style="display:block;white-space:nowrap"><strong>ফান্ড</strong></span>
     </button>`;
 
 
@@ -1871,6 +1867,22 @@ async function saveEntry(event) {
     if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
 
     const statements = [];
+    let availableBalance = Number(account.current_balance_paise || 0);
+    if (editingTransactionId) {
+      const previous = await first('SELECT * FROM transactions WHERE id=? AND is_deleted=0',[editingTransactionId]);
+      if (!previous) throw new Error('পুরোনো লেনদেন পাওয়া যায়নি।');
+      if (Number(previous.account_id) === accountId) {
+        availableBalance += previous.transaction_type === 'income'
+          ? -Number(previous.amount_paise) : Number(previous.amount_paise);
+      } else if(previous.transaction_type==='income') {
+        const previousAccount=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(previous.account_id)]);
+        if(Number(previousAccount?.current_balance_paise||0)<Number(previous.amount_paise))
+          throw new Error('পুরোনো আয়টি সরালে আগের অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে টাকা ফেরত আনুন।');
+      }
+    }
+    if (entryType === 'expense' && availableBalance < amount) {
+      return alert(`এই অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।\nপ্রয়োজন: ${money(amount)}\nব্যবহারযোগ্য ব্যালান্স: ${money(Math.max(0,availableBalance))}`);
+    }
 
     if (editingTransactionId) {
       const old = await first(
@@ -2262,6 +2274,11 @@ async function deleteTransaction(id) {
     [id]
   );
   if (!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
+  if(t.transaction_type==='income') {
+    const account=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(t.account_id)]);
+    if(Number(account?.current_balance_paise||0)<Number(t.amount_paise||0))
+      return alert('এই আয়টি বাতিল করলে অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে প্রয়োজনীয় টাকা অ্যাকাউন্টে ফেরত আনুন।');
+  }
 
   try {
     const balanceEffect = t.transaction_type === 'income'
@@ -2390,6 +2407,11 @@ async function restoreTransaction(id) {
 
     const balanceEffect = r.transaction_type === 'income'
       ? Number(r.amount_paise) : -Number(r.amount_paise);
+    if(balanceEffect<0) {
+      const account=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(r.account_id)]);
+      if(Number(account?.current_balance_paise||0)<Number(r.amount_paise))
+        throw new Error('এই খরচ ফিরিয়ে আনতে অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।');
+    }
 
     await db.executeSet([
       {
@@ -2593,6 +2615,11 @@ async function saveTransfer(event) {
     if (available < amount) {
       return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
     }
+    if(old && Number(old.to_account_id)!==fromId) {
+      const oldDestination=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(old.to_account_id)]);
+      if(Number(oldDestination?.current_balance_paise||0)<Number(old.amount_paise||0))
+        return alert('পুরোনো ট্রান্সফার পরিবর্তন করলে আগের গন্তব্য অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে প্রয়োজনীয় টাকা ফেরত আনুন।');
+    }
 
     const statements = [];
     if (old) {
@@ -2631,6 +2658,10 @@ async function deleteTransfer(id) {
   const transfer = await first('SELECT * FROM fund_transfers WHERE id=?', [id]);
   if (!transfer) return alert('ট্রান্সফার পাওয়া যায়নি।');
   if (!confirm('এই ট্রান্সফার মুছে ফেলবেন? দুই অ্যাকাউন্টের ব্যালেন্স আগের অবস্থায় ফিরবে।')) return;
+  const destination = await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(transfer.to_account_id)]);
+  if(Number(destination?.current_balance_paise||0)<Number(transfer.amount_paise||0)) {
+    return alert('এই ট্রান্সফার বাতিল করলে গন্তব্য অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে ওই অ্যাকাউন্টে প্রয়োজনীয় টাকা ফেরত আনুন।');
+  }
 
   try {
     await db.executeSet([
@@ -2730,7 +2761,7 @@ async function accountHistoryPage(accountTypeFilter) {
     </section>
 
     <section class="section">
-      <div class="section-heading"><h3>আমার ${pageTitle} অ্যাকাউন্ট</h3></div>
+      <div class="section-heading"><h3>আমার ${pageTitle} অ্যাকাউন্ট</h3>${type === 'bank' ? '<button class="text-action" id="addHistoryAccount">＋ ব্যাঙ্ক যোগ</button>' : ''}</div>
       <div class="transaction-list">
         ${accountList.map(a => `
           <article class="transaction-card">
@@ -2739,6 +2770,7 @@ async function accountHistoryPage(accountTypeFilter) {
               <div class="transaction-card-info"><strong>${esc(a.name)}</strong><small>${pageTitle} অ্যাকাউন্ট</small></div>
               <strong>${money(a.current_balance_paise)}</strong>
             </div>
+            <div class="transaction-actions"><button type="button" data-account-edit="${a.id}">সম্পাদনা</button></div>
           </article>
         `).join('') || emptyState(`কোনো সক্রিয় ${pageTitle} অ্যাকাউন্ট নেই`)}
       </div>
@@ -2767,6 +2799,8 @@ async function accountHistoryPage(accountTypeFilter) {
       </div>
     </section>
   `, true);
+  if (type === 'bank') $('addHistoryAccount')?.addEventListener('click',()=>accountForm(null,'bank'));
+  document.querySelectorAll('[data-account-edit]').forEach(b=>b.addEventListener('click',()=>editAccount(Number(b.dataset.accountEdit))));
 }
 
 async function accountsPage() {
@@ -2842,7 +2876,7 @@ async function accountsPage() {
   );
 }
 
-async function accountForm(account=null) {
+async function accountForm(account=null, presetType='cash') {
   editingAccountId=account?.id||null;
 
   render(account?'অ্যাকাউন্ট সম্পাদনা':'নতুন অ্যাকাউন্ট',`
@@ -2856,13 +2890,13 @@ async function accountForm(account=null) {
         value="${esc(account?.name||'')}"
         placeholder="যেমন: নগদ, SBI ব্যাংক">
 
-      <label>অ্যাকাউন্টের ধরন</label>
+      <label>অ্যাকাউন্টের ধরন${account?' (পরিবর্তন করা যাবে না)':''}</label>
 
-      <select id="accountType">
-        <option value="cash" ${account?.account_type==='cash'?'selected':''}>নগদ</option>
-        <option value="bank" ${account?.account_type==='bank'?'selected':''}>ব্যাংক</option>
-        <option value="upi" ${account?.account_type==='upi'?'selected':''}>UPI</option>
-        <option value="other" ${account?.account_type==='other'?'selected':''}>অন্যান্য</option>
+      <select id="accountType" ${account?'disabled':''}>
+        <option value="cash" ${(account?.account_type==='cash'||(!account&&presetType==='cash'))?'selected':''}>নগদ</option>
+        <option value="bank" ${(account?.account_type==='bank'||(!account&&presetType==='bank'))?'selected':''}>ব্যাঙ্ক</option>
+        ${account?.account_type==='upi'?'<option value="upi" selected>পুরোনো UPI (ঐতিহাসিক অ্যাকাউন্ট)</option>':''}
+        ${account?.account_type==='other'?'<option value="other" selected>পুরোনো অ্যাকাউন্ট</option>':''}
       </select>
 
       ${account
@@ -3891,6 +3925,11 @@ async function marketSessionPage(sessionId) {
       const freshItems=await rows('SELECT * FROM market_items WHERE session_id=?',[sessionId]);const amount=freshItems.reduce((sum,i)=>sum+Number(i.total_paise||0),0);if(amount<=0){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('বাজারের মোট টাকা শূন্য।');}
       const accountId=Number($('marketFinishAccount').value),categoryId=Number($('marketFinishCategory').value)||null;
       const account=await first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId]);if(!account){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');}
+      if(Number(account.current_balance_paise||0)<amount) {
+        marketCompletionBusy=false;
+        if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}
+        return alert(`এই অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।\nবাজারের মোট: ${money(amount)}\nবর্তমান ব্যালান্স: ${money(account.current_balance_paise)}`);
+      }
       let marketTransactionStarted=false;
       try {
         // Capacitor SQLite may retain an unfinished transaction after an interrupted
