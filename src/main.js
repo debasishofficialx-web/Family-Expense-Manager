@@ -2783,20 +2783,20 @@ async function accountHistoryPage(accountTypeFilter) {
       <div class="section-heading"><h3>${pageTitle} লেনদেনের ইতিহাস</h3></div>
       <div class="transaction-list">
         ${items.map(item => `
-          <article class="transaction-card">
-            <div class="transaction-card-main">
-              <div class="transaction-card-icon ${item.amount >= 0 ? 'income' : 'expense'}">
+          <article class="transaction-card history-compact-card" style="padding:9px 11px!important;margin-bottom:8px!important;border-radius:15px!important;">
+            <div class="transaction-card-main" style="gap:9px!important;">
+              <div class="transaction-card-icon ${item.amount >= 0 ? 'income' : 'expense'}" style="width:36px!important;height:36px!important;border-radius:11px!important;font-size:18px!important;">
                 ${item.kind === 'ট্রান্সফার' ? '⇄' : item.amount >= 0 ? '↓' : '↑'}
               </div>
-              <div class="transaction-card-info">
-                <strong>${esc(item.title)}</strong>
-                <small>${dateText(item.date)} · ${esc(item.kind)}</small>
+              <div class="transaction-card-info" style="min-width:0;">
+                <strong style="font-size:13px!important;line-height:1.25!important;font-weight:800!important;">${esc(item.title)}</strong>
+                <small style="font-size:10.5px!important;font-weight:700!important;color:#64748b!important;margin-top:3px!important;line-height:1.25!important;">${dateText(item.date)} · ${esc(item.kind)}</small>
               </div>
-              <strong class="transaction-amount ${item.amount >= 0 ? 'income' : 'expense'}">
+              <strong class="transaction-amount ${item.amount >= 0 ? 'income' : 'expense'}" style="font-size:12px!important;font-weight:850!important;">
                 ${item.amount >= 0 ? '+' : '−'} ${money(Math.abs(item.amount))}
               </strong>
             </div>
-            ${item.detail ? `<div class="transaction-note">${esc(item.detail)}</div>` : ''}
+            ${item.detail ? `<div class="transaction-note history-compact-note" style="margin:4px 0 0 45px!important;font-size:10.5px!important;line-height:1.25!important;font-weight:700!important;color:#64748b!important;">${esc(item.detail)}</div>` : ''}
           </article>
         `).join('') || emptyState('এখনও কোনো লেনদেন নেই', `${pageTitle} অ্যাকাউন্টে জমা, খরচ বা ট্রান্সফার হলে এখানে দেখা যাবে।`)}
       </div>
