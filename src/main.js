@@ -1334,6 +1334,8 @@ function installPremiumTheme() {
     }
     .account-tile.cash {background:linear-gradient(135deg,#a8ffdc,#49dfaa)!important;}
     .account-tile.bank {background:linear-gradient(135deg,#f1d5ff,#c98cf3)!important;}
+    #pageContent.home-fixed .account-tile.fund {background:linear-gradient(135deg,#d8efff,#83c8ff)!important;color:#073b78!important;border-color:#ffffff!important;}
+    #pageContent.home-fixed .account-tile.fund strong {color:#073b78!important;}
     #pageContent.home-fixed .tile-icon {width:clamp(46px,13vw,76px)!important;height:clamp(46px,13vw,76px)!important;flex:none!important;margin:0!important;}
     .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:none;}
     .account-copy {min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;}
@@ -1557,8 +1559,9 @@ const imageIcons = {
 };
 
 function illustratedIcon(name, alt='') {
+  // বাজার হিসাবের জন্য প্রজেক্টের bundled 3D PNG ব্যবহার করি; public path-এর পুরোনো icon নয়।
   if (name === 'shoppingTray') {
-    return `<svg class="shopping-tray-icon" style="display:block;width:100%;height:100%" viewBox="0 0 64 64" role="img" aria-label="${esc(alt)}" xmlns="http://www.w3.org/2000/svg"><path d="M9 27h46l-5 27H14L9 27Z" fill="#1686d9" stroke="#0756a8" stroke-width="3" stroke-linejoin="round"/><path d="m18 27 9-15m19 15-9-15" fill="none" stroke="#0756a8" stroke-width="4.5" stroke-linecap="round"/><path d="M17 26c-2-9 7-14 13-7 3-10 15-8 15 2 6-3 10 1 10 6" fill="#75c94b" stroke="#398b32" stroke-width="2"/><circle cx="24" cy="22" r="6" fill="#f04444" stroke="#b92727" stroke-width="1.5"/><path d="M24 16c-1-3 2-4 4-4" stroke="#398b32" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M38 18c-4-5 2-9 7-7 1 5-2 8-7 7Z" fill="#ffb52e" stroke="#d17a13" stroke-width="1.5"/><path d="M20 36v10m12-10v10m12-10v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+    return `<img src="${shoppingBasketIcon}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
   }
   const src = imageIcons[name] || incomeWalletIcon;
   return `<img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
@@ -1607,9 +1610,10 @@ async function homePage() {
       <div class="tile-icon">${illustratedIcon('bank','ব্যাঙ্ক')}</div>
       <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
     </button>
-    <button class="account-tile fund" data-action="transfer" type="button">
-      <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
-      <span class="account-copy" style="display:block;white-space:nowrap"><strong>ফান্ড</strong></span>
+    <button class="account-tile fund" data-action="transfer" type="button"
+      style="background:linear-gradient(135deg,#d8efff,#83c8ff)!important;color:#073b78!important;border:2px solid #fff!important;">
+      <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড')}</div>
+      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="color:#073b78!important">ফান্ড</strong></span>
     </button>`;
 
 
@@ -2770,7 +2774,7 @@ async function accountHistoryPage(accountTypeFilter) {
               <div class="transaction-card-info"><strong>${esc(a.name)}</strong><small>${pageTitle} অ্যাকাউন্ট</small></div>
               <strong>${money(a.current_balance_paise)}</strong>
             </div>
-            <div class="transaction-actions"><button type="button" data-account-edit="${a.id}">সম্পাদনা</button></div>
+            ${type === 'bank' ? `<div class="transaction-actions"><button type="button" data-account-edit="${a.id}">সম্পাদনা</button></div>` : ''}
           </article>
         `).join('') || emptyState(`কোনো সক্রিয় ${pageTitle} অ্যাকাউন্ট নেই`)}
       </div>
@@ -2799,8 +2803,10 @@ async function accountHistoryPage(accountTypeFilter) {
       </div>
     </section>
   `, true);
-  if (type === 'bank') $('addHistoryAccount')?.addEventListener('click',()=>accountForm(null,'bank'));
-  document.querySelectorAll('[data-account-edit]').forEach(b=>b.addEventListener('click',()=>editAccount(Number(b.dataset.accountEdit))));
+  if (type === 'bank') {
+    $('addHistoryAccount')?.addEventListener('click',()=>accountForm(null,'bank'));
+    document.querySelectorAll('[data-account-edit]').forEach(b=>b.addEventListener('click',()=>editAccount(Number(b.dataset.accountEdit))));
+  }
 }
 
 async function accountsPage() {
@@ -2845,7 +2851,7 @@ async function accountsPage() {
             </div>
 
             <div class="transaction-actions">
-              <button data-account-edit="${a.id}">সম্পাদনা</button>
+              ${a.account_type === 'bank' ? `<button data-account-edit="${a.id}">সম্পাদনা</button>` : ''}
 
               <button data-account-toggle="${a.id}"
                 data-status="${a.is_active}">
@@ -2969,7 +2975,9 @@ async function editAccount(id) {
     [id]
   );
 
-  if(a)await accountForm(a);
+  // নগদ অ্যাকাউন্টের নাম/বিবরণ এডিট করা হবে না; শুধু ব্যাঙ্ক অ্যাকাউন্ট সম্পাদনাযোগ্য।
+  if (!a || a.account_type !== 'bank') return;
+  await accountForm(a);
 }
 
 async function toggleAccount(id,status) {
