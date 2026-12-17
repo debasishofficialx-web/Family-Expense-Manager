@@ -2758,27 +2758,26 @@ async function accountHistoryPage(accountTypeFilter) {
   items.sort((a,b) => b.date.localeCompare(a.date) || b.id-a.id);
 
   render(`${pageTitle} লেনদেন`, `
-    <section class="balance-card">
-      <span>সক্রিয় ${pageTitle} অ্যাকাউন্টের মোট ব্যালান্স</span>
-      <h1>${money(totalBalance)}</h1>
-      <div class="balance-footer">মোট ${accountList.length} টি সক্রিয় ${pageTitle} অ্যাকাউন্ট</div>
-    </section>
-
-    <section class="section">
-      <div class="section-heading"><h3>আমার ${pageTitle} অ্যাকাউন্ট</h3>${type === 'bank' ? '<button class="text-action" id="addHistoryAccount">＋ ব্যাঙ্ক যোগ</button>' : ''}</div>
-      <div class="transaction-list">
-        ${accountList.map(a => `
-          <article class="transaction-card">
-            <div class="transaction-card-main">
-              <div class="transaction-card-icon income">${type === 'cash' ? '₹' : '🏦'}</div>
-              <div class="transaction-card-info"><strong>${esc(a.name)}</strong><small>${pageTitle} অ্যাকাউন্ট</small></div>
-              <strong>${money(a.current_balance_paise)}</strong>
-            </div>
-            ${type === 'bank' ? `<div class="transaction-actions"><button type="button" data-account-edit="${a.id}">সম্পাদনা</button></div>` : ''}
-          </article>
-        `).join('') || emptyState(`কোনো সক্রিয় ${pageTitle} অ্যাকাউন্ট নেই`)}
-      </div>
-    </section>
+    ${type === 'bank' ? `
+      <section class="section">
+        <div class="section-heading"><h3>আমার ব্যাঙ্ক অ্যাকাউন্ট</h3><button class="text-action" id="addHistoryAccount">＋ ব্যাঙ্ক যোগ</button></div>
+        <div class="transaction-list bank-account-list">
+          ${accountList.map(a => `
+            <article class="transaction-card" style="padding:9px 11px!important;margin-bottom:8px!important;border-radius:14px!important;">
+              <div class="transaction-card-main" style="gap:8px;">
+                <div class="transaction-card-icon income" style="width:34px;height:34px;border-radius:10px;font-size:17px;">🏦</div>
+                <div class="transaction-card-info" style="flex:1;min-width:0;">
+                  <strong style="font-size:13px;">${esc(a.name)}</strong>
+                  <small>ব্যাঙ্ক অ্যাকাউন্ট</small>
+                </div>
+                <strong style="font-size:12px;white-space:nowrap;">${money(a.current_balance_paise)}</strong>
+                <button type="button" data-account-edit="${a.id}" style="border:0;background:#edf3ff;color:#2459a4;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:700;white-space:nowrap;">সম্পাদনা</button>
+              </div>
+            </article>
+          `).join('') || emptyState('কোনো সক্রিয় ব্যাঙ্ক অ্যাকাউন্ট নেই')}
+        </div>
+      </section>
+    ` : ''}
 
     <section class="section">
       <div class="section-heading"><h3>${pageTitle} লেনদেনের ইতিহাস</h3></div>
