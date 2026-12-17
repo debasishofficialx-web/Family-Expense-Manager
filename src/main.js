@@ -1433,7 +1433,7 @@ function routeKeyFromTitle(title) {
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
-    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
+    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
     'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
     'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'goalHistory'
   };
@@ -1592,8 +1592,7 @@ async function homePage() {
     minimumFractionDigits:0, maximumFractionDigits:2
   });
 
-  // হোমপেজে নগদ ও সব ব্যাঙ্ক অ্যাকাউন্টের মোট ব্যালান্স দেখানো হবে।
-  // পুরোনো UPI রেকর্ড ডেটাবেসে অক্ষত থাকবে; এখানে UPI টাইলের জায়গায় ট্রান্সফার শর্টকাট।
+  // হোমপেজে নগদ ও ব্যাঙ্কের ব্যালান্স; তৃতীয় টাইল ফান্ড ট্রান্সফারের শর্টকাট।
   const cashBalance = accounts
     .filter(a => a.account_type === 'cash')
     .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
@@ -1611,8 +1610,9 @@ async function homePage() {
     </button>
     <button class="account-tile upi" data-action="transfer" type="button">
       <div class="tile-icon">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
-      <span class="account-copy"><strong>ফান্ড ট্রান্সফার</strong><b>টাকা স্থানান্তর</b></span>
+      <span class="account-copy"><strong>ফান্ড ট্রান্সফার</strong></span>
     </button>`;
+
 
   render('হোম', `
     <section class="welcome premium-welcome">
@@ -1669,8 +1669,8 @@ async function homePage() {
       <div class="action-grid">
         ${actionButton('walletGreen','আয় যোগ','green','income')}
         ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
+        ${actionButton('chart','বাজার হিসাব','cyan','marketPrices')}
         ${actionButton('cart','বাজার তালিকা','purple','shopping')}
-        ${actionButton('cart','বাজার হিসাব','purple','marketPrices')}
         ${actionButton('handshake','ধার-দেনা','yellow','debts')}
         ${actionButton('pie','বাজেট','pink','budgetHistory')}
         ${actionButton('chart','রিপোর্ট','cyan','reports')}
@@ -3577,7 +3577,7 @@ async function marketPriceListPage() {
   const items = await rows('SELECT * FROM market_price_items ORDER BY item_name COLLATE NOCASE');
   const unitOptions = Object.entries(marketPriceUnitNames)
     .map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
-  render('বাজারের দাম', `
+  render('বাজার হিসাব', `
     <section class="market-price-page">
       <div class="market-price-tools">
         <label class="market-price-search"><span aria-hidden="true">⌕</span><input id="marketPriceSearch" type="search" placeholder="পণ্যের নাম খুঁজুন..." autocomplete="off"></label>
