@@ -4490,7 +4490,7 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
     ${chart}`;
   render('এই মাসের সঞ্চয়', `
     <style>
-      .savings-history-page{display:grid;gap:12px;padding-bottom:150px}
+      .savings-history-page{display:grid;gap:12px;padding-bottom:28px;min-width:0}
       .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#fff;border:1px solid #dce6f5;border-radius:14px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
       .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0;max-width:58%}
       .savings-history-heading{font-size:16px;font-weight:950;color:#102b5c;margin:4px 2px}
@@ -4521,11 +4521,13 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       .savings-compare-bars b{display:block;height:100%;border-radius:9px;background:#16a05c}
       .savings-compare-bars b.expense-bar{background:#df5963}
       .savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
-      .savings-chart-wrap{padding:12px 2px 16px;min-height:250px}
-      .savings-chart{display:block;width:100%;height:auto;overflow:visible;max-height:none}
-      .savings-chart-labels{display:flex;justify-content:space-between;gap:4px;padding:4px 2px 0;color:#243b60;font-size:clamp(11px,2.9vw,14px);font-weight:950}
+      .savings-chart-wrap{padding:8px 2px 8px;min-height:0;width:100%;max-width:100%;overflow:visible}
+      .savings-chart{display:block;width:100%;height:clamp(190px,34vh,270px);overflow:visible;max-height:270px;min-height:190px}
+      .savings-chart-labels{display:flex;justify-content:space-between;gap:4px;padding:6px 8px 8px;color:#243b60;font-size:clamp(11px,2.9vw,14px);font-weight:950;min-height:30px}
       .savings-history-empty{padding:18px;text-align:center;color:#748197;font-size:12px}
-      @media(max-width:390px){.savings-overview{padding:14px 10px}.savings-compare-three{gap:6px}.savings-overview-card{padding:9px 5px;gap:4px}.savings-overview-card .overview-icon{flex-basis:26px;width:26px;height:26px;font-size:20px}.savings-overview-card small{font-size:9px}.savings-overview-card strong{font-size:clamp(8.5px,2.35vw,10px);letter-spacing:-.35px}.savings-history-grid{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.9fr));gap:2px;padding-left:6px;padding-right:6px;font-size:clamp(9px,2.55vw,11px)}.savings-history-grid.header{font-size:clamp(8px,2.25vw,10px)}.savings-history-grid .date{font-size:clamp(8.5px,2.4vw,10px);gap:3px}.savings-history-grid .date svg{width:15px;height:15px}.savings-formula{font-size:clamp(9px,2.55vw,11px);padding:12px 4px}}
+      #pageContent.page-scroll:has(.savings-history-page){overflow-y:auto!important;overscroll-behavior-y:contain!important;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;}
+      #pageContent.page-scroll:has(.savings-history-page) .savings-history-page{padding-bottom:18px!important;}
+      @media(max-width:390px){.savings-overview{padding:14px 10px}.savings-compare-three{gap:6px}.savings-overview-card{padding:9px 5px;gap:4px}.savings-overview-card .overview-icon{flex-basis:26px;width:26px;height:26px;font-size:20px}.savings-overview-card small{font-size:9px}.savings-overview-card strong{font-size:clamp(8.5px,2.35vw,10px);letter-spacing:-.35px}.savings-history-grid{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.9fr));gap:2px;padding-left:6px;padding-right:6px;font-size:clamp(9px,2.55vw,11px)}.savings-history-grid.header{font-size:clamp(8px,2.25vw,10px)}.savings-history-grid .date{font-size:clamp(8.5px,2.4vw,10px);gap:3px}.savings-history-grid .date svg{width:15px;height:15px}.savings-formula{font-size:clamp(9px,2.55vw,11px);padding:12px 4px}.savings-chart{height:clamp(180px,30vh,230px);min-height:180px}.savings-chart-wrap{padding-bottom:8px}.savings-chart-labels{min-height:28px}}
     </style>
     <div class="savings-history-page">
       <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
