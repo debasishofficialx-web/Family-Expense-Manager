@@ -385,6 +385,7 @@ function installPremiumTheme() {
       margin:12px 0 15px;
     }
 
+    .summary-grid .summary-card { border:0; width:100%; text-align:left; font:inherit; cursor:pointer; }
     .summary-card {
       background:#fff!important;
       border:1px solid #e9eef7!important;
@@ -1434,7 +1435,7 @@ function routeKeyFromTitle(title) {
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
     'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'shopping', 'বাজার তালিকা':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
     'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
-    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'goalHistory'
+    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'savingsHistory'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -1662,9 +1663,9 @@ async function homePage() {
     </section>
 
     <div class="summary-grid premium-summary">
-      <div class="summary-card income"><span class="summary-icon"><img src="${monthIncomeIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2></span></div>
-      <div class="summary-card expense"><span class="summary-icon"><img src="${monthExpenseIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2></span></div>
-      <div class="summary-card savings"><span class="summary-icon"><img src="${monthSavingsIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2></span></div>
+      <button type="button" class="summary-card income" data-action="monthIncome"><span class="summary-icon"><img src="${monthIncomeIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2></span></button>
+      <button type="button" class="summary-card expense" data-action="monthExpense"><span class="summary-icon"><img src="${monthExpenseIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2></span></button>
+      <button type="button" class="summary-card savings" data-action="savingsHistory"><span class="summary-icon"><img src="${monthSavingsIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2></span></button>
     </div>
 
     <section class="section quick-section">
@@ -4423,6 +4424,93 @@ async function reportsPage() {
 
 
 
+/* মাসভিত্তিক স্বয়ংক্রিয় সঞ্চয়ের ইতিহাস — শুধুমাত্র আয়/ব্যয়ের লেনদেন থেকে গণনা */
+async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMode = 'dates') {
+  const month = /^\d{4}-\d{2}$/.test(selectedMonth) ? selectedMonth : today().slice(0,7);
+  const [dailyRows, totals] = await Promise.all([
+    rows(`SELECT transaction_date AS day,
+      SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END) AS income_paise,
+      SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END) AS expense_paise
+      FROM transactions WHERE is_deleted=0 AND substr(transaction_date,1,7)=?
+      AND transaction_type IN ('income','expense')
+      GROUP BY transaction_date ORDER BY transaction_date ASC`, [month]),
+    first(`SELECT
+      COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income_paise,
+      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense_paise
+      FROM transactions WHERE is_deleted=0 AND substr(transaction_date,1,7)=?
+      AND transaction_type IN ('income','expense')`, [month])
+  ]);
+  const fmt = value => '₹' + (Number(value||0)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const dateLabel = value => { const [y,m,d]=String(value).slice(0,10).split('-'); return `${d}/${m}/${y}`; };
+  let running = 0;
+  const history = dailyRows.map(r => {
+    const income = Number(r.income_paise||0), expense = Number(r.expense_paise||0);
+    running += income-expense;
+    return {...r,income,expense,balance:running};
+  });
+  const incomeTotal=Number(totals?.income_paise||0), expenseTotal=Number(totals?.expense_paise||0), net=incomeTotal-expenseTotal;
+  const max=Math.max(1,...history.map(r=>Math.abs(r.balance)));
+  const overview = overviewMode==='compare' ? `
+    <div class="savings-compare-grid">
+      <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
+      <div class="savings-overview-card expense"><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div>
+      <div class="savings-overview-card net"><small>আয়-ব্যয়ের পার্থক্য</small><strong>${fmt(net)}</strong></div>
+    </div>
+    <div class="savings-compare-bars">
+      <div><span>আয়</span><i><b class="income-bar" style="width:${incomeTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(incomeTotal)}</strong></div>
+      <div><span>ব্যয়</span><i><b class="expense-bar" style="width:${expenseTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(expenseTotal)}</strong></div>
+    </div>` : `
+    <div class="savings-trend-list">${history.length ? history.map(r=>`<div class="savings-trend-row"><span>${dateLabel(r.day)}</span><i><b style="width:${Math.max(2,Math.abs(r.balance)/max*100)}%"></b></i><strong>${fmt(r.balance)}</strong></div>`).join('') : emptyState('এই মাসে কোনো লেনদেন নেই','আয় বা ব্যয় যোগ হলে তারিখভিত্তিক হিসাব এখানে দেখা যাবে।')}</div>`;
+  render('সঞ্চয়ের ইতিহাস', `
+    <style>
+      .savings-history-page{display:grid;gap:12px;padding-bottom:18px}
+      .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:#fff;border:1px solid #dce6f5;border-radius:13px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
+      .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0}
+      .savings-history-heading{font-size:16px;font-weight:950;color:#102b5c;margin:4px 2px}
+      .savings-history-table{background:#fff;border:1px solid #dce6f5;border-radius:13px;overflow:hidden;box-shadow:0 3px 10px #183c700c}
+      .savings-history-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 13px;border-bottom:1px solid #edf1f7}
+      .savings-history-row:last-child{border-bottom:0}
+      .savings-history-row small{display:block;color:#718096;font-size:10px;font-weight:800;margin-bottom:3px}
+      .savings-history-row strong{color:#0c3977;font-size:15px;font-weight:950;font-variant-numeric:tabular-nums}
+      .savings-history-row .date{font-size:13px;color:#243b60;font-weight:850}
+      .savings-overview{background:#fff;border:1px solid #dce6f5;border-radius:15px;padding:13px;box-shadow:0 3px 10px #183c700c;display:grid;gap:12px}
+      .savings-overview-title{font-size:18px;font-weight:950;color:#102b5c}
+      .savings-overview select{width:100%;height:44px;padding:0 11px;border:1px solid #cbd8ec;border-radius:10px;background:#fff;color:#102b5c;font-weight:850}
+      .savings-compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .savings-overview-card{min-width:0;padding:10px 7px;border-radius:11px;background:#eff8f1}
+      .savings-overview-card small{display:block;font-size:10px;font-weight:850;color:#52647a}
+      .savings-overview-card strong{display:block;margin-top:5px;font-size:12px;line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
+      .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
+      .savings-overview-card.net{background:#eaf3ff}.savings-overview-card.net strong{color:#1454a2}
+      .savings-compare-bars,.savings-trend-list{display:grid;gap:12px}
+      .savings-compare-bars>div,.savings-trend-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
+      .savings-compare-bars i,.savings-trend-row i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
+      .savings-compare-bars b,.savings-trend-row b{display:block;height:100%;border-radius:9px;background:#16a05c}
+      .savings-compare-bars b.expense-bar{background:#df5963}
+      .savings-trend-row strong,.savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
+      .savings-history-empty{padding:18px;text-align:center;color:#748197;font-size:12px}
+      @media(max-width:390px){.savings-compare-grid{gap:4px}.savings-overview-card{padding:9px 5px}.savings-overview-card strong{font-size:10px}}
+    </style>
+    <div class="savings-history-page">
+      <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
+      <h3 class="savings-history-heading">সঞ্চয়ের ইতিহাস · তারিখ অনুযায়ী</h3>
+      <div class="savings-history-table">
+        ${history.length ? history.slice().reverse().map(r=>`<div class="savings-history-row"><div><span class="date">${dateLabel(r.day)}</span><small>ওই তারিখ পর্যন্ত মোট অবশিষ্ট</small></div><strong>${fmt(r.balance)}</strong></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
+      </div>
+      <section class="savings-overview">
+        <div class="savings-overview-title">Overview</div>
+        <select id="savingsOverviewMode" aria-label="Overview নির্বাচন">
+          <option value="dates" ${overviewMode==='dates'?'selected':''}>তারিখ অনুযায়ী Overview</option>
+          <option value="compare" ${overviewMode==='compare'?'selected':''}>আয়-ব্যয়ের তুলনা</option>
+        </select>
+        ${overview}
+      </section>
+    </div>
+  `, true, true, 'savingsHistory');
+  $('savingsMonth')?.addEventListener('change', e=>savingsHistoryPage(e.target.value,overviewMode));
+  $('savingsOverviewMode')?.addEventListener('change', e=>savingsHistoryPage(month,e.target.value));
+}
+
 /* নেভিগেশন */
 function openPage(page) {
   if(page==='home')homePage();
@@ -4430,6 +4518,8 @@ function openPage(page) {
   else if(page==='more')morePage();
   else if(page==='accounts')accountsPage();
   else if(page==='cashHistory'||page==='bankHistory')accountHistoryPage(page);
+  else if(page==='savingsHistory')savingsHistoryPage();
+  else if(page==='monthIncome'||page==='monthExpense'){ transactionFilter=page==='monthIncome'?'income':'expense'; transactionDatePreset='month'; const d=today(); transactionDateFrom=d.slice(0,7)+'-01'; transactionDateTo=d; transactionsPage(); }
   else if(page==='transfer')transferPage();
   else if(page==='recycle')recycleBinPage();
   else if(page==='backup')backupPage();
