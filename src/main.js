@@ -1435,7 +1435,7 @@ function routeKeyFromTitle(title) {
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
     'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'shopping', 'বাজার তালিকা':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
     'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
-    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'savingsHistory'
+    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'savingsHistory', 'এই মাসের সঞ্চয়':'savingsHistory'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -1501,7 +1501,7 @@ function render(title, content, back = false, nav = true, routeOverride = null) 
       ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : title === 'রিপোর্ট' ? `<img class="header-family-logo" src="${reportsChartIcon}" alt="রিপোর্ট">` : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
-        <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
+        <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : title === 'এই মাসের সঞ্চয়' ? 'আয়-ব্যয়ের ভিত্তিতে স্বয়ংক্রিয় হিসাব' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
       </div>
       <span class="notification" aria-label="নোটিফিকেশন">🔔<i class="notification-badge">1</i></span>
     </header>
@@ -4450,6 +4450,25 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
   });
   const incomeTotal=Number(totals?.income_paise||0), expenseTotal=Number(totals?.expense_paise||0), net=incomeTotal-expenseTotal;
   const max=Math.max(1,...history.map(r=>Math.abs(r.balance)));
+  const chartW=320, chartH=118, padX=18, padY=14;
+  const chartPoints=history.map((r,i)=>{
+    const x=history.length<=1?chartW/2:padX+i*(chartW-2*padX)/(history.length-1);
+    const y=chartH-padY-(Math.max(0,r.balance)/Math.max(1,...history.map(x=>Math.max(0,x.balance))))*(chartH-2*padY);
+    return {x,y,r};
+  });
+  const chartLine=chartPoints.map(p=>`${p.x},${p.y}`).join(' ');
+  const chartArea=chartPoints.length?`${chartPoints[0].x},${chartH-padY} ${chartLine} ${chartPoints[chartPoints.length-1].x},${chartH-padY}`:'';
+  const chart = chartPoints.length ? `
+    <div class="savings-chart-wrap">
+      <svg class="savings-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="তারিখ অনুযায়ী অবশিষ্টের রেখাচিত্র">
+        <defs><linearGradient id="savingsChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#16a05c" stop-opacity=".32"/><stop offset="100%" stop-color="#16a05c" stop-opacity=".04"/></linearGradient></defs>
+        ${[0,.33,.66,1].map(v=>`<line x1="0" x2="${chartW}" y1="${padY+v*(chartH-2*padY)}" y2="${padY+v*(chartH-2*padY)}" stroke="#e5ebf4" stroke-width="1"/>`).join('')}
+        <polygon points="${chartArea}" fill="url(#savingsChartFill)"/>
+        <polyline points="${chartLine}" fill="none" stroke="#159b65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        ${chartPoints.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#159b65" stroke="#fff" stroke-width="2"/>`).join('')}
+      </svg>
+      <div class="savings-chart-labels">${chartPoints.map(p=>`<span>${dateLabel(p.r.day).slice(0,5)}</span>`).join('')}</div>
+    </div>` : `<div class="savings-history-empty">সঞ্চয়ের রেখাচিত্র দেখানোর মতো তথ্য নেই।</div>`;
   const overview = overviewMode==='compare' ? `
     <div class="savings-compare-grid">
       <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
@@ -4459,42 +4478,51 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       <div><span>আয়</span><i><b class="income-bar" style="width:${incomeTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(incomeTotal)}</strong></div>
       <div><span>ব্যয়</span><i><b class="expense-bar" style="width:${expenseTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(expenseTotal)}</strong></div>
     </div>` : `
-    <div class="savings-trend-list">${history.length ? history.map(r=>`<div class="savings-trend-row"><span>${dateLabel(r.day)}</span><i><b style="width:${Math.max(2,Math.abs(r.balance)/max*100)}%"></b></i><strong>${fmt(r.balance)}</strong></div>`).join('') : emptyState('এই মাসে কোনো লেনদেন নেই','আয় বা ব্যয় যোগ হলে তারিখভিত্তিক হিসাব এখানে দেখা যাবে।')}</div>`;
-  render('সঞ্চয়ের ইতিহাস', `
+    <div class="savings-compare-grid savings-compare-three">
+      <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
+      <div class="savings-overview-card expense"><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div>
+      <div class="savings-overview-card balance"><small>মোট সঞ্চয়</small><strong>${fmt(net)}</strong></div>
+    </div>
+    ${chart}`;
+  render('এই মাসের সঞ্চয়', `
     <style>
       .savings-history-page{display:grid;gap:12px;padding-bottom:18px}
-      .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:#fff;border:1px solid #dce6f5;border-radius:13px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
-      .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0}
+      .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#fff;border:1px solid #dce6f5;border-radius:14px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
+      .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0;max-width:58%}
       .savings-history-heading{font-size:16px;font-weight:950;color:#102b5c;margin:4px 2px}
-      .savings-history-table{background:#fff;border:1px solid #dce6f5;border-radius:13px;overflow:hidden;box-shadow:0 3px 10px #183c700c}
-      .savings-history-table{overflow-x:auto}
-      .savings-history-grid{min-width:440px;display:grid;grid-template-columns:1.05fr 1fr 1fr 1.15fr;align-items:center;gap:5px;padding:11px 9px;border-bottom:1px solid #edf1f7;text-align:right;font-size:11px;font-weight:850}
+      .savings-history-table{background:#fff;border:1px solid #dce6f5;border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #183c700c}
+      .savings-history-grid{display:grid;grid-template-columns:1.08fr .9fr .9fr 1.08fr;align-items:center;gap:3px;padding:12px 8px;border-bottom:1px solid #edf1f7;text-align:right;font-size:clamp(9px,2.65vw,12px);font-weight:850}
       .savings-history-grid>*:first-child{text-align:left}
-      .savings-history-grid.header{background:#eaf2ff;color:#173b70;font-size:10px;font-weight:950}
-      .savings-history-grid .date{color:#243b60;font-weight:900}
+      .savings-history-grid.header{background:#eaf2ff;color:#173b70;font-size:clamp(8px,2.4vw,11px);font-weight:950}
+      .savings-history-grid .date{color:#243b60;font-weight:900;white-space:nowrap}
       .savings-history-grid .income{color:#08783d}.savings-history-grid .expense{color:#c42d38}.savings-history-grid .balance{color:#1454a2;font-weight:950}
-      .savings-overview{background:#fff;border:1px solid #dce6f5;border-radius:15px;padding:13px;box-shadow:0 3px 10px #183c700c;display:grid;gap:12px}
-      .savings-overview-title{font-size:18px;font-weight:950;color:#102b5c}
-      .savings-overview select{width:100%;height:44px;padding:0 11px;border:1px solid #cbd8ec;border-radius:10px;background:#fff;color:#102b5c;font-weight:850}
+      .savings-overview{background:#fff;border:1px solid #dce6f5;border-radius:16px;padding:14px;box-shadow:0 3px 10px #183c700c;display:grid;gap:12px}
+      .savings-overview-title{font-size:19px;font-weight:950;color:#102b5c}
+      .savings-overview select{width:100%;height:46px;padding:0 12px;border:1px solid #cbd8ec;border-radius:11px;background:#fff;color:#102b5c;font-weight:850}
       .savings-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-      .savings-overview-card{min-width:0;padding:10px 7px;border-radius:11px;background:#eff8f1}
-      .savings-overview-card small{display:block;font-size:10px;font-weight:850;color:#52647a}
-      .savings-overview-card strong{display:block;margin-top:5px;font-size:12px;line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
+      .savings-compare-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .savings-overview-card{min-width:0;padding:11px 8px;border-radius:12px;background:#eff8f1}
+      .savings-overview-card small{display:block;font-size:clamp(9px,2.5vw,11px);font-weight:850;color:#52647a;white-space:nowrap}
+      .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(10px,2.9vw,14px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
       .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
-      .savings-compare-bars,.savings-trend-list{display:grid;gap:12px}
-      .savings-compare-bars>div,.savings-trend-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
-      .savings-compare-bars i,.savings-trend-row i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
-      .savings-compare-bars b,.savings-trend-row b{display:block;height:100%;border-radius:9px;background:#16a05c}
+      .savings-overview-card.balance{background:#e8f2ff}.savings-overview-card.balance strong{color:#1454a2}
+      .savings-compare-bars{display:grid;gap:13px}
+      .savings-compare-bars>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
+      .savings-compare-bars i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
+      .savings-compare-bars b{display:block;height:100%;border-radius:9px;background:#16a05c}
       .savings-compare-bars b.expense-bar{background:#df5963}
-      .savings-trend-row strong,.savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
+      .savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
+      .savings-chart-wrap{padding:3px 2px 0}
+      .savings-chart{display:block;width:100%;height:auto;overflow:visible}
+      .savings-chart-labels{display:flex;justify-content:space-between;gap:4px;padding:2px 2px 0;color:#405675;font-size:10px;font-weight:850}
       .savings-history-empty{padding:18px;text-align:center;color:#748197;font-size:12px}
-      @media(max-width:390px){.savings-compare-grid{gap:4px}.savings-overview-card{padding:9px 5px}.savings-overview-card strong{font-size:10px}}
+      @media(max-width:360px){.savings-overview{padding:10px}.savings-compare-three{gap:4px}.savings-overview-card{padding:9px 5px}}
     </style>
     <div class="savings-history-page">
       <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
       <h3 class="savings-history-heading">সঞ্চয়ের ইতিহাস · তারিখ অনুযায়ী</h3>
       <div class="savings-history-table">
-        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">${dateLabel(r.day)}</span><span class="income">${fmt(r.income)}</span><span class="expense">${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
+        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>সঞ্চয় / অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">${dateLabel(r.day)}</span><span class="income">${fmt(r.income)}</span><span class="expense">${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
       </div>
       <section class="savings-overview">
         <div class="savings-overview-title">Overview</div>
@@ -4549,7 +4577,7 @@ async function monthTypeHistoryPage(type) {
       <div class="month-history-summary"><div><small>${label} · ${esc(monthName)}</small><strong>${money(total)}</strong></div><b>${data.length} টি লেনদেন</b></div>
       ${Object.keys(groups).length ? Object.entries(groups).map(([date,items])=>`<section><div class="month-history-date"><span>${dateText(date)}</span><small>${items.length} টি লেনদেন</small></div>${items.map(renderRow).join('')}</section>`).join('') : `<div class="month-history-empty">এই মাসে কোনো ${isIncome?'আয়ের':'ব্যয়ের'} লেনদেন নেই।</div>`}
     </section>
-  `, true, true, 'home');
+  `, true, true, isIncome ? 'monthIncome' : 'monthExpense');
   document.querySelectorAll('[data-month-detail]').forEach(b=>b.addEventListener('click',()=>{const el=$(`month-detail-${b.dataset.monthDetail}`);if(el)el.hidden=!el.hidden;}));
   document.querySelectorAll('[data-month-edit]').forEach(b=>b.addEventListener('click',()=>editTransaction(Number(b.dataset.monthEdit))));
   document.querySelectorAll('[data-month-delete]').forEach(b=>b.addEventListener('click',()=>deleteTransaction(Number(b.dataset.monthDelete))));
