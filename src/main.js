@@ -4465,7 +4465,7 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
         ${[0,.33,.66,1].map(v=>`<line x1="0" x2="${chartW}" y1="${padY+v*(chartH-2*padY)}" y2="${padY+v*(chartH-2*padY)}" stroke="#e5ebf4" stroke-width="1"/>`).join('')}
         <polygon points="${chartArea}" fill="url(#savingsChartFill)"/>
         <polyline points="${chartLine}" fill="none" stroke="#159b65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        ${chartPoints.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#159b65" stroke="#fff" stroke-width="2"/>`).join('')}
+        ${chartPoints.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#159b65" stroke="#fff" stroke-width="2"/><text x="${p.x}" y="${Math.max(10,p.y-10)}" text-anchor="middle" font-size="9" font-weight="900" fill="#123f83">${fmt(p.r.balance)}</text>`).join('')}
       </svg>
       <div class="savings-chart-labels">${chartPoints.map(p=>`<span>${dateLabel(p.r.day).slice(0,5)}</span>`).join('')}</div>
     </div>` : `<div class="savings-history-empty">সঞ্চয়ের রেখাচিত্র দেখানোর মতো তথ্য নেই।</div>`;
@@ -4481,8 +4481,9 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
     <div class="savings-compare-grid savings-compare-three">
       <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
       <div class="savings-overview-card expense"><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div>
-      <div class="savings-overview-card balance"><small>মোট সঞ্চয়</small><strong>${fmt(net)}</strong></div>
+      <div class="savings-overview-card balance"><small>মোট অবশিষ্ট</small><strong>${fmt(net)}</strong></div>
     </div>
+    <div class="savings-formula">হিসাব: <b class="plus">${fmt(incomeTotal)}</b> − <b class="minus">${fmt(expenseTotal)}</b> = <b class="result">${fmt(net)}</b></div>
     ${chart}`;
   render('এই মাসের সঞ্চয়', `
     <style>
@@ -4506,6 +4507,8 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(10px,2.9vw,14px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
       .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
       .savings-overview-card.balance{background:#e8f2ff}.savings-overview-card.balance strong{color:#1454a2}
+      .savings-formula{padding:11px 9px;border-radius:12px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(11px,3vw,14px);font-weight:950;white-space:normal}
+      .savings-formula .plus{color:#08783d}.savings-formula .minus{color:#c42d38}.savings-formula .result{color:#1454a2}
       .savings-compare-bars{display:grid;gap:13px}
       .savings-compare-bars>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
       .savings-compare-bars i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
@@ -4522,7 +4525,7 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
       <h3 class="savings-history-heading">সঞ্চয়ের ইতিহাস · তারিখ অনুযায়ী</h3>
       <div class="savings-history-table">
-        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>সঞ্চয় / অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">${dateLabel(r.day)}</span><span class="income">${fmt(r.income)}</span><span class="expense">${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
+        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">${dateLabel(r.day)}</span><span class="income">+ ${fmt(r.income)}</span><span class="expense">− ${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
       </div>
       <section class="savings-overview">
         <div class="savings-overview-title">Overview</div>
