@@ -4450,10 +4450,12 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
   });
   const incomeTotal=Number(totals?.income_paise||0), expenseTotal=Number(totals?.expense_paise||0), net=incomeTotal-expenseTotal;
   const max=Math.max(1,...history.map(r=>Math.abs(r.balance)));
-  const chartW=320, chartH=118, padX=18, padY=14;
+  const chartW=360, chartH=168, padX=48, padY=20;
+  const chartMax=Math.max(1000,Math.ceil(Math.max(0,...history.map(r=>r.balance))/1000)*1000);
+  const chartTicks=[0,.25,.5,.75,1];
   const chartPoints=history.map((r,i)=>{
     const x=history.length<=1?chartW/2:padX+i*(chartW-2*padX)/(history.length-1);
-    const y=chartH-padY-(Math.max(0,r.balance)/Math.max(1,...history.map(x=>Math.max(0,x.balance))))*(chartH-2*padY);
+    const y=chartH-padY-(Math.max(0,r.balance)/chartMax)*(chartH-2*padY);
     return {x,y,r};
   });
   const chartLine=chartPoints.map(p=>`${p.x},${p.y}`).join(' ');
@@ -4462,10 +4464,10 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
     <div class="savings-chart-wrap">
       <svg class="savings-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="তারিখ অনুযায়ী অবশিষ্টের রেখাচিত্র">
         <defs><linearGradient id="savingsChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#16a05c" stop-opacity=".32"/><stop offset="100%" stop-color="#16a05c" stop-opacity=".04"/></linearGradient></defs>
-        ${[0,.33,.66,1].map(v=>`<line x1="0" x2="${chartW}" y1="${padY+v*(chartH-2*padY)}" y2="${padY+v*(chartH-2*padY)}" stroke="#e5ebf4" stroke-width="1"/>`).join('')}
+        ${chartTicks.map(v=>`<line x1="${padX}" x2="${chartW}" y1="${padY+v*(chartH-2*padY)}" y2="${padY+v*(chartH-2*padY)}" stroke="#e5ebf4" stroke-width="1"/><text x="${padX-7}" y="${padY+v*(chartH-2*padY)+3}" text-anchor="end" font-size="9" fill="#405675">${Math.round(chartMax*(1-v)).toLocaleString('en-IN')}</text>`).join('')}
         <polygon points="${chartArea}" fill="url(#savingsChartFill)"/>
         <polyline points="${chartLine}" fill="none" stroke="#159b65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        ${chartPoints.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#159b65" stroke="#fff" stroke-width="2"/><text x="${p.x}" y="${Math.max(10,p.y-10)}" text-anchor="middle" font-size="9" font-weight="900" fill="#123f83">${fmt(p.r.balance)}</text>`).join('')}
+        ${chartPoints.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4.8" fill="#159b65" stroke="#fff" stroke-width="2"/><text x="${p.x}" y="${Math.max(11,p.y-10)}" text-anchor="middle" font-size="9" font-weight="900" fill="#123f83">${fmt(p.r.balance)}</text>`).join('')}
       </svg>
       <div class="savings-chart-labels">${chartPoints.map(p=>`<span>${dateLabel(p.r.day).slice(0,5)}</span>`).join('')}</div>
     </div>` : `<div class="savings-history-empty">সঞ্চয়ের রেখাচিত্র দেখানোর মতো তথ্য নেই।</div>`;
@@ -4479,9 +4481,9 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       <div><span>ব্যয়</span><i><b class="expense-bar" style="width:${expenseTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(expenseTotal)}</strong></div>
     </div>` : `
     <div class="savings-compare-grid savings-compare-three">
-      <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
-      <div class="savings-overview-card expense"><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div>
-      <div class="savings-overview-card balance"><small>মোট অবশিষ্ট</small><strong>${fmt(net)}</strong></div>
+      <div class="savings-overview-card income"><span class="overview-icon">↑</span><div><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div></div>
+      <div class="savings-overview-card expense"><span class="overview-icon">↓</span><div><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div></div>
+      <div class="savings-overview-card balance"><span class="overview-icon">=</span><div><small>মোট অবশিষ্ট</small><strong>${fmt(net)}</strong></div></div>
     </div>
     <div class="savings-formula">হিসাব: <b class="plus">${fmt(incomeTotal)}</b> − <b class="minus">${fmt(expenseTotal)}</b> = <b class="result">${fmt(net)}</b></div>
     ${chart}`;
@@ -4502,13 +4504,16 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       .savings-overview select{width:100%;height:46px;padding:0 12px;border:1px solid #cbd8ec;border-radius:11px;background:#fff;color:#102b5c;font-weight:850}
       .savings-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
       .savings-compare-three{grid-template-columns:repeat(3,minmax(0,1fr))}
-      .savings-overview-card{min-width:0;padding:11px 8px;border-radius:12px;background:#eff8f1}
+      .savings-overview-card{min-width:0;padding:11px 8px;border-radius:12px;background:#eff8f1;display:flex;align-items:center;gap:7px}
+      .savings-overview-card .overview-icon{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#d5f5df;color:#159b55;font-size:24px;font-weight:950;line-height:1}
+      .savings-overview-card.expense .overview-icon{background:#ffe0e3;color:#d83d48}
+      .savings-overview-card.balance .overview-icon{background:#d8eaff;color:#1762bb}
       .savings-overview-card small{display:block;font-size:clamp(9px,2.5vw,11px);font-weight:850;color:#52647a;white-space:nowrap}
-      .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(10px,2.9vw,14px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
+      .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(9px,2.65vw,14px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#08783d}
+      .savings-formula{padding:11px 9px;border-radius:12px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(10px,2.8vw,14px);font-weight:950;white-space:normal}
+      .savings-formula .plus{color:#08783d}.savings-formula .minus{color:#c42d38}.savings-formula .result{color:#1454a2}
       .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
       .savings-overview-card.balance{background:#e8f2ff}.savings-overview-card.balance strong{color:#1454a2}
-      .savings-formula{padding:11px 9px;border-radius:12px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(11px,3vw,14px);font-weight:950;white-space:normal}
-      .savings-formula .plus{color:#08783d}.savings-formula .minus{color:#c42d38}.savings-formula .result{color:#1454a2}
       .savings-compare-bars{display:grid;gap:13px}
       .savings-compare-bars>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
       .savings-compare-bars i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
@@ -4525,7 +4530,7 @@ async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMo
       <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
       <h3 class="savings-history-heading">সঞ্চয়ের ইতিহাস · তারিখ অনুযায়ী</h3>
       <div class="savings-history-table">
-        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">${dateLabel(r.day)}</span><span class="income">+ ${fmt(r.income)}</span><span class="expense">− ${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
+        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date">▦ ${dateLabel(r.day)}</span><span class="income">+ ${fmt(r.income)}</span><span class="expense">− ${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
       </div>
       <section class="savings-overview">
         <div class="savings-overview-title">Overview</div>
