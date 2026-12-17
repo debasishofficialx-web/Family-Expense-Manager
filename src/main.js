@@ -1433,7 +1433,7 @@ function routeKeyFromTitle(title) {
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
-    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
+    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'shopping', 'বাজার তালিকা':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
     'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
     'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'goalHistory'
   };
@@ -1561,6 +1561,9 @@ const imageIcons = {
 };
 
 function illustratedIcon(name, alt='') {
+  if (name === 'shoppingTray') {
+    return `<svg class="shopping-tray-icon" style="display:block;width:100%;height:100%" viewBox="0 0 64 64" role="img" aria-label="${esc(alt)}" xmlns="http://www.w3.org/2000/svg"><path d="M9 24h46l-5 29H14L9 24Z" fill="#20A6E8" stroke="#0756B5" stroke-width="3" stroke-linejoin="round"/><path d="m19 24 9-14m17 14-9-14" fill="none" stroke="#0756B5" stroke-width="5" stroke-linecap="round"/><path d="M20 33v11m12-11v11m12-11v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M8 24h48" stroke="#8BE4FF" stroke-width="4" stroke-linecap="round"/></svg>`;
+  }
   const src = imageIcons[name] || incomeWalletIcon;
   return `<img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
@@ -1609,8 +1612,8 @@ async function homePage() {
       <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
     </button>
     <button class="account-tile upi" data-action="transfer" type="button">
-      <div class="tile-icon">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
-      <span class="account-copy"><strong>ফান্ড ট্রান্সফার</strong></span>
+      <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
+      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="font-size:clamp(8px,2.2vw,10px);white-space:nowrap;overflow:visible;overflow-wrap:normal">ফান্ড ট্রান্সফার</strong></span>
     </button>`;
 
 
@@ -1669,8 +1672,8 @@ async function homePage() {
       <div class="action-grid">
         ${actionButton('walletGreen','আয় যোগ','green','income')}
         ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
-        ${actionButton('chart','বাজার হিসাব','cyan','marketPrices')}
-        ${actionButton('cart','বাজার তালিকা','purple','shopping')}
+        ${actionButton('shoppingTray','বাজার হিসাব','cyan','shopping')}
+        ${actionButton('cart','বাজার তালিকা','purple','marketPrices')}
         ${actionButton('handshake','ধার-দেনা','yellow','debts')}
         ${actionButton('pie','বাজেট','pink','budgetHistory')}
         ${actionButton('chart','রিপোর্ট','cyan','reports')}
@@ -3577,7 +3580,7 @@ async function marketPriceListPage() {
   const items = await rows('SELECT * FROM market_price_items ORDER BY item_name COLLATE NOCASE');
   const unitOptions = Object.entries(marketPriceUnitNames)
     .map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
-  render('বাজার হিসাব', `
+  render('বাজার তালিকা', `
     <section class="market-price-page">
       <div class="market-price-tools">
         <label class="market-price-search"><span aria-hidden="true">⌕</span><input id="marketPriceSearch" type="search" placeholder="পণ্যের নাম খুঁজুন..." autocomplete="off"></label>
@@ -3706,7 +3709,7 @@ function marketBindEnglishInputs(root=document) {
 function marketBack(action) { marketBackAction=action; }
 async function shoppingPage() {
   const stores=await rows('SELECT * FROM market_stores WHERE is_active=1 ORDER BY name COLLATE NOCASE');
-  render('বাজার তালিকা', `<section class="market-v2">
+  render('বাজার হিসাব', `<section class="market-v2">
     <form id="marketStoreForm" class="market-add-store"><input id="marketStoreName" maxlength="80" required placeholder="নতুন দোকানের নাম লিখুন"><button type="submit">＋ দোকান যোগ</button></form>
     <div class="market-store-list">${stores.map(st=>`<div class="market-store-manage"><button type="button" class="market-store-row" data-market-store="${st.id}"><span>${esc(st.name)}</span><b>›</b></button><button type="button" class="market-mini-action" data-store-edit="${st.id}">সম্পাদনা</button><button type="button" class="market-mini-action danger" data-store-archive="${st.id}">আর্কাইভ</button></div>`).join('')||'<div class="market-empty-v2">এখনও কোনো দোকান যোগ করা হয়নি।</div>'}</div>
   </section>`,true,true,'shopping');
