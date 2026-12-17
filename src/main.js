@@ -1578,7 +1578,7 @@ async function homePage() {
   const month = today().slice(0,7);
   // Independent dashboard queries run together to reduce startup and return-to-home delay.
   const [total, income, expense, accounts, homeCategories, familyCount] = await Promise.all([
-    first("SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1 AND account_type IN ('cash','bank')"),
+    first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
       WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
@@ -1592,29 +1592,27 @@ async function homePage() {
     minimumFractionDigits:0, maximumFractionDigits:2
   });
 
-  // Home dashboard shows two real balance groups. UPI is a payment channel,
-  // so its tile mirrors the linked bank balance and is never added to total twice.
+  // হোমপেজে নগদ ও সব ব্যাঙ্ক অ্যাকাউন্টের মোট ব্যালান্স দেখানো হবে।
+  // পুরোনো UPI রেকর্ড ডেটাবেসে অক্ষত থাকবে; এখানে UPI টাইলের জায়গায় ট্রান্সফার শর্টকাট।
   const cashBalance = accounts
     .filter(a => a.account_type === 'cash')
-    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
+    .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
   const bankBalance = accounts
     .filter(a => a.account_type === 'bank')
-    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
-  const accountTiles = [
-    {type:'cash', label:'নগদ', balance:cashBalance, icon:'cash'},
-    {type:'bank', label:'ব্যাঙ্ক', balance:bankBalance, icon:'bank'},
-    {type:'upi', label:'UPI', balance:bankBalance, icon:'upi'}
-  ];
-  const tiles = accountTiles.map(a => `
-    <button class="account-tile ${a.type}" data-action="accounts" type="button">
-      <div class="tile-icon">${illustratedIcon(a.icon,a.label)}</div>
-      <span class="account-copy">
-        <strong>${esc(a.label)}</strong>
-        <b>${homeMoney(a.balance)}</b>
-        ${a.type==='upi' ? '<small>সংযুক্ত ব্যাঙ্কের ব্যালান্স</small>' : ''}
-      </span>
+    .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
+  const tiles = `
+    <button class="account-tile cash" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon('cash','নগদ')}</div>
+      <span class="account-copy"><strong>নগদ</strong><b>${homeMoney(cashBalance)}</b></span>
     </button>
-  `).join('');
+    <button class="account-tile bank" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon('bank','ব্যাঙ্ক')}</div>
+      <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
+    </button>
+    <button class="account-tile upi" data-action="transfer" type="button">
+      <div class="tile-icon">${illustratedIcon('transfer','ফান্ড ট্রান্সফার')}</div>
+      <span class="account-copy"><strong>ফান্ড ট্রান্সফার</strong><b>টাকা স্থানান্তর</b></span>
+    </button>`;
 
   render('হোম', `
     <section class="welcome premium-welcome">
@@ -1671,8 +1669,8 @@ async function homePage() {
       <div class="action-grid">
         ${actionButton('walletGreen','আয় যোগ','green','income')}
         ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
-        ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
-        ${actionButton('cart','বাজার লিস্ট','purple','shopping')}
+        ${actionButton('cart','বাজার তালিকা','purple','shopping')}
+        ${actionButton('cart','বাজার হিসাব','purple','marketPrices')}
         ${actionButton('handshake','ধার-দেনা','yellow','debts')}
         ${actionButton('pie','বাজেট','pink','budgetHistory')}
         ${actionButton('chart','রিপোর্ট','cyan','reports')}
