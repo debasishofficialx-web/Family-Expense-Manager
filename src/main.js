@@ -1578,7 +1578,7 @@ async function homePage() {
   const month = today().slice(0,7);
   // Independent dashboard queries run together to reduce startup and return-to-home delay.
   const [total, income, expense, accounts, homeCategories, familyCount] = await Promise.all([
-    first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'),
+    first("SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1 AND account_type IN ('cash','bank')"),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
       WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
@@ -1592,30 +1592,29 @@ async function homePage() {
     minimumFractionDigits:0, maximumFractionDigits:2
   });
 
-  const accountIcons = {cash:'cash',bank:'bank',upi:'upi',other:'cash'};
-  const accountColors = {cash:'cash',bank:'bank',upi:'upi',other:'other'};
-  const preferred = ['cash','bank','upi'];
-  const orderedAccounts = [...accounts].sort((a,b) => {
-    const ai=preferred.indexOf(a.account_type), bi=preferred.indexOf(b.account_type);
-    return (ai<0?99:ai)-(bi<0?99:bi);
-  });
-  const accountHTML = orderedAccounts.slice(0,3).map(a => `
-    <button class="account-tile ${accountColors[a.account_type] || 'other'}" data-action="accounts" type="button">
-      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type] || 'cash',accountType(a.account_type))}</div>
+  // Home dashboard shows two real balance groups. UPI is a payment channel,
+  // so its tile mirrors the linked bank balance and is never added to total twice.
+  const cashBalance = accounts
+    .filter(a => a.account_type === 'cash')
+    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
+  const bankBalance = accounts
+    .filter(a => a.account_type === 'bank')
+    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
+  const accountTiles = [
+    {type:'cash', label:'নগদ', balance:cashBalance, icon:'cash'},
+    {type:'bank', label:'ব্যাঙ্ক', balance:bankBalance, icon:'bank'},
+    {type:'upi', label:'UPI', balance:bankBalance, icon:'upi'}
+  ];
+  const tiles = accountTiles.map(a => `
+    <button class="account-tile ${a.type}" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon(a.icon,a.label)}</div>
       <span class="account-copy">
-        <strong>${esc(a.account_type==='cash'?'নগদ (Cash)':a.account_type==='bank'?'ব্যাংক (Bank)':a.account_type==='upi'?'UPI':a.name)}</strong>
-        <b>${homeMoney(a.current_balance_paise)}</b>
+        <strong>${esc(a.label)}</strong>
+        <b>${homeMoney(a.balance)}</b>
+        ${a.type==='upi' ? '<small>সংযুক্ত ব্যাঙ্কের ব্যালান্স</small>' : ''}
       </span>
     </button>
   `).join('');
-  const missing = preferred.filter(type => !accounts.some(a=>a.account_type===type)).map(type=>({
-    account_type:type,name:type==='cash'?'নগদ (Cash)':type==='bank'?'ব্যাংক (Bank)':'UPI',current_balance_paise:0
-  }));
-  const tiles = accountHTML + missing.map(a=>`
-    <button class="account-tile ${accountColors[a.account_type]}" data-action="accounts" type="button">
-      <div class="tile-icon">${illustratedIcon(accountIcons[a.account_type],a.name)}</div>
-      <span class="account-copy"><strong>${a.name}</strong><b>${homeMoney(0)}</b></span>
-    </button>`).join('');
 
   render('হোম', `
     <section class="welcome premium-welcome">
