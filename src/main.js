@@ -46,6 +46,8 @@ let activeRoute = 'home';
 let restoringNavigation = false;
 let backHandlerReady = false;
 let marketBackAction = null;
+let calendarViewMonth = '';
+let calendarSelectedDate = '';
 
 const $ = id => document.getElementById(id);
 
@@ -3391,87 +3393,92 @@ async function markScheduledPaymentPaid(id) {
 }
 
 async function calendarPage() {
-  const list=await rows(`
-    SELECT s.*,c.name AS category_name,a.name AS account_name
-    FROM scheduled_payments s
-    LEFT JOIN categories c ON c.id=s.category_id
-    LEFT JOIN accounts a ON a.id=s.account_id
-    WHERE s.is_active=1
-    ORDER BY s.is_paid,s.due_date,s.id
-  `);
-  const cats=await rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name");
-  const accounts=await activeAccounts();
+  const monthKey = /^\d{4}-\d{2}$/.test(calendarViewMonth) ? calendarViewMonth : today().slice(0,7);
+  const [year, month] = monthKey.split('-').map(Number);
+  const monthStart = `${monthKey}-01`;
+  const monthEndDate = new Date(year, month, 0);
+  const monthEnd = `${monthKey}-${String(monthEndDate.getDate()).padStart(2,'0')}`;
+  if (!calendarSelectedDate || calendarSelectedDate.slice(0,7) !== monthKey) {
+    calendarSelectedDate = monthKey === today().slice(0,7) ? today() : monthStart;
+  }
+  const selected = calendarSelectedDate;
+  const [transactions, transfers, list, cats, accounts] = await Promise.all([
+    rows(`SELECT t.*,a.name AS account_name,c.name AS category_name
+      FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id
+      LEFT JOIN categories c ON c.id=t.category_id
+      WHERE t.is_deleted=0 AND t.transaction_date BETWEEN ? AND ?
+      ORDER BY t.transaction_date,t.id`, [monthStart, monthEnd]),
+    rows(`SELECT f.*,a.name AS from_name,b.name AS to_name
+      FROM fund_transfers f LEFT JOIN accounts a ON a.id=f.from_account_id
+      LEFT JOIN accounts b ON b.id=f.to_account_id
+      WHERE f.transfer_date BETWEEN ? AND ? ORDER BY f.transfer_date,f.id`, [monthStart, monthEnd]),
+    rows(`SELECT s.*,c.name AS category_name,a.name AS account_name
+      FROM scheduled_payments s LEFT JOIN categories c ON c.id=s.category_id
+      LEFT JOIN accounts a ON a.id=s.account_id
+      WHERE s.is_active=1 ORDER BY s.is_paid,s.due_date,s.id`),
+    rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name"),
+    activeAccounts()
+  ]);
+
+  const dailyTx = transactions.filter(t => String(t.transaction_date).slice(0,10) === selected);
+  const dailyTransfers = transfers.filter(t => String(t.transfer_date).slice(0,10) === selected);
+  const sumType = (items, type) => items.filter(x => x.transaction_type === type).reduce((n,x) => n + Number(x.amount_paise||0),0);
+  const dailyIncome = sumType(dailyTx,'income');
+  const dailyExpense = sumType(dailyTx,'expense');
+  const uptoTx = transactions.filter(t => String(t.transaction_date).slice(0,10) <= selected);
+  const monthIncome = sumType(uptoTx,'income');
+  const monthExpense = sumType(uptoTx,'expense');
+  const monthFund = transfers.filter(t => String(t.transfer_date).slice(0,10) <= selected).reduce((n,x)=>n+Number(x.amount_paise||0),0);
+  const firstWeekday = new Date(year, month-1, 1).getDay();
+  const daysInMonth = monthEndDate.getDate();
+  const monthNames = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  const weekNames = ['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+  const cells = [];
+  const prevDays = new Date(year,month-1,0).getDate();
+  for(let i=0;i<firstWeekday;i++) cells.push({day:prevDays-firstWeekday+i+1,other:true});
+  for(let d=1;d<=daysInMonth;d++) cells.push({day:d,other:false});
+  while(cells.length%7) cells.push({day:cells.length-(firstWeekday+daysInMonth)+1,other:true});
+  const dayMarkup = cells.map(cell=>{
+    if(cell.other) return `<button type="button" class="cal-day muted" disabled>${cell.day}</button>`;
+    const date=`${monthKey}-${String(cell.day).padStart(2,'0')}`;
+    const hasIncome=transactions.some(t=>t.transaction_date===date && t.transaction_type==='income');
+    const hasExpense=transactions.some(t=>t.transaction_date===date && t.transaction_type==='expense');
+    const hasFund=transfers.some(t=>t.transfer_date===date);
+    return `<button type="button" class="cal-day ${date===selected?'selected':''} ${date===today()?'is-today':''}" data-cal-date="${date}"><span>${cell.day}</span><i class="cal-dots">${hasIncome?'<b class="income-dot"></b>':''}${hasExpense?'<b class="expense-dot"></b>':''}${hasFund?'<b class="fund-dot"></b>':''}</i></button>`;
+  }).join('');
+  const dailyRows = [
+    ...dailyTx.map(t=>({date:t.transaction_date,type:t.transaction_type,title:t.title||t.category_name||'লেনদেন',meta:[t.account_name||'অ্যাকাউন্ট নেই',t.category_name].filter(Boolean).join(' · '),amount:Number(t.amount_paise||0),id:t.id})),
+    ...dailyTransfers.map(t=>({date:t.transfer_date,type:'fund',title:'Fund Transfer',meta:`${t.from_name||'অ্যাকাউন্ট'} → ${t.to_name||'অ্যাকাউন্ট'}`,amount:Number(t.amount_paise||0),id:t.id}))
+  ].sort((a,b)=>Number(a.id)-Number(b.id));
+  const dailyMarkup=dailyRows.map(x=>{
+    const income=x.type==='income', fund=x.type==='fund';
+    return `<article class="cal-transaction"><div class="cal-tx-icon ${income?'income':fund?'fund':'expense'}">${income?'↑':fund?'↔':'↓'}</div><div class="cal-tx-info"><strong>${esc(x.title)}</strong><small>${esc(x.meta)}</small></div><b class="cal-amount ${income?'income':fund?'fund':'expense'}">${income?'+':fund?'':'−'}${money(x.amount)}</b></article>`;
+  }).join('');
   const repeatLabels={none:'একবার',weekly:'সাপ্তাহিক',monthly:'মাসিক',yearly:'বার্ষিক'};
-  const cards=list.map(x=>{
-    const paid=Number(x.is_paid)===1;
-    const overdue=!paid && String(x.due_date||'')<today();
-    const status=paid?'পরিশোধিত':overdue?'বকেয়া': 'অপেক্ষমাণ';
-    const statusClass=paid?'paid':overdue?'overdue':'pending';
-    return `<article class="transaction-card scheduled-payment-card">
-      <div class="scheduled-payment-head"><strong>${esc(x.title)}</strong><span class="scheduled-payment-status ${statusClass}">${status}</span></div>
-      <small>${dateText(x.due_date)} · ${money(x.amount_paise)} · ${esc(x.category_name||'ক্যাটাগরি নেই')}</small>
-      <small>অ্যাকাউন্ট: ${esc(x.account_name||'পরিশোধের সময় নির্বাচন হবে')} · ${repeatLabels[x.repeat_type]||'একবার'}</small>
-      ${x.note?`<p>${esc(x.note)}</p>`:''}
-      ${paid?'<small class="scheduled-payment-done-note">এই পেমেন্টের Expense লেনদেন তৈরি হয়েছে।</small>':''}
-      <div class="transaction-actions">
-        <button data-sch-paid="${x.id}" ${paid?'disabled':''}>${paid?'পরিশোধিত':'পরিশোধ করুন'}</button>
-        <button data-sch-del="${x.id}" class="danger-action">মুছুন</button>
-      </div>
-    </article>`;
+  const scheduledCards=list.map(x=>{
+    const paid=Number(x.is_paid)===1, overdue=!paid&&String(x.due_date||'')<today();
+    const status=paid?'পরিশোধিত':overdue?'বকেয়া':'অপেক্ষমাণ';
+    return `<article class="transaction-card scheduled-payment-card"><div class="scheduled-payment-head"><strong>${esc(x.title)}</strong><span class="scheduled-payment-status ${paid?'paid':overdue?'overdue':'pending'}">${status}</span></div><small>${dateText(x.due_date)} · ${money(x.amount_paise)} · ${esc(x.category_name||'ক্যাটাগরি নেই')}</small><small>অ্যাকাউন্ট: ${esc(x.account_name||'পরিশোধের সময় নির্বাচন হবে')} · ${repeatLabels[x.repeat_type]||'একবার'}</small>${x.note?`<p>${esc(x.note)}</p>`:''}${paid?'<small class="scheduled-payment-done-note">এই পেমেন্টের Expense লেনদেন তৈরি হয়েছে।</small>':''}<div class="transaction-actions"><button data-sch-paid="${x.id}" ${paid?'disabled':''}>${paid?'পরিশোধিত':'পরিশোধ করুন'}</button><button data-sch-del="${x.id}" class="danger-action">মুছুন</button></div></article>`;
   }).join('');
 
   render('Calendar & Scheduled Payments', `<style>
-    .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}
-    .scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}
-    .scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}
-    .scheduled-payment-status.paid{background:#e8f7ef;color:#138451}
-    .scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}
-    .scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}
-    .scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}
-    .scheduled-payment-card .scheduled-payment-done-note{color:#138451;font-weight:700}
-    .scheduled-payment-card .transaction-actions{margin-top:9px}
-    .scheduled-payment-card button:disabled{opacity:.65;cursor:default}
+    .calendar-panel{background:linear-gradient(145deg,#fff,#f7faff);border:1px solid #dce7f7;border-radius:22px;padding:13px;margin:12px 0;box-shadow:0 7px 20px rgba(16,43,92,.07)}
+    .cal-monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}.cal-monthbar strong{font-size:17px;color:#102b5c}.cal-monthbar button,.cal-today{border:1px solid #d8e5f7;background:#fff;color:#102b5c;border-radius:12px;padding:8px 12px;font-weight:800}.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-week{margin-bottom:7px;text-align:center;color:#526987;font-size:11px;font-weight:800}.cal-day{min-width:0;height:52px;border:1px solid #e1eaf7;border-radius:11px;background:#fff;color:#172b4d;font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 5px rgba(16,43,92,.04)}.cal-day.muted{color:#b3bdcc;background:#f8fafd}.cal-day.selected{background:linear-gradient(145deg,#102b5c,#1d477f);color:#fff;border-color:#1d477f}.cal-day.is-today:not(.selected){border:2px solid #2787e9}.cal-dots{height:6px;display:flex;gap:3px;align-items:center}.cal-dots b{width:6px;height:6px;border-radius:50%;display:block}.income-dot{background:#159b45}.expense-dot{background:#e34853}.fund-dot{background:#2787e9}.cal-day.selected .cal-dots b{box-shadow:0 0 0 1px #fff}.cal-legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 2px 0;font-size:11px;font-weight:700;color:#526987}.cal-legend span{display:flex;align-items:center;gap:5px}.cal-legend i{width:8px;height:8px;border-radius:50%}.cal-date-title{font-size:16px;color:#102b5c;font-weight:900;margin:4px 0 12px}.cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.cal-summary>div{padding:11px 8px;border-radius:15px;min-width:0}.cal-summary small{display:block;font-size:11px;font-weight:800;color:#526987;margin-bottom:5px}.cal-summary b{font-size:clamp(12px,3.5vw,16px);font-weight:900;overflow-wrap:anywhere}.cal-summary .income{background:#eaf8ef;color:#12833d}.cal-summary .expense{background:#fff0f0;color:#d93643}.cal-summary .net{background:#eaf2ff;color:#1455ad}.cal-month-total{background:#f0f5fd;border:1px solid #dce8fa;border-radius:15px;padding:11px;margin-top:10px;color:#102b5c;font-size:12px;line-height:1.8}.cal-month-total strong{font-weight:900}.cal-month-total .income{color:#12833d}.cal-month-total .expense{color:#d93643}.cal-month-total .net{color:#1455ad}.cal-transaction{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #e7edf6}.cal-transaction:last-child{border-bottom:0}.cal-tx-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px;font-weight:900;flex-shrink:0}.cal-tx-icon.income{background:#e9f8ef;color:#159b45}.cal-tx-icon.expense{background:#fff0f0;color:#e34853}.cal-tx-icon.fund{background:#eaf2ff;color:#1769d2}.cal-tx-info{min-width:0;flex:1}.cal-tx-info strong{display:block;color:#172b4d;font-size:13px;overflow-wrap:anywhere}.cal-tx-info small{display:block;color:#718098;font-size:10px;margin-top:4px}.cal-amount{font-size:13px;white-space:nowrap}.cal-amount.income{color:#12833d}.cal-amount.expense{color:#d93643}.cal-amount.fund{color:#1769d2}.scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}.scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}.scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}.scheduled-payment-status.paid{background:#e8f7ef;color:#138451}.scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}.scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}.scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}.scheduled-payment-done-note{color:#138451!important;font-weight:700}.scheduled-payment-card .transaction-actions{margin-top:9px}.scheduled-payment-card button:disabled{opacity:.65}
   </style>
-  <form class="entry-form" id="scheduledForm">
-    <label>পেমেন্টের নাম</label><input id="schTitle" required maxlength="100">
-    <label>পরিমাণ (₹)</label><input id="schAmount" type="number" min="0.01" step="0.01" required>
-    <label>তারিখ</label><input id="schDate" type="date" required value="${today()}">
-    <label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
-    <label>অ্যাকাউন্ট</label><select id="schAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`).join('')}</select>
-    <label>পুনরাবৃত্তি</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বার্ষিক</option></select>
-    <label>নোট</label><textarea id="schNote" rows="2"></textarea>
-    <button class="save-btn">পেমেন্ট নির্ধারণ করুন</button>
-  </form>
-  <div class="section-heading"><h3>নির্ধারিত পেমেন্ট (${list.length})</h3></div>
-  <div class="transaction-list">${cards||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div>`,true);
+  <section class="calendar-panel"><div class="cal-monthbar"><button type="button" data-cal-prev aria-label="আগের মাস">‹</button><strong>▦ ${monthNames[month-1]} ${year}</strong><div style="display:flex;gap:6px"><button type="button" data-cal-next aria-label="পরের মাস">›</button><button type="button" class="cal-today" data-cal-today>আজ</button></div></div><div class="cal-week">${weekNames.map(x=>`<span>${x}</span>`).join('')}</div><div class="cal-grid">${dayMarkup}</div><div class="cal-legend"><span><i style="background:#159b45"></i>আয়</span><span><i style="background:#e34853"></i>ব্যয়</span><span><i style="background:#2787e9"></i>Fund</span></div></section>
+  <section class="calendar-panel"><div class="cal-date-title">${dateText(selected)} — দিনের হিসাব</div><div class="cal-summary"><div class="income"><small>↑ আয়</small><b>+${money(dailyIncome)}</b></div><div class="expense"><small>↓ ব্যয়</small><b>−${money(dailyExpense)}</b></div><div class="net"><small>＝ উদ্বৃত্ত</small><b>${money(dailyIncome-dailyExpense)}</b></div></div><div class="cal-month-total"><strong>মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</strong><br>মোট আয়: <b class="income">${money(monthIncome)}</b> &nbsp;|&nbsp; মোট ব্যয়: <b class="expense">${money(monthExpense)}</b><br>অবশিষ্ট: <b class="net">${money(monthIncome-monthExpense)}</b>${monthFund?`<br>Fund Transfer: <b style="color:#1769d2">${money(monthFund)}</b>`:''}</div></section>
+  <section class="calendar-panel"><div class="cal-date-title">নির্বাচিত দিনের লেনদেন (${dailyRows.length})</div>${dailyMarkup||emptyState('এই দিনে কোনো লেনদেন নেই')}</section>
+  <div class="section-heading"><h3>Scheduled Payment</h3></div>
+  <form class="entry-form" id="scheduledForm"><label>পেমেন্টের নাম</label><input id="schTitle" required maxlength="100"><label>পরিমাণ (₹)</label><input id="schAmount" type="number" min="0.01" step="0.01" required><label>তারিখ</label><input id="schDate" type="date" required value="${today()}"><label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><label>অ্যাকাউন্ট</label><select id="schAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`).join('')}</select><label>পুনরাবৃত্তি</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বার্ষিক</option></select><label>নোট</label><textarea id="schNote" rows="2"></textarea><button class="save-btn">পেমেন্ট নির্ধারণ করুন</button></form>
+  <div class="section-heading"><h3>নির্ধারিত পেমেন্ট (${list.length})</h3></div><div class="transaction-list">${scheduledCards||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div>`,true);
 
-  $('scheduledForm').onsubmit=async e=>{
-    e.preventDefault();
-    const amount=toPaise($('schAmount').value);
-    const title=$('schTitle').value.trim();
-    const dueDate=$('schDate').value;
-    if(!title)return alert('পেমেন্টের নাম লিখুন।');
-    if(!amount||amount<=0)return alert('সঠিক পরিমাণ দিন।');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))return alert('সঠিক তারিখ নির্বাচন করুন।');
-    try{
-      await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[
-        title,amount,$('schCategory').value||null,$('schAccount').value||null,dueDate,$('schRepeat').value,$('schNote').value.trim()
-      ]);
-      await calendarPage();
-    }catch(error){console.error('Scheduled payment save error:',error);alert(`পেমেন্ট নির্ধারণ করা যায়নি। ${error?.message||''}`);}
-  };
-  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{
-    b.disabled=true;
-    await markScheduledPaymentPaid(Number(b.dataset.schPaid));
-  });
-  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{
-    if(!confirm('এই নির্ধারিত পেমেন্টটি তালিকা থেকে সরাবেন? ইতিমধ্যে তৈরি হওয়া Expense লেনদেন ও অ্যাকাউন্টের হিসাব অপরিবর্তিত থাকবে।'))return;
-    try{
-      await run('UPDATE scheduled_payments SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schDel)]);
-      await calendarPage();
-    }catch(error){console.error('Scheduled payment delete error:',error);alert(`পেমেন্ট সরানো যায়নি। ${error?.message||''}`);}
-  });
+  document.querySelectorAll('[data-cal-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=b.dataset.calDate;calendarPage();});
+  $('[data-cal-prev]')?.addEventListener('click',()=>{const d=new Date(year,month-2,1);calendarViewMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;calendarSelectedDate=`${calendarViewMonth}-01`;calendarPage();});
+  $('[data-cal-next]')?.addEventListener('click',()=>{const d=new Date(year,month,1);calendarViewMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;calendarSelectedDate=`${calendarViewMonth}-01`;calendarPage();});
+  $('[data-cal-today]')?.addEventListener('click',()=>{calendarViewMonth=today().slice(0,7);calendarSelectedDate=today();calendarPage();});
+  $('scheduledForm').onsubmit=async e=>{e.preventDefault();const amount=toPaise($('schAmount').value);const title=$('schTitle').value.trim();const dueDate=$('schDate').value;if(!title)return alert('পেমেন্টের নাম লিখুন।');if(!amount||amount<=0)return alert('সঠিক পরিমাণ দিন।');if(!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))return alert('সঠিক তারিখ নির্বাচন করুন।');try{await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[title,amount,$('schCategory').value||null,$('schAccount').value||null,dueDate,$('schRepeat').value,$('schNote').value.trim()]);await calendarPage();}catch(error){console.error('Scheduled payment save error:',error);alert(`পেমেন্ট নির্ধারণ করা যায়নি। ${error?.message||''}`);}};
+  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{b.disabled=true;await markScheduledPaymentPaid(Number(b.dataset.schPaid));});
+  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{if(!confirm('এই নির্ধারিত পেমেন্টটি তালিকা থেকে সরাবেন? ইতিমধ্যে তৈরি হওয়া Expense লেনদেন ও অ্যাকাউন্টের হিসাব অপরিবর্তিত থাকবে।'))return;try{await run('UPDATE scheduled_payments SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schDel)]);await calendarPage();}catch(error){console.error('Scheduled payment delete error:',error);alert(`পেমেন্ট সরানো যায়নি। ${error?.message||''}`);}});
 }
 
 /* Savings & Goals */
