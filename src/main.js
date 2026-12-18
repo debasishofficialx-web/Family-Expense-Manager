@@ -1459,7 +1459,7 @@ function routeKeyFromTitle(title) {
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
     'Categories':'categories', 'Calendar':'calendar', 'Schedule Payment':'schedulePayments',
     'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'shopping', 'বাজার তালিকা':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
-    'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
+    'বাজেট':'budget', 'ধার-দেনা':'debts', 'নতুন ধার সংগ্রহ করুন':'debtAdd', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
     'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'savingsHistory', 'এই মাসের সঞ্চয়':'savingsHistory'
   };
   return routes[title] || `detail:${title}`;
@@ -4753,10 +4753,118 @@ function openPage(page) {
   else if(page==='budgetHistory')budgetHistoryPage({ rows, render, money, today, esc });
   else if(page==='reports')reportsPage();
   else if(page==='debts')debtsPage();
+  else if(page==='debtAdd')debtAddPage();
 }
 
 
 /* ================= DEBT MANAGER ================= */
+
+async function debtAddPage() {
+  const accounts = await activeAccounts();
+  const accountOptions = accounts.map(a =>
+    `<option value="${Number(a.id)}">${esc(a.name)} — ${money(a.current_balance_paise)}</option>`
+  ).join('');
+
+  render('নতুন ধার সংগ্রহ করুন', `
+    <section class="entry-form debt-add-form" style="padding:14px!important;margin:0 0 14px">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px">
+        <div style="min-width:0">
+          <label for="debtType">ধরন</label>
+          <select id="debtType" required style="width:100%;min-width:0">
+            <option value="given">আমি ধার দিয়েছি</option>
+            <option value="taken">আমি ধার নিয়েছি</option>
+          </select>
+        </div>
+        <div style="min-width:0">
+          <label for="debtPerson">ব্যক্তির নাম</label>
+          <input id="debtPerson" maxlength="80" required placeholder="নাম লিখুন" style="width:100%;min-width:0">
+        </div>
+        <div style="min-width:0">
+          <label for="debtAmount">টাকার পরিমাণ (₹)</label>
+          <input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="যেমন 500" style="width:100%;min-width:0">
+        </div>
+        <div style="min-width:0">
+          <label for="debtAccount">অ্যাকাউন্ট</label>
+          <select id="debtAccount" required style="width:100%;min-width:0">
+            ${accountOptions || '<option value="">আগে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন</option>'}
+          </select>
+        </div>
+        <div style="min-width:0">
+          <label for="debtDate">তারিখ</label>
+          <input id="debtDate" type="date" value="${today()}" required style="width:100%;min-width:0">
+        </div>
+        <div style="min-width:0">
+          <label for="debtDueDate">ফেরতের শেষ তারিখ</label>
+          <input id="debtDueDate" type="date" style="width:100%;min-width:0">
+        </div>
+        <div style="grid-column:1/-1;min-width:0">
+          <label for="debtNote">নোট (ঐচ্ছিক)</label>
+          <textarea id="debtNote" rows="2" maxlength="500" placeholder="প্রয়োজনীয় তথ্য" style="width:100%;min-width:0"></textarea>
+        </div>
+      </div>
+      <button class="save-btn" id="debtSaveButton" type="button" style="width:100%;margin-top:12px" ${accounts.length ? '' : 'disabled'}>✓ ধার সংরক্ষণ করুন</button>
+    </section>
+  `, true, false, 'debtAdd');
+
+  $('debtSaveButton')?.addEventListener('click', async buttonEvent => {
+    const person = $('debtPerson')?.value.trim() || '';
+    const amount = toPaise($('debtAmount')?.value);
+    const type = $('debtType')?.value;
+    const accountId = Number($('debtAccount')?.value);
+    const date = $('debtDate')?.value || today();
+    const dueDate = $('debtDueDate')?.value || null;
+    const note = $('debtNote')?.value.trim() || '';
+
+    if (!person) return alert('ব্যক্তির নাম লিখুন।');
+    if (amount === null || amount <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন।');
+    if (!['given', 'taken'].includes(type)) return alert('ধার নেওয়া বা দেওয়ার ধরন নির্বাচন করুন।');
+    if (!date) return alert('তারিখ নির্বাচন করুন।');
+    if (dueDate && dueDate < date) return alert('ফেরতের শেষ তারিখ ধার নেওয়া/দেওয়ার তারিখের আগে হতে পারবে না।');
+
+    const account = await first('SELECT * FROM accounts WHERE id=? AND is_active=1', [accountId]);
+    if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
+
+    const isGiven = type === 'given';
+    const transactionType = isGiven ? 'expense' : 'income';
+    const balanceChange = isGiven ? -amount : amount;
+    if (isGiven && Number(account.current_balance_paise) < amount) {
+      return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
+    }
+
+    const submitButton = $('debtSaveButton');
+    if (submitButton) submitButton.disabled = true;
+    try {
+      await db.executeSet([
+        {
+          statement: `INSERT INTO transactions
+            (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
+            VALUES(?,?,?,NULL,NULL,?,?,?)`,
+          values: [transactionType, amount, accountId,
+            isGiven ? `ধার দেওয়া — ${person}` : `ধার নেওয়া — ${person}`,
+            note || 'ধার-দেনার প্রাথমিক লেনদেন', date]
+        },
+        {
+          statement: `UPDATE accounts SET current_balance_paise=current_balance_paise+?
+            WHERE id=? AND is_active=1`,
+          values: [balanceChange, accountId]
+        },
+        {
+          statement: `INSERT INTO debts
+            (person_name,debt_type,principal_paise,remaining_paise,due_date,note)
+            VALUES(?,?,?,?,?,?)`,
+          values: [person, type, amount, amount, dueDate, note]
+        }
+      ], true);
+
+      alert('ধার-দেনা ও অ্যাকাউন্টের হিসাব সংরক্ষণ হয়েছে।');
+      goBackInApp();
+    } catch (error) {
+      console.error('Debt creation failed:', error);
+      alert('ধার-দেনা সংরক্ষণ করা যায়নি: ' + error.message);
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+}
 
 async function debtsPage() {
   const [debts, accounts] = await Promise.all([
@@ -4787,39 +4895,7 @@ async function debtsPage() {
       </div>
     </section>
 
-    <button type="button" id="debtFormToggle" aria-expanded="false" style="width:100%;border:0;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 12px #173b741c">＋ নতুন ধার সংগ্রহ করুন</button>
-
-    <form class="entry-form" id="debtForm" hidden style="margin-bottom:14px">
-      <h3>নতুন ধার-দেনা যোগ করুন</h3>
-
-      <label for="debtType">ধরন</label>
-      <select id="debtType" required>
-        <option value="given">আমি ধার দিয়েছি — টাকা পাব</option>
-        <option value="taken">আমি ধার নিয়েছি — টাকা দেব</option>
-      </select>
-
-      <label for="debtPerson">ব্যক্তির নাম</label>
-      <input id="debtPerson" maxlength="80" required placeholder="ব্যক্তির নাম লিখুন">
-
-      <label for="debtAmount">টাকার পরিমাণ (₹)</label>
-      <input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="যেমন 500">
-
-      <label for="debtAccount">কোন অ্যাকাউন্ট থেকে / কোন অ্যাকাউন্টে টাকা গেছে?</label>
-      <select id="debtAccount" required>
-        ${accountOptions || '<option value="">আগে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন</option>'}
-      </select>
-
-      <label for="debtDate">তারিখ</label>
-      <input id="debtDate" type="date" value="${today()}" required>
-
-      <label for="debtDueDate">ফেরতের শেষ তারিখ (ঐচ্ছিক)</label>
-      <input id="debtDueDate" type="date">
-
-      <label for="debtNote">নোট (ঐচ্ছিক)</label>
-      <textarea id="debtNote" rows="2" maxlength="500" placeholder="প্রয়োজনীয় তথ্য"></textarea>
-
-      <button class="save-btn" type="submit" ${accounts.length ? '' : 'disabled'}>ধার সংরক্ষণ করুন</button>
-    </form>
+    <button type="button" id="debtFormToggle" style="width:100%;border:0;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 12px #173b741c">＋ নতুন ধার সংগ্রহ করুন</button>
 
     <section class="section">
       <div class="section-heading"><h3>ধার-দেনার তালিকা</h3></div>
@@ -4856,86 +4932,7 @@ async function debtsPage() {
     </section>
   `, true);
 
-  $('debtFormToggle')?.addEventListener('click', () => {
-    const form = $('debtForm');
-    const button = $('debtFormToggle');
-    if (!form || !button) return;
-    const willOpen = form.hidden;
-    form.hidden = !willOpen;
-    button.setAttribute('aria-expanded', String(willOpen));
-    button.textContent = willOpen ? '− ফর্ম বন্ধ করুন' : '＋ নতুন ধার সংগ্রহ করুন';
-    if (willOpen) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  $('debtForm')?.addEventListener('submit', async event => {
-    event.preventDefault();
-
-    const person = $('debtPerson')?.value.trim() || '';
-    const amount = toPaise($('debtAmount')?.value);
-    const type = $('debtType')?.value;
-    const accountId = Number($('debtAccount')?.value);
-    const date = $('debtDate')?.value || today();
-    const dueDate = $('debtDueDate')?.value || null;
-    const note = $('debtNote')?.value.trim() || '';
-
-    if (!person) return alert('ব্যক্তির নাম লিখুন।');
-    if (amount === null || amount <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন।');
-    if (!['given', 'taken'].includes(type)) return alert('ধার নেওয়া বা দেওয়ার ধরন নির্বাচন করুন।');
-
-    const account = await first(
-      'SELECT * FROM accounts WHERE id=? AND is_active=1',
-      [accountId]
-    );
-    if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
-
-    const isGiven = type === 'given';
-    const transactionType = isGiven ? 'expense' : 'income';
-    const balanceChange = isGiven ? -amount : amount;
-
-    if (isGiven && Number(account.current_balance_paise) < amount) {
-      return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
-    }
-
-    const submitButton = $('debtForm')?.querySelector('button[type="submit"]');
-    if (submitButton) submitButton.disabled = true;
-
-    try {
-      await db.executeSet([
-        {
-          statement: `INSERT INTO transactions
-            (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
-            VALUES(?,?,?,NULL,NULL,?,?,?)`,
-          values: [
-            transactionType,
-            amount,
-            accountId,
-            isGiven ? `ধার দেওয়া — ${person}` : `ধার নেওয়া — ${person}`,
-            note || 'ধার-দেনার প্রাথমিক লেনদেন',
-            date
-          ]
-        },
-        {
-          statement: `UPDATE accounts
-            SET current_balance_paise=current_balance_paise+?
-            WHERE id=? AND is_active=1`,
-          values: [balanceChange, accountId]
-        },
-        {
-          statement: `INSERT INTO debts
-            (person_name,debt_type,principal_paise,remaining_paise,due_date,note)
-            VALUES(?,?,?,?,?,?)`,
-          values: [person, type, amount, amount, dueDate, note]
-        }
-      ], true);
-
-      alert('ধার-দেনা ও অ্যাকাউন্টের হিসাব সংরক্ষণ হয়েছে।');
-      await debtsPage();
-    } catch (error) {
-      console.error('Debt creation failed:', error);
-      alert('ধার-দেনা সংরক্ষণ করা যায়নি: ' + error.message);
-      if (submitButton) submitButton.disabled = false;
-    }
-  });
+  $('debtFormToggle')?.addEventListener('click', () => openPage('debtAdd'));
 
   document.querySelectorAll('[data-debt-pay]').forEach(button => {
     button.addEventListener('click', async () => {
