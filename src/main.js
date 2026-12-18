@@ -2344,7 +2344,7 @@ async function recycleBinPage() {
               </article>`;
           }
           return `
-            <article class="transaction-card">
+            <article class="transaction-card debt-record-card">
               <div class="transaction-card-main">
                 <div class="transaction-card-icon expense">♲</div>
                 <div class="transaction-card-info"><strong>${esc(r.title||'লেনদেন')}</strong><small>${dateText(r.transaction_date)}</small></div>
@@ -4884,6 +4884,23 @@ async function debtsPage() {
   ).join('');
 
   render('ধার-দেনা', `
+    <style>
+      #pageContent .debt-add-trigger{width:100%;min-height:46px;border:0;border-radius:13px;padding:10px 14px;margin:0 0 13px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-size:14px;font-weight:800;box-shadow:0 4px 12px #173b741c}
+      #pageContent .debt-list{display:grid;gap:10px}
+      #pageContent .debt-record-card{margin:0!important;padding:11px 12px!important;border-radius:16px!important;background:#fff!important;border:1px solid #e9eef6!important;box-shadow:0 3px 11px #18345c0b!important}
+      #pageContent .debt-record-card .transaction-card-main{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;margin:0 0 7px}
+      #pageContent .debt-record-card .transaction-card-icon{width:38px;height:38px;min-width:38px;border-radius:12px;font-size:18px;display:grid;place-items:center}
+      #pageContent .debt-record-card .transaction-card-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+      #pageContent .debt-record-card .transaction-card-info strong{font-size:14px;line-height:1.3;font-weight:800;color:#172b4d;overflow-wrap:anywhere}
+      #pageContent .debt-record-card .transaction-card-info small{font-size:11px;line-height:1.35;color:#77849a}
+      #pageContent .debt-record-card .transaction-amount{font-size:14px;font-weight:800;white-space:nowrap}
+      #pageContent .debt-record-card .transaction-note{margin:4px 0 0!important;font-size:11px!important;line-height:1.45;color:#77849a;overflow-wrap:anywhere}
+      #pageContent .debt-record-card .transaction-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:9px}
+      #pageContent .debt-record-card .transaction-actions button{min-height:33px;padding:6px 10px!important;border:0;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}
+      #pageContent .debt-record-card .transaction-actions button:not(.danger-action){background:#edf4ff;color:#24518d}
+      #pageContent .debt-record-card .transaction-actions button.danger-action{background:#fff0f2;color:#c14b63}
+      @media(max-width:360px){#pageContent .debt-record-card{padding:10px!important}#pageContent .debt-record-card .transaction-card-main{grid-template-columns:34px minmax(0,1fr) auto;gap:7px}#pageContent .debt-record-card .transaction-card-icon{width:34px;height:34px;min-width:34px}#pageContent .debt-record-card .transaction-actions button{padding:6px 8px!important;font-size:10px}}
+    </style>
     <section class="summary-grid debt-summary" style="margin:4px 0 12px;gap:9px">
       <div class="summary-card" style="background:#e1f8e9!important;border:0!important;border-radius:16px!important;padding:10px 13px!important;box-shadow:none!important">
         <span>আমি পাবো</span>
@@ -4895,11 +4912,11 @@ async function debtsPage() {
       </div>
     </section>
 
-    <button type="button" id="debtFormToggle" style="width:100%;border:0;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 12px #173b741c">＋ নতুন ধার সংগ্রহ করুন</button>
+    <button type="button" id="debtFormToggle" class="debt-add-trigger">＋ নতুন ধার সংগ্রহ করুন</button>
 
     <section class="section">
       <div class="section-heading"><h3>ধার-দেনার তালিকা</h3></div>
-      <div class="transaction-list">
+      <div class="transaction-list debt-list">
         ${debts.map(d => {
           const given = d.debt_type === 'given';
           const remaining = Number(d.remaining_paise || 0);
