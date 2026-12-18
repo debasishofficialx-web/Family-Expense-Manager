@@ -3126,51 +3126,50 @@ async function familyPage() {
   const svg = (paths, extra='') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   const groupIcon = svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>');
   const personIcon = svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
-  const addIcon = svg('<path d="M12 5v14M5 12h14"/>');
+  const addIcon = svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>');
   const editIcon = svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>');
   const deleteIcon = svg('<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>');
+  const memberAddIcon = svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/>');
   render('My Family', `
     <style>
-      #pageContent .family-page{display:grid;gap:10px}
-      #pageContent .family-form{padding:12px!important;margin:0!important;border-radius:18px!important}
-      #pageContent .family-form-title{display:flex;align-items:center;gap:9px;color:#102b5c;font-size:17px;font-weight:900;margin:0 0 9px}
-      #pageContent .family-title-icon{width:30px;height:30px;display:grid;place-items:center;color:#1769d2;flex:none}
-      #pageContent .family-title-icon svg{width:29px;height:29px;stroke-width:2.3}
-      #pageContent .family-form label{display:flex;align-items:center;gap:7px;margin:5px 0;font-size:13px;font-weight:850;color:#102b5c}
-      #pageContent .family-form label svg{width:17px;height:17px;color:#1769d2}
-      #pageContent .family-form input{height:40px;padding:8px 11px!important;margin:0!important;font-weight:650;border-radius:11px!important}
-      #pageContent .family-form .save-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px;padding:8px!important;min-height:40px;font-weight:900;border-radius:11px!important}
-      #pageContent .family-form .save-btn svg{width:19px;height:19px}
-      #pageContent .family-list-wrap{padding:11px!important;margin:0!important;border-radius:18px!important}
-      #pageContent .family-list-title{display:flex;align-items:center;gap:8px;margin:0 0 9px;color:#102b5c;font-size:16px;font-weight:900}
-      #pageContent .family-list-title svg{width:25px;height:25px;color:#1769d2;stroke-width:2.3}
-      #pageContent .family-list{display:grid;gap:7px}
-      #pageContent .family-member{display:flex;align-items:center;gap:9px;padding:8px 9px;background:#fff;border:1px solid #e2eaf6;border-radius:14px;box-shadow:0 2px 7px #153a700c;min-width:0}
-      #pageContent .family-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#e8f3ff,#c9e2ff);border:1px solid #b9d8ff;color:#1769d2}
-      #pageContent .family-avatar svg{width:23px;height:23px;stroke-width:2.1}
-      #pageContent .family-member-name{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;color:#142d55;overflow-wrap:anywhere;min-width:0;flex:1}
-      #pageContent .family-member-name svg{width:16px;height:16px;flex:none;color:#1769d2}
-      #pageContent .family-member-actions{display:flex;align-items:center;gap:5px;flex:none}
-      #pageContent .family-member-actions button{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px;padding:6px 8px;font-size:11px;font-weight:850;min-height:31px;white-space:nowrap}
-      #pageContent .family-member-actions button svg{width:15px;height:15px;stroke-width:2.3}
-      #pageContent .family-edit{background:#eaf3ff;color:#155bb2;border:1px solid #9dc7ff}
-      #pageContent .family-delete{background:#fff0f1;color:#c43d4d;border:1px solid #f2b6bd}
-      #pageContent .family-help{margin:0;padding:7px 9px;color:#718096;font-size:11px;line-height:1.6}
-      @media(max-width:390px){#pageContent .family-member{gap:6px;padding:7px}#pageContent .family-avatar{width:34px;height:34px}#pageContent .family-member-name{font-size:12px;gap:4px}#pageContent .family-member-name svg{width:14px;height:14px}#pageContent .family-member-actions{gap:4px}#pageContent .family-member-actions button{padding:5px 6px;font-size:10px;min-height:29px;gap:3px}#pageContent .family-member-actions button svg{width:13px;height:13px}}
+      #pageContent .family-page{display:grid;gap:16px}
+      #pageContent .family-form,#pageContent .family-list-wrap{padding:16px!important;margin:0!important;border-radius:22px!important;background:#fff}
+      #pageContent .family-form-title{display:flex;align-items:center;gap:14px;color:#102b5c;font-size:20px;font-weight:900;margin:0 0 18px}
+      #pageContent .family-title-icon{width:42px;height:42px;display:grid;place-items:center;color:#ed861e;flex:none}
+      #pageContent .family-title-icon svg{width:40px;height:40px;stroke-width:2.5}
+      #pageContent .family-field-row{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:8px;margin:10px 0 16px}
+      #pageContent .family-form label{display:flex;align-items:center;gap:9px;margin:0;font-size:15px;font-weight:900;color:#102b5c;min-width:0}
+      #pageContent .family-form label svg{width:25px;height:25px;color:#ed861e;flex:none}
+      #pageContent .family-form input{height:48px;padding:9px 13px!important;margin:0!important;font-size:15px;font-weight:650;border:1px solid #cbd5e1!important;border-radius:13px!important;min-width:0}
+      #pageContent .family-form .save-btn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;padding:11px!important;min-height:52px;font-size:17px;font-weight:900;border-radius:13px!important;background:linear-gradient(105deg,#f59b2b,#e96b12)!important;color:#fff!important}
+      #pageContent .family-form .save-btn svg{width:28px;height:28px;stroke-width:2.2}
+      #pageContent .family-list-title{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:#102b5c;font-size:19px;font-weight:900}
+      #pageContent .family-list-title svg{width:35px;height:35px;color:#ed861e;stroke-width:2.5}
+      #pageContent .family-list{display:grid;gap:10px}
+      #pageContent .family-member{display:flex;align-items:center;gap:13px;padding:12px 13px;background:#fff;border:1px solid #d7e0eb;border-radius:17px;box-shadow:0 2px 7px #153a700c;min-width:0}
+      #pageContent .family-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;background:#fff0d9;border:1px solid #ffd39a;color:#a94c08;font-size:25px;font-weight:800}
+      #pageContent .family-member-name{display:block;font-size:18px;font-weight:900;color:#142d55;overflow-wrap:anywhere;min-width:0;flex:1}
+      #pageContent .family-member-actions{display:flex;align-items:center;gap:9px;flex:none}
+      #pageContent .family-member-actions button{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:900;min-height:44px;white-space:nowrap}
+      #pageContent .family-member-actions button svg{width:21px;height:21px;stroke-width:2.4}
+      #pageContent .family-edit{background:#fff3e5;color:#b95b0b;border:1px solid #f6bd7d}
+      #pageContent .family-delete{background:#fff0e9;color:#c44c20;border:1px solid #f2ad91}
+      #pageContent .family-help{margin:0;padding:12px 14px;color:#243b5b;font-size:14px;line-height:1.65;background:#fff8ef;border:1px solid #f4d5b4;border-radius:15px}
+      @media(max-width:430px){#pageContent .family-page{gap:11px}#pageContent .family-form,#pageContent .family-list-wrap{padding:13px!important;border-radius:19px!important}#pageContent .family-form-title{font-size:17px;gap:10px;margin-bottom:13px}#pageContent .family-title-icon{width:34px;height:34px}#pageContent .family-title-icon svg{width:33px;height:33px}#pageContent .family-field-row{grid-template-columns:31% minmax(0,1fr);gap:6px;margin:8px 0 12px}#pageContent .family-form label{font-size:13px;gap:6px}#pageContent .family-form label svg{width:21px;height:21px}#pageContent .family-form input{height:43px;font-size:14px;padding:8px 10px!important}#pageContent .family-form .save-btn{min-height:46px;font-size:15px;margin-top:13px}#pageContent .family-list-title{font-size:16px;gap:9px;margin-bottom:11px}#pageContent .family-list-title svg{width:29px;height:29px}#pageContent .family-list{gap:8px}#pageContent .family-member{gap:9px;padding:9px;border-radius:14px}#pageContent .family-avatar{width:43px;height:43px;font-size:21px}#pageContent .family-member-name{font-size:14px}#pageContent .family-member-actions{gap:5px}#pageContent .family-member-actions button{padding:6px 7px;min-height:35px;font-size:11px;gap:4px;border-radius:9px}#pageContent .family-member-actions button svg{width:16px;height:16px}#pageContent .family-help{font-size:12px;padding:9px 10px}}
+      @media(max-width:360px){#pageContent .family-member{gap:6px;padding:7px}#pageContent .family-avatar{width:36px;height:36px;font-size:18px}#pageContent .family-member-name{font-size:12px}#pageContent .family-member-actions button{font-size:10px;padding:5px;gap:3px}}
     </style>
     <div class="family-page">
       <form class="entry-form family-form" id="memberForm">
         <h3 class="family-form-title"><span class="family-title-icon">${groupIcon}</span>নতুন সদস্য যোগ করুন</h3>
-        <label for="memberName">${personIcon} সদস্যের নাম *</label>
-        <input id="memberName" maxlength="60" required placeholder="যেমন: বাবা">
-        <button class="save-btn" type="submit">${addIcon} সদস্য যোগ করুন</button>
+        <div class="family-field-row"><label for="memberName">${personIcon} সদস্যের নাম <span style="color:#dc2626">*</span></label><input id="memberName" maxlength="60" required placeholder="যেমন: বাবা"></div>
+        <button class="save-btn" type="submit">${memberAddIcon} সদস্য যোগ করুন</button>
       </form>
       <section class="entry-form family-list-wrap" aria-label="পরিবারের সদস্য">
         <h3 class="family-list-title">${groupIcon} পরিবারের সদস্য (${members.length})</h3>
         <div class="family-list">
         ${members.map(m=>`<article class="family-member">
-          <span class="family-avatar">${personIcon}</span>
-          <strong class="family-member-name">${personIcon}${esc(m.name)}</strong>
+          <span class="family-avatar">${esc((m.name||'?').trim().charAt(0).toUpperCase())}</span>
+          <strong class="family-member-name">${esc(m.name)}</strong>
           <div class="family-member-actions">
             <button type="button" class="family-edit" data-member-edit="${m.id}">${editIcon} সম্পাদনা</button>
             <button type="button" class="family-delete" data-member-delete="${m.id}">${deleteIcon} মুছুন</button>
