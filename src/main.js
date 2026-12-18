@@ -3123,14 +3123,71 @@ async function profilePage() {
 /* My Family — সদস্য শুধু লেনদেনের attribution; আলাদা অ্যাকাউন্ট নয় */
 async function familyPage() {
   const members = await rows('SELECT * FROM family_members ORDER BY id');
-  render('My Family', `<form class="entry-form" id="memberForm">
-    <label>সদস্যের নাম</label><input id="memberName" maxlength="60" required placeholder="যেমন: বাবা">
-    <label>সম্পর্ক</label><input id="memberRelation" maxlength="40" placeholder="যেমন: Father">
-    <button class="save-btn">সদস্য যোগ করুন</button></form>
-    <div class="transaction-list">${members.map(m=>`<article class="transaction-card"><strong>${esc(m.name)}</strong><small>${esc(m.relation||'')}</small><div class="transaction-actions"><button data-member-delete="${m.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('কোনো সদস্য যোগ করা হয়নি')}</div>
-    <p class="helper-text">একটি লেনদেন একবারই হিসাব হবে। পরিবারের সদস্য নির্বাচন শুধু ব্যয়ের ক্ষেত্রে ব্যবহৃত হবে।</p>`, true);
-  $('memberForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('memberName').value.trim();if(!n)return;await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[n,$('memberRelation').value.trim()]);familyPage();});
-  document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.memberDelete);const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}}));
+  const personIcon = `<svg viewBox="0 0 48 48" aria-hidden="true" style="width:34px;height:34px;display:block"><circle cx="24" cy="15" r="9" fill="#1769d2"/><path d="M7 40c0-9.2 7.6-15 17-15s17 5.8 17 15v2H7z" fill="#1769d2"/></svg>`;
+  render('My Family', `
+    <style>
+      #pageContent .family-page{display:grid;gap:12px}
+      #pageContent .family-form{padding:14px!important;margin:0!important;border-radius:20px!important}
+      #pageContent .family-form-title{display:flex;align-items:center;gap:10px;color:#102b5c;font-size:18px;font-weight:900;margin:0 0 12px}
+      #pageContent .family-form-title .family-title-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#e8f2ff;flex:none}
+      #pageContent .family-form label{display:block;margin:7px 0 5px;font-size:13px;font-weight:850;color:#102b5c}
+      #pageContent .family-form input{height:46px;padding:10px 13px!important;margin:0!important;font-weight:650}
+      #pageContent .family-form .save-btn{margin-top:11px;padding:11px!important;min-height:46px;font-weight:900}
+      #pageContent .family-list{display:grid;gap:9px}
+      #pageContent .family-member{display:flex;align-items:center;gap:11px;padding:11px 12px;background:#fff;border:1px solid #e2eaf6;border-radius:17px;box-shadow:0 3px 10px #153a7010;min-width:0}
+      #pageContent .family-avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#e8f3ff,#c9e2ff);border:1px solid #b9d8ff}
+      #pageContent .family-member-name{font-size:15px;font-weight:900;color:#142d55;overflow-wrap:anywhere;min-width:0;flex:1}
+      #pageContent .family-member-actions{display:flex;gap:6px;flex:none}
+      #pageContent .family-member-actions button{border-radius:10px;padding:7px 9px;font-size:11px;font-weight:850;min-height:34px}
+      #pageContent .family-edit{background:#eaf3ff;color:#155bb2;border:1px solid #9dc7ff}
+      #pageContent .family-delete{background:#fff0f1;color:#c43d4d;border:1px solid #f2b6bd}
+      #pageContent .family-help{margin:0;padding:10px 12px;color:#718096;font-size:12px;line-height:1.7}
+      @media(max-width:380px){#pageContent .family-member{gap:8px;padding:9px}#pageContent .family-avatar{width:42px;height:42px}#pageContent .family-member-actions{gap:4px}#pageContent .family-member-actions button{padding:6px 7px;font-size:10px}}
+    </style>
+    <div class="family-page">
+      <form class="entry-form family-form" id="memberForm">
+        <h3 class="family-form-title"><span class="family-title-icon">${personIcon}</span>নতুন সদস্য যোগ করুন</h3>
+        <label for="memberName">সদস্যের নাম *</label>
+        <input id="memberName" maxlength="60" required placeholder="যেমন: বাবা">
+        <button class="save-btn" type="submit">সদস্য যোগ করুন</button>
+      </form>
+      <section class="family-list" aria-label="পরিবারের সদস্য">
+        ${members.map(m=>`<article class="family-member">
+          <span class="family-avatar">${personIcon}</span>
+          <strong class="family-member-name">${esc(m.name)}</strong>
+          <div class="family-member-actions">
+            <button type="button" class="family-edit" data-member-edit="${m.id}">✎ সম্পাদনা</button>
+            <button type="button" class="family-delete" data-member-delete="${m.id}">♜ মুছুন</button>
+          </div>
+        </article>`).join('')||emptyState('কোনো সদস্য যোগ করা হয়নি')}
+      </section>
+      <p class="family-help">পরিবারের সদস্য নির্বাচন করে ব্যয়ের হিসাব সংরক্ষণ করুন। প্রতিটি লেনদেন একবারই মোট হিসাবে গণনা হবে।</p>
+    </div>`, true);
+  $('memberForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const n=$('memberName').value.trim();
+    if(!n)return;
+    // Keep the legacy relation column for database compatibility; the UI no longer asks for it.
+    await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[n,'']);
+    familyPage();
+  });
+  document.querySelectorAll('[data-member-edit]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=Number(b.dataset.memberEdit);
+    const member=await first('SELECT * FROM family_members WHERE id=?',[id]);
+    if(!member)return;
+    const next=prompt('সদস্যের নাম পরিবর্তন করুন',member.name||'');
+    if(next===null)return;
+    const name=next.trim();
+    if(!name)return alert('সদস্যের নাম লিখুন।');
+    await run('UPDATE family_members SET name=? WHERE id=?',[name,id]);
+    familyPage();
+  }));
+  document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=Number(b.dataset.memberDelete);
+    const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);
+    if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');
+    if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}
+  }));
 }
 
 /* Category management */
