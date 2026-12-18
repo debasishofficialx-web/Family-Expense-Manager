@@ -4776,20 +4776,20 @@ async function debtsPage() {
   ).join('');
 
   render('ধার-দেনা', `
-    <section class="summary-grid" style="margin-bottom:12px">
-      <div class="summary-card income">
-        <span>আমি পাব</span>
-        <h2>${money(totalGiven)}</h2>
-        <small>অন্যের কাছে পাওনা</small>
+    <section class="summary-grid debt-summary" style="margin:4px 0 12px;gap:9px">
+      <div class="summary-card" style="background:#e1f8e9!important;border:0!important;border-radius:16px!important;padding:10px 13px!important;box-shadow:none!important">
+        <span>আমি পাবো</span>
+        <h2 style="color:#16834c!important;margin:4px 0 0!important;font-size:18px!important">${money(totalGiven)}</h2>
       </div>
-      <div class="summary-card expense">
-        <span>আমার দিতে হবে</span>
-        <h2>${money(totalTaken)}</h2>
-        <small>অন্যের কাছে দেনা</small>
+      <div class="summary-card" style="background:#fde8ed!important;border:0!important;border-radius:16px!important;padding:10px 13px!important;box-shadow:none!important">
+        <span>আমার কাছে পাবে</span>
+        <h2 style="color:#c14b63!important;margin:4px 0 0!important;font-size:18px!important">${money(totalTaken)}</h2>
       </div>
     </section>
 
-    <form class="entry-form" id="debtForm">
+    <button type="button" id="debtFormToggle" aria-expanded="false" style="width:100%;border:0;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 12px #173b741c">＋ নতুন ধার সংগ্রহ করুন</button>
+
+    <form class="entry-form" id="debtForm" hidden style="margin-bottom:14px">
       <h3>নতুন ধার-দেনা যোগ করুন</h3>
 
       <label for="debtType">ধরন</label>
@@ -4851,10 +4851,21 @@ async function debtsPage() {
               </div>
             </article>
           `;
-        }).join('') || emptyState('এখনো কোনো ধার-দেনা নেই', 'উপরের ফর্ম থেকে নতুন ধার-দেনা যোগ করুন।')}
+        }).join('') || emptyState('এখনো কোনো ধার-দেনা নেই', 'নতুন ধার সংগ্রহ করুন বাটনে চাপ দিয়ে শুরু করুন।')}
       </div>
     </section>
   `, true);
+
+  $('debtFormToggle')?.addEventListener('click', () => {
+    const form = $('debtForm');
+    const button = $('debtFormToggle');
+    if (!form || !button) return;
+    const willOpen = form.hidden;
+    form.hidden = !willOpen;
+    button.setAttribute('aria-expanded', String(willOpen));
+    button.textContent = willOpen ? '− ফর্ম বন্ধ করুন' : '＋ নতুন ধার সংগ্রহ করুন';
+    if (willOpen) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   $('debtForm')?.addEventListener('submit', async event => {
     event.preventDefault();
