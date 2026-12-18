@@ -646,6 +646,29 @@ function installPremiumTheme() {
       margin-top:12px;
     }
 
+    /* Compact income/expense entry layout */
+    #entryForm .entry-grid {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      column-gap:12px;
+      row-gap:2px;
+    }
+    #entryForm .entry-field { min-width:0; }
+    #entryForm .entry-field.full { grid-column:1 / -1; }
+    #entryForm label { margin:8px 0 5px; }
+    #entryForm input, #entryForm select, #entryForm textarea {
+      min-width:0;
+      min-height:46px;
+      padding:10px 11px!important;
+      margin-bottom:5px;
+    }
+    #entryForm textarea { min-height:76px; }
+    #entryForm .save-btn { min-height:48px; padding:11px!important; margin-top:8px; }
+    @media (max-width:360px) {
+      #entryForm .entry-grid { column-gap:8px; }
+      #entryForm input, #entryForm select { padding:9px 8px!important; }
+    }
+
     .filter-row {
       display:flex;
       gap:8px;
@@ -1780,66 +1803,48 @@ async function openEntry(type, transaction=null) {
 
   render(transaction?'লেনদেন সম্পাদনা':type==='income'?'আয় এন্ট্রি':'ব্যয় এন্ট্রি', `
     <form class="entry-form" id="entryForm">
-
-      <label>পরিমাণ (₹)</label>
-
-      <input id="amount"
-        type="number"
-        min="0.01"
-        step="0.01"
-        placeholder="যেমন 1250.00"
-        required
-        value="${transaction?(Number(transaction.amount_paise)/100).toFixed(2):''}">
-
-      <label>${type==='income'?'আয়ের ক্যাটাগরি':'ব্যয়ের ক্যাটাগরি'}</label>
-
-      <select id="category">
-        <option value="">ক্যাটাগরি নির্বাচন করুন</option>
-        ${categories.map(c=>`
-          <option value="${c.id}"
-            ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>
-            ${esc(c.name)}
-          </option>
-        `).join('')}
-      </select>
-
-      <label>অ্যাকাউন্ট</label>
-
-      <select id="account" required>
-        ${accounts.map(a=>`
-          <option value="${a.id}"
-            ${Number(transaction?.account_id)===Number(a.id)?'selected':''}>
-            ${esc(a.name)} (${money(a.current_balance_paise)})
-          </option>
-        `).join('')}
-      </select>
-
-      ${type==='expense' ? `
-        <label>পরিবারের সদস্য</label>
-        <select id="member" required>
-          <option value="">পরিবারের সদস্য নির্বাচন করুন</option>
-          ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
-        </select>
-      ` : ''}
-
-      <label>বিবরণের নাম</label>
-
-      <input id="title"
-        placeholder="যেমন: মাসিক বাজার"
-        value="${esc(transaction?.title||'')}">
-
-      <label>তারিখ</label>
-
-      <input id="date"
-        type="date"
-        value="${transaction?.transaction_date||today()}"
-        required>
-
-      <label>নোট (ঐচ্ছিক)</label>
-
-      <textarea id="note" rows="3"
-        placeholder="কোনো অতিরিক্ত তথ্য">${esc(transaction?.note||'')}</textarea>
-
+      <div class="entry-grid">
+        <div class="entry-field">
+          <label>পরিমাণ (₹)</label>
+          <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal"
+            placeholder="যেমন 1250.00" required
+            value="${transaction?(Number(transaction.amount_paise)/100).toFixed(2):''}">
+        </div>
+        <div class="entry-field">
+          <label>${type==='income'?'আয়ের ক্যাটাগরি':'ব্যয়ের ক্যাটাগরি'}</label>
+          <select id="category">
+            <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+            ${categories.map(c=>`<option value="${c.id}" ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="entry-field">
+          <label>অ্যাকাউন্ট</label>
+          <select id="account" required>
+            ${accounts.map(a=>`<option value="${a.id}" ${Number(transaction?.account_id)===Number(a.id)?'selected':''}>${esc(a.name)} (${money(a.current_balance_paise)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="entry-field">
+          <label>তারিখ</label>
+          <input id="date" type="date" value="${transaction?.transaction_date||today()}" required>
+        </div>
+        ${type==='expense' ? `
+          <div class="entry-field full">
+            <label>পরিবারের সদস্য</label>
+            <select id="member" required>
+              <option value="">পরিবারের সদস্য নির্বাচন করুন</option>
+              ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+        <div class="entry-field full">
+          <label>বিবরণের নাম</label>
+          <input id="title" placeholder="যেমন: মাসিক বাজার" value="${esc(transaction?.title||'')}">
+        </div>
+        <div class="entry-field full">
+          <label>নোট (ঐচ্ছিক)</label>
+          <textarea id="note" rows="2" placeholder="কোনো অতিরিক্ত তথ্য">${esc(transaction?.note||'')}</textarea>
+        </div>
+      </div>
       <button class="save-btn" type="submit">সংরক্ষণ করুন</button>
       <button class="text-action" type="button" id="cancelEntry">বাতিল</button>
     </form>
