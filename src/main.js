@@ -2941,8 +2941,6 @@ async function profilePage() {
   const phone = (p?.phone || '').trim();
   const email = (p?.email || '').trim();
   const address = (p?.address || '').trim();
-  let profilePhoto = '';
-  try { profilePhoto = localStorage.getItem('fem_profile_photo') || ''; } catch (_) {}
   const safeName = name || 'আপনার নাম যোগ করুন';
   const safePhone = phone || 'যোগ করা হয়নি';
   const safeEmail = email || 'যোগ করা হয়নি';
@@ -2953,9 +2951,8 @@ async function profilePage() {
       .profile-hero{position:relative;overflow:hidden;border-radius:25px;padding:20px 16px;background:linear-gradient(125deg,#07336f,#0757ad 68%,#0875c9);color:#fff;box-shadow:0 8px 20px #123d7025;display:flex;align-items:center;gap:13px;min-height:142px}
       .profile-hero:after{content:"";position:absolute;width:190px;height:190px;border:28px solid #ffffff12;border-radius:50%;right:-65px;bottom:-125px}
       .profile-avatar{position:relative;width:82px;height:82px;flex:0 0 82px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcecff);border:4px solid #fff;display:grid;place-items:center;color:#14539a;box-shadow:0 4px 12px #001b4b35;overflow:visible}
-      .profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:contain;object-position:center;background:#f7fbff}
+      .profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:contain;object-position:center;background:#f7fbff;padding:3px}
       .profile-avatar svg{width:43px;height:43px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-      .profile-photo-btn{position:absolute;right:-5px;bottom:-3px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#0757ad;color:#fff;display:grid;place-items:center;box-shadow:0 2px 7px #001b4b40;padding:0}.profile-photo-btn svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
       .profile-hero-copy{min-width:0;flex:1;position:relative;z-index:1}.profile-hero-copy strong{display:block;font-size:clamp(16px,4.5vw,21px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}.profile-hero-copy small{display:block;color:#d9eaff;font-size:11px;font-weight:700;margin-top:4px}.profile-account-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:5px 9px;border-radius:20px;background:#087c42;border:1px solid #4ee18a;color:#fff;font-size:10px;font-weight:850}
       .profile-inline-edit{margin-left:auto;flex:none;border:1px solid #1769b8;border-radius:18px;background:#edf5ff;color:#0757a5;padding:5px 11px;font-size:11px;font-weight:900;display:inline-flex;align-items:center;gap:5px}.profile-inline-edit svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
       .profile-section{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #cbdcf2;border-radius:20px;padding:10px;box-shadow:0 4px 11px #173d7012}
@@ -2968,7 +2965,7 @@ async function profilePage() {
       .profile-static-note{font-size:10px;color:#718096;font-weight:650;margin:8px 3px 0}
     </style>
     <section class="profile-hero">
-      <div class="profile-avatar" id="profileAvatar">${profilePhoto ? `<img src="${profilePhoto}" alt="প্রোফাইল ছবি">` : `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>`}<button type="button" class="profile-photo-btn" id="profilePhotoPick" aria-label="প্রোফাইল ছবি আপলোড"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></svg></button></div><input type="file" id="profilePhotoInput" accept="image/*" hidden>
+      <div class="profile-avatar"><img src="${familyAvatarIcon}" alt="পরিবারের ছবি"></div>
       <div class="profile-hero-copy"><strong>${esc(name || 'My Profile')}</strong><small>Family Expense Manager</small><span class="profile-account-tag">✓ ব্যক্তিগত প্রোফাইল</span></div>
       
     </section>
@@ -2996,27 +2993,6 @@ async function profilePage() {
     </section>
   `, true);
   $('pageContent')?.classList.add('profile-page');
-  $('profilePhotoPick')?.addEventListener('click',()=> $('profilePhotoInput')?.click());
-  $('profilePhotoInput')?.addEventListener('change', e=>{
-    const file = e.target.files?.[0]; if(!file) return;
-    if(!file.type.startsWith('image/')) { alert('একটি ছবি নির্বাচন করুন।'); return; }
-    const reader = new FileReader();
-    reader.onload = ()=>{
-      const img = new Image();
-      img.onload = ()=>{
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 512 / Math.max(img.width, img.height));
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        const data = canvas.toDataURL('image/jpeg', 0.82);
-        try { localStorage.setItem('fem_profile_photo', data); profilePage(); }
-        catch (_) { alert('ছবিটি সংরক্ষণ করা যায়নি। ছোট ছবি নির্বাচন করে আবার চেষ্টা করুন।'); }
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
   $('profileEditToggle')?.addEventListener('click',()=> $('profileEditPanel')?.classList.toggle('open'));
   $('profileEditCancel')?.addEventListener('click',()=> $('profileEditPanel')?.classList.remove('open'));
   $('profileAbout')?.addEventListener('click',aboutPage);
