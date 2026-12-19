@@ -3571,20 +3571,22 @@ async function calendarPage() {
     #pageContent.calendar-premium-page{padding:7px 10px calc(112px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain}
     .cal-wrap{display:grid;gap:9px;color:#102b5c}
     .calendar-panel{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #dce7f7;border-radius:20px;padding:10px;box-shadow:0 5px 16px rgba(16,43,92,.07);min-width:0}
-    .cal-monthbar{display:grid;grid-template-columns:36px minmax(0,1fr) 36px 54px;align-items:center;gap:6px;margin-bottom:9px}
-    .cal-monthbar strong{font-size:clamp(14px,4vw,17px);text-align:center;color:#102b5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .cal-monthbar button{height:36px;border:1px solid #d8e5f7;background:#f7faff;color:#102b5c;border-radius:11px;font-size:21px;font-weight:900;display:grid;place-items:center;padding:0}
-    .cal-monthbar .cal-today{font-size:12px;height:36px;background:#fff}
+    .cal-monthbar{display:grid;grid-template-columns:minmax(0,1fr) 62px;align-items:center;gap:8px;margin-bottom:8px}
+    .cal-month-switch{height:39px;display:grid;grid-template-columns:34px 20px minmax(0,1fr) 34px;align-items:center;gap:4px;padding:0 5px;border:1px solid #d7e3f4;background:linear-gradient(180deg,#f8fbff,#edf3fc);border-radius:22px;box-shadow:inset 0 1px 2px #ffffff}
+    .cal-month-switch button{height:30px;width:30px;border:0;background:transparent;color:#102b5c;border-radius:50%;font-size:23px;font-weight:950;display:grid;place-items:center;padding:0}
+    .cal-month-switch .cal-month-icon{font-size:17px;text-align:center;color:#1769d2}
+    .cal-month-switch strong{font-size:clamp(14px,4vw,17px);text-align:center;color:#102b5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-monthbar .cal-today{height:39px;border:1px solid #b9cde8;background:#fff;color:#102b5c;border-radius:20px;font-size:12px;font-weight:950;display:grid;place-items:center;padding:0 5px}
     .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
     .cal-week{margin-bottom:5px;text-align:center;color:#526987;font-size:10px;font-weight:900}
     .cal-week span{padding:5px 0;background:#edf3fc;border-radius:8px}
     .cal-week span:first-child,.cal-week span:last-child{color:#bd3544}
-    .cal-day{min-width:0;height:43px;border:1px solid #e1eaf7;border-radius:10px;background:#fff;color:#172b4d;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 2px 5px rgba(16,43,92,.035);padding:2px}
+    .cal-day{min-width:0;height:36px;border:1px solid #e1eaf7;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);color:#172b4d;font-size:13px;font-weight:950;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 5px rgba(16,43,92,.035);padding:1px}
     .cal-day.muted{color:#c1cad7;background:#f7f9fc;border-color:#edf1f7}
     .cal-day.selected{background:linear-gradient(145deg,#073d83,#0758b8);color:#fff;border:1px solid #0876d5;box-shadow:0 3px 9px #0758b833}
     .cal-day.is-today:not(.selected){border:2px solid #2787e9}
-    .cal-dots{height:6px;min-height:6px;display:flex;gap:3px;align-items:center;justify-content:center}
-    .cal-dots b{width:6px;height:6px;border-radius:50%;display:block}
+    .cal-dots{height:5px;min-height:5px;display:flex;gap:3px;align-items:center;justify-content:center}
+    .cal-dots b{width:5px;height:5px;border-radius:50%;display:block}
     .income-dot{background:#159b45}.expense-dot{background:#e34853}.fund-dot{background:#2787e9}
     .cal-day.selected .cal-dots b{box-shadow:0 0 0 1px #fff}
     .cal-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:9px 2px 0}
@@ -3594,17 +3596,21 @@ async function calendarPage() {
     .cal-date-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 9px}
     .cal-date-title{font-size:15px;color:#102b5c;font-weight:950;margin:0;min-width:0}
     .cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .cal-summary>div{padding:8px 7px;border-radius:13px;min-width:0;border:1px solid #ffffffa8}
-    .cal-summary small{display:block;font-size:10px;font-weight:900;color:#526987;margin-bottom:4px}
-    .cal-summary b{font-size:clamp(11px,3.25vw,15px);font-weight:950;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+    .cal-summary>div{padding:8px 7px;border-radius:15px;min-width:0;border:1px solid #ffffffa8;display:flex;align-items:center;gap:7px}
+    .cal-summary .cal-metric-icon{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font-size:19px;line-height:1;font-weight:1000;flex:none;background:#ffffff9c}
+    .cal-summary .cal-metric-copy{min-width:0;flex:1}
+    .cal-summary small{display:block;font-size:10px;font-weight:950;color:#526987;margin-bottom:3px}
+    .cal-summary b{font-size:clamp(11px,3.25vw,15px);font-weight:1000;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
     .cal-summary .income{background:#e8f8ef;color:#12833d}.cal-summary .expense{background:#fff0f0;color:#d93643}.cal-summary .net{background:#eaf2ff;color:#1455ad}
     .cal-month-total{background:linear-gradient(135deg,#f1f6ff,#f8faff);border:1px solid #dce8fa;border-radius:14px;padding:9px;margin-top:8px;color:#102b5c;font-size:11px;line-height:1.75}
     .cal-month-total-head{font-size:11px;font-weight:950;margin-bottom:5px}
     .cal-month-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-    .cal-month-metrics>div{min-width:0;border-right:1px solid #d8e3f3;padding-right:4px}
+    .cal-month-metrics>div{min-width:0;border-right:1px solid #d8e3f3;padding-right:4px;display:flex;align-items:center;gap:4px}
     .cal-month-metrics>div:last-child{border:0}
-    .cal-month-metrics small{display:block;color:#63748c;font-size:9px;font-weight:850;white-space:nowrap}
-    .cal-month-metrics b{display:block;font-size:clamp(10px,2.8vw,12px);font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-month-metrics .cal-mini-icon{font-size:15px;font-weight:1000;flex:none}
+    .cal-month-metrics .cal-mini-copy{min-width:0}
+    .cal-month-metrics small{display:block;color:#63748c;font-size:9px;font-weight:900;white-space:nowrap}
+    .cal-month-metrics b{display:block;font-size:clamp(10px,2.8vw,12px);font-weight:1000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .cal-month-total .income{color:#12833d}.cal-month-total .expense{color:#d93643}.cal-month-total .net{color:#1455ad}.cal-month-total .fund{color:#1769d2}
     .cal-transaction{display:flex;align-items:center;gap:9px;padding:9px 1px;border-bottom:1px solid #e7edf6;min-width:0}
     .cal-transaction:last-child{border-bottom:0}
@@ -3614,19 +3620,19 @@ async function calendarPage() {
     .cal-amount{font-size:12px;white-space:nowrap;flex:none}.cal-amount.income{color:#12833d}.cal-amount.expense{color:#d93643}.cal-amount.fund{color:#1769d2}
     .cal-empty{padding:15px 8px;text-align:center;color:#8491a5;font-size:12px}
     .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}.scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}.scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}.scheduled-payment-status.paid{background:#e8f7ef;color:#138451}.scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}.scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}.scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}.scheduled-payment-done-note{color:#138451!important;font-weight:700}.scheduled-payment-card .transaction-actions{margin-top:9px}.scheduled-payment-card button:disabled{opacity:.65}
-    @media(max-width:370px){.calendar-panel{padding:8px}.cal-monthbar{grid-template-columns:32px minmax(0,1fr) 32px 48px;gap:4px}.cal-monthbar button{height:33px}.cal-day{height:39px;font-size:12px}.cal-week{font-size:9px}.cal-month-metrics{gap:3px}.cal-month-metrics small{font-size:8px}.cal-month-metrics b{font-size:10px}}
+    @media(max-width:370px){.calendar-panel{padding:8px}.cal-monthbar{grid-template-columns:minmax(0,1fr) 54px;gap:5px}.cal-month-switch{grid-template-columns:27px 17px minmax(0,1fr) 27px;height:36px;gap:2px;padding:0 3px}.cal-month-switch button{width:26px;height:28px}.cal-monthbar .cal-today{height:36px;font-size:11px}.cal-day{height:34px;font-size:12px}.cal-week{font-size:9px}.cal-month-metrics{gap:3px}.cal-month-metrics .cal-mini-icon{font-size:12px}.cal-month-metrics small{font-size:8px}.cal-month-metrics b{font-size:10px}.cal-summary .cal-metric-icon{width:25px;height:25px;font-size:16px}}
   </style>
   <div class="cal-wrap">
     <section class="calendar-panel">
-      <div class="cal-monthbar"><button type="button" data-cal-prev aria-label="আগের মাস">‹</button><strong>▦ ${monthNames[month-1]} ${year}</strong><button type="button" data-cal-next aria-label="পরের মাস">›</button><button type="button" class="cal-today" data-cal-today>আজ</button></div>
+      <div class="cal-monthbar"><div class="cal-month-switch"><button type="button" data-cal-prev aria-label="আগের মাস">‹</button><span class="cal-month-icon">▦</span><strong>${monthNames[month-1]} ${year}</strong><button type="button" data-cal-next aria-label="পরের মাস">›</button></div><button type="button" class="cal-today" data-cal-today>আজ</button></div>
       <div class="cal-week">${weekNames.map(x=>`<span>${x}</span>`).join('')}</div>
       <div class="cal-grid">${dayMarkup}</div>
       <div class="cal-footer"><div class="cal-legend"><span><i style="background:#159b45"></i>আয়</span><span><i style="background:#e34853"></i>ব্যয়</span><span><i style="background:#2787e9"></i>Fund</span></div><button type="button" class="cal-month-link" data-cal-month-summary>▥ মাসের সারাংশ</button></div>
     </section>
     <section class="calendar-panel" id="calDailySummary">
-      <div class="cal-date-head"><h3 class="cal-date-title">${dateText(selected)} — দিনের হিসাব</h3></div>
-      <div class="cal-summary"><div class="income"><small>↑ আয়</small><b>+${money(dailyIncome)}</b></div><div class="expense"><small>↓ ব্যয়</small><b>−${money(dailyExpense)}</b></div><div class="net"><small>＝ উদ্বৃত্ত</small><b>${money(net)}</b></div></div>
-      <div class="cal-month-total" id="calMonthSummary"><div class="cal-month-total-head">মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</div><div class="cal-month-metrics"><div><small>মোট আয়</small><b class="income">${money(monthIncome)}</b></div><div><small>মোট ব্যয়</small><b class="expense">${money(monthExpense)}</b></div><div><small>অবশিষ্ট</small><b class="net">${money(monthNet)}</b></div><div><small>Fund</small><b class="fund">${money(monthFund)}</b></div></div></div>
+      <div class="cal-date-head"><h3 class="cal-date-title">▦ ${dateText(selected)} — দিনের হিসাব</h3></div>
+      <div class="cal-summary"><div class="income"><span class="cal-metric-icon">↑</span><span class="cal-metric-copy"><small>আয়</small><b>+${money(dailyIncome)}</b></span></div><div class="expense"><span class="cal-metric-icon">↓</span><span class="cal-metric-copy"><small>ব্যয়</small><b>−${money(dailyExpense)}</b></span></div><div class="net"><span class="cal-metric-icon">＝</span><span class="cal-metric-copy"><small>অবশিষ্ট</small><b>${money(net)}</b></span></div></div>
+      <div class="cal-month-total" id="calMonthSummary"><div class="cal-month-total-head">মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</div><div class="cal-month-metrics"><div><span class="cal-mini-icon income">↓</span><span class="cal-mini-copy"><small>মোট আয়</small><b class="income">${money(monthIncome)}</b></span></div><div><span class="cal-mini-icon expense">↑</span><span class="cal-mini-copy"><small>মোট ব্যয়</small><b class="expense">${money(monthExpense)}</b></span></div><div><span class="cal-mini-icon net">▱</span><span class="cal-mini-copy"><small>অবশিষ্ট</small><b class="net">${money(monthNet)}</b></span></div><div><span class="cal-mini-icon fund">↔</span><span class="cal-mini-copy"><small>Fund</small><b class="fund">${money(monthFund)}</b></span></div></div></div>
     </section>
     <section class="calendar-panel"><h3 class="cal-date-title">নির্বাচিত দিনের লেনদেন (${dailyRows.length})</h3>${dailyMarkup||'<div class="cal-empty">এই দিনে কোনো লেনদেন নেই</div>'}</section>
   </div>`,true);
