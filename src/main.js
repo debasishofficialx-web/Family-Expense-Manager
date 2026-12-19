@@ -4785,8 +4785,17 @@ async function debtAddPage() {
   ).join('');
 
   render('নতুন ধার সংগ্রহ করুন', `
-    <section class="entry-form debt-add-form" style="padding:14px!important;margin:0 0 14px">
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px">
+    <section class="entry-form debt-add-form" style="padding:12px!important;margin:0 0 14px">
+      <style>
+        /* Compact debt form controls; keep the optional note field unchanged. */
+        .debt-add-form label { margin:6px 0 3px!important; font-size:14px; line-height:1.25; }
+        .debt-add-form input,
+        .debt-add-form select { min-height:44px!important; height:44px!important; padding:8px 10px!important; margin-bottom:3px!important; border-radius:11px!important; font-size:14px!important; }
+        .debt-add-form textarea { min-height:112px; padding:12px!important; margin-bottom:8px!important; }
+        .debt-add-form .debt-add-grid { row-gap:5px!important; column-gap:10px!important; }
+        .debt-add-form #debtSaveButton { min-height:48px; padding:10px 12px!important; margin-top:8px!important; border-radius:12px!important; }
+      </style>
+      <div class="debt-add-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px">
         <div style="min-width:0">
           <label for="debtType">ধরন</label>
           <select id="debtType" required style="width:100%;min-width:0">
