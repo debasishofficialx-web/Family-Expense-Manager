@@ -2344,7 +2344,7 @@ async function recycleBinPage() {
               </article>`;
           }
           return `
-            <article class="transaction-card debt-record-card">
+            <article class="transaction-card">
               <div class="transaction-card-main">
                 <div class="transaction-card-icon expense">♲</div>
                 <div class="transaction-card-info"><strong>${esc(r.title||'লেনদেন')}</strong><small>${dateText(r.transaction_date)}</small></div>
@@ -4867,162 +4867,172 @@ async function debtAddPage() {
 }
 
 async function debtsPage() {
-  const [debts, accounts] = await Promise.all([
-    rows('SELECT * FROM debts ORDER BY id DESC'),
-    activeAccounts()
-  ]);
-
-  const totalGiven = debts
-    .filter(d => d.debt_type === 'given')
+  const debts = await rows('SELECT * FROM debts ORDER BY id DESC');
+  const totalGiven = debts.filter(d => d.debt_type === 'given')
     .reduce((sum, d) => sum + Number(d.remaining_paise || 0), 0);
-  const totalTaken = debts
-    .filter(d => d.debt_type === 'taken')
+  const totalTaken = debts.filter(d => d.debt_type === 'taken')
     .reduce((sum, d) => sum + Number(d.remaining_paise || 0), 0);
 
-  const accountOptions = accounts.map(a =>
-    `<option value="${Number(a.id)}">${esc(a.name)} — ${money(a.current_balance_paise)}</option>`
-  ).join('');
+  let debtFilter = 'all';
+  let debtQuery = '';
+  let debtSort = 'newest';
+
+  const debtListMarkup = () => {
+    let filtered = debts.filter(d => {
+      const typeMatch = debtFilter === 'all' || d.debt_type === debtFilter;
+      const q = debtQuery.trim().toLocaleLowerCase();
+      const textMatch = !q || `${d.person_name || ''} ${d.note || ''}`.toLocaleLowerCase().includes(q);
+      return typeMatch && textMatch;
+    });
+    filtered.sort((a,b) => debtSort === 'oldest' ? Number(a.id)-Number(b.id)
+      : debtSort === 'name' ? String(a.person_name||'').localeCompare(String(b.person_name||''),'bn')
+      : Number(b.id)-Number(a.id));
+
+    return filtered.map(d => {
+      const given = d.debt_type === 'given';
+      const remaining = Number(d.remaining_paise || 0);
+      const settled = remaining <= 0;
+      return `
+        <article class="debt-record-card">
+          <div class="debt-record-top">
+            <span class="debt-record-icon ${given ? 'given' : 'taken'}">${given ? '↗' : '↙'}</span>
+            <div class="debt-record-person">
+              <strong>${esc(d.person_name)}</strong>
+              <small>${given ? 'আমি ধার দিয়েছি · টাকা পাবো' : 'আমি ধার নিয়েছি · টাকা দেব'}</small>
+            </div>
+            <strong class="debt-record-amount ${given ? 'given' : 'taken'}">${money(remaining)}</strong>
+          </div>
+          <div class="debt-record-meta">
+            <span>মূল টাকা: <b>${money(d.principal_paise)}</b></span>
+            ${d.due_date ? `<span class="debt-meta-separator">•</span><span>শেষ তারিখ: <b>${dateText(d.due_date)}</b></span>` : ''}
+          </div>
+          ${d.note ? `<div class="debt-record-note">${esc(d.note)}</div>` : ''}
+          <div class="debt-record-bottom">
+            ${settled ? '<span class="debt-settled">✓ সম্পূর্ণ পরিশোধ হয়েছে</span>' : `<button type="button" class="debt-pay-btn" data-debt-pay="${Number(d.id)}">✓ ফেরত / পরিশোধ</button>`}
+            <button type="button" class="debt-delete-btn" data-debt-delete="${Number(d.id)}">▤ রেকর্ড মুছুন</button>
+          </div>
+        </article>`;
+    }).join('') || `<div class="debt-empty"><span>▤</span><strong>এখনো কোনো হিসাব নেই!</strong><small>সার্চ বা ফিল্টার পরিবর্তন করুন, অথবা নতুন ধার যোগ করুন।</small></div>`;
+  };
 
   render('ধার-দেনা', `
     <style>
-      #pageContent .debt-add-trigger{width:100%;min-height:46px;border:0;border-radius:13px;padding:10px 14px;margin:0 0 13px;background:linear-gradient(120deg,#1c3970,#3977d5);color:#fff;font:inherit;font-size:14px;font-weight:800;box-shadow:0 4px 12px #173b741c}
-      #pageContent .debt-list{display:grid;gap:10px}
-      #pageContent .debt-record-card{margin:0!important;padding:11px 12px!important;border-radius:16px!important;background:#fff!important;border:1px solid #e9eef6!important;box-shadow:0 3px 11px #18345c0b!important}
-      #pageContent .debt-record-card .transaction-card-main{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;margin:0 0 7px}
-      #pageContent .debt-record-card .transaction-card-icon{width:38px;height:38px;min-width:38px;border-radius:12px;font-size:18px;display:grid;place-items:center}
-      #pageContent .debt-record-card .transaction-card-info{min-width:0;display:flex;flex-direction:column;gap:2px}
-      #pageContent .debt-record-card .transaction-card-info strong{font-size:14px;line-height:1.3;font-weight:800;color:#172b4d;overflow-wrap:anywhere}
-      #pageContent .debt-record-card .transaction-card-info small{font-size:11px;line-height:1.35;color:#77849a}
-      #pageContent .debt-record-card .transaction-amount{font-size:14px;font-weight:800;white-space:nowrap}
-      #pageContent .debt-record-card .transaction-note{margin:4px 0 0!important;font-size:11px!important;line-height:1.45;color:#77849a;overflow-wrap:anywhere}
-      #pageContent .debt-record-card .transaction-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:9px}
-      #pageContent .debt-record-card .transaction-actions button{min-height:33px;padding:6px 10px!important;border:0;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}
-      #pageContent .debt-record-card .transaction-actions button:not(.danger-action){background:#edf4ff;color:#24518d}
-      #pageContent .debt-record-card .transaction-actions button.danger-action{background:#fff0f2;color:#c14b63}
-      @media(max-width:360px){#pageContent .debt-record-card{padding:10px!important}#pageContent .debt-record-card .transaction-card-main{grid-template-columns:34px minmax(0,1fr) auto;gap:7px}#pageContent .debt-record-card .transaction-card-icon{width:34px;height:34px;min-width:34px}#pageContent .debt-record-card .transaction-actions button{padding:6px 8px!important;font-size:10px}}
+      .debt-summary{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:4px 0 12px!important}
+      .debt-summary .summary-card{min-width:0;border:1px solid transparent!important;border-radius:17px!important;padding:10px 13px!important;box-shadow:0 3px 10px #183b6810!important}
+      .debt-summary .summary-card span{font-size:13px!important;font-weight:700!important;color:#64748b!important}
+      .debt-summary .summary-card h2{font-size:21px!important;line-height:1.2!important;margin:4px 0 0!important;font-weight:900!important}
+      .debt-summary .debt-receive{background:#e3f9e9!important;border-color:#c9f0d4!important}
+      .debt-summary .debt-owe{background:#fdeaf0!important;border-color:#f8d5df!important}
+      .debt-add-main{width:100%;min-height:49px;border:0;border-radius:15px;padding:11px 14px;margin:0 0 13px;background:linear-gradient(110deg,#073879,#0871d2);color:#fff;font:inherit;font-size:16px;font-weight:850;box-shadow:0 5px 13px #0b4d9522}
+      .debt-tools{display:flex;gap:8px;align-items:center;margin:0 0 9px}
+      .debt-search-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:43px;padding:0 12px;border:1px solid #cbd9eb;border-radius:13px;background:#fff;box-shadow:0 2px 7px #173b7409}
+      .debt-search-icon{font-size:20px;color:#526985;line-height:1}
+      .debt-search-input{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;width:100%;min-width:0;padding:0!important;margin:0!important;height:100%;font-size:13px!important;color:#17345f!important}
+      .debt-sort{height:43px;max-width:116px;min-width:92px;border:1px solid #cbd9eb;border-radius:12px;background:#fff;color:#123568;font-size:12px;font-weight:750;padding:0 8px}
+      .debt-filter-row{display:flex;gap:7px;margin:0 0 13px;overflow-x:auto;padding:1px 0 4px;scrollbar-width:none}
+      .debt-filter-row::-webkit-scrollbar{display:none}
+      .debt-filter{white-space:nowrap;flex:1;min-width:0;border:1px solid #cfdbeb;border-radius:22px;background:#fff;color:#19365f;padding:8px 10px;font-size:12px;font-weight:800;line-height:1.2;box-shadow:0 2px 6px #173b7408}
+      .debt-filter.active{background:#073b7c;color:#fff;border-color:#073b7c}
+      .debt-list-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+      .debt-list-heading h3{margin:0!important;font-size:17px!important;font-weight:900!important;color:#102b5c!important}
+      .debt-list-count{font-size:11px;color:#73839a;font-weight:700}
+      .debt-record-list{display:grid;gap:9px}
+      .debt-record-card{background:#fff;border:1px solid #e1eaf5;border-radius:17px;padding:10px 11px;box-shadow:0 3px 10px #173b7410;min-width:0}
+      .debt-record-top{display:flex;align-items:center;gap:9px;min-width:0}
+      .debt-record-icon{width:39px;height:39px;flex:0 0 39px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:800}
+      .debt-record-icon.given{background:#def8e6;color:#16834c}
+      .debt-record-icon.taken{background:#ffe3e9;color:#c0445e}
+      .debt-record-person{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+      .debt-record-person strong{font-size:14px;line-height:1.25;color:#142d52;font-weight:850;overflow-wrap:anywhere}
+      .debt-record-person small{font-size:11px;line-height:1.25;color:#748198}
+      .debt-record-amount{font-size:15px;white-space:nowrap;font-weight:900;align-self:flex-start;padding-top:2px}
+      .debt-record-amount.given{color:#16834c}
+      .debt-record-amount.taken{color:#c0445e}
+      .debt-record-meta{display:flex;flex-wrap:wrap;gap:4px 7px;margin:7px 0 0 48px;color:#718096;font-size:11px;line-height:1.35}
+      .debt-record-meta b{color:#42536b;font-weight:750}
+      .debt-meta-separator{color:#b0bdcc}
+      .debt-record-note{margin:4px 0 0 48px;font-size:11px;line-height:1.35;color:#7b8798;overflow-wrap:anywhere}
+      .debt-record-bottom{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:8px 0 0 48px}
+      .debt-pay-btn,.debt-delete-btn{border:0;border-radius:10px;padding:7px 10px;min-height:32px;font-size:11px;font-weight:850;white-space:nowrap}
+      .debt-pay-btn{background:#e7f0ff;color:#0753a0}
+      .debt-delete-btn{background:#fff0f2;color:#bd4059}
+      .debt-settled{font-size:10px;color:#16834c;font-weight:850;margin-right:auto}
+      .debt-empty{padding:38px 12px;text-align:center;color:#8794a7;display:grid;justify-items:center;gap:7px}
+      .debt-empty span{font-size:34px;opacity:.35}
+      .debt-empty strong{font-size:15px;color:#697b91}
+      .debt-empty small{font-size:11px}
+      @media(max-width:390px){.debt-record-card{padding:9px}.debt-record-bottom{gap:5px}.debt-pay-btn,.debt-delete-btn{padding:7px 8px;font-size:10px}.debt-record-meta,.debt-record-note,.debt-record-bottom{margin-left:44px}}
     </style>
-    <section class="summary-grid debt-summary" style="margin:4px 0 12px;gap:9px">
-      <div class="summary-card" style="background:#e1f8e9!important;border:0!important;border-radius:16px!important;padding:10px 13px!important;box-shadow:none!important">
-        <span>আমি পাবো</span>
-        <h2 style="color:#16834c!important;margin:4px 0 0!important;font-size:18px!important">${money(totalGiven)}</h2>
-      </div>
-      <div class="summary-card" style="background:#fde8ed!important;border:0!important;border-radius:16px!important;padding:10px 13px!important;box-shadow:none!important">
-        <span>আমার কাছে পাবে</span>
-        <h2 style="color:#c14b63!important;margin:4px 0 0!important;font-size:18px!important">${money(totalTaken)}</h2>
-      </div>
+    <section class="summary-grid debt-summary">
+      <div class="summary-card debt-receive"><span>আমি পাবো</span><h2>${money(totalGiven)}</h2></div>
+      <div class="summary-card debt-owe"><span>আমার কাছে পাবে</span><h2>${money(totalTaken)}</h2></div>
     </section>
-
-    <button type="button" id="debtFormToggle" class="debt-add-trigger">＋ নতুন ধার সংগ্রহ করুন</button>
-
+    <button type="button" class="debt-add-main" id="debtFormToggle">＋ নতুন ধার সংগ্রহ করুন</button>
+    <div class="debt-tools">
+      <label class="debt-search-wrap"><span class="debt-search-icon">⌕</span><input id="debtSearch" class="debt-search-input" type="search" placeholder="নাম বা নোট দিয়ে খুঁজুন..." autocomplete="off"></label>
+      <select id="debtSort" class="debt-sort" aria-label="সাজান"><option value="newest">নতুন আগে</option><option value="oldest">পুরোনো আগে</option><option value="name">নাম অনুযায়ী</option></select>
+    </div>
+    <div class="debt-filter-row" role="group" aria-label="ধার-দেনা ফিল্টার">
+      <button type="button" class="debt-filter active" data-debt-filter="all">সবগুলো (${debts.length})</button>
+      <button type="button" class="debt-filter" data-debt-filter="given">আমি পাবো (${debts.filter(d=>d.debt_type==='given').length})</button>
+      <button type="button" class="debt-filter" data-debt-filter="taken">আমার কাছে পাবে (${debts.filter(d=>d.debt_type==='taken').length})</button>
+    </div>
     <section class="section">
-      <div class="section-heading"><h3>ধার-দেনার তালিকা</h3></div>
-      <div class="transaction-list debt-list">
-        ${debts.map(d => {
-          const given = d.debt_type === 'given';
-          const remaining = Number(d.remaining_paise || 0);
-          const settled = remaining <= 0;
-          return `
-            <article class="transaction-card">
-              <div class="transaction-card-main">
-                <div class="transaction-card-icon ${given ? 'income' : 'expense'}">${given ? '↗' : '↙'}</div>
-                <div class="transaction-card-info">
-                  <strong>${esc(d.person_name)}</strong>
-                  <small>${given ? 'আমি ধার দিয়েছি · টাকা পাব' : 'আমি ধার নিয়েছি · টাকা দেব'}</small>
-                </div>
-                <strong class="transaction-amount ${given ? 'income' : 'expense'}">${money(remaining)}</strong>
-              </div>
-              <div class="transaction-note">
-                মূল টাকা: ${money(d.principal_paise)}
-                ${d.due_date ? ` · শেষ তারিখ: ${dateText(d.due_date)}` : ''}
-              </div>
-              ${d.note ? `<p class="transaction-note">${esc(d.note)}</p>` : ''}
-              <div class="transaction-actions">
-                ${settled
-                  ? '<span style="color:#159b65;font-weight:800;font-size:11px">সম্পূর্ণ পরিশোধ হয়েছে</span>'
-                  : `<button type="button" data-debt-pay="${Number(d.id)}">ফেরত / পরিশোধ</button>`}
-                <button type="button" class="danger-action" data-debt-delete="${Number(d.id)}">রেকর্ড মুছুন</button>
-              </div>
-            </article>
-          `;
-        }).join('') || emptyState('এখনো কোনো ধার-দেনা নেই', 'নতুন ধার সংগ্রহ করুন বাটনে চাপ দিয়ে শুরু করুন।')}
-      </div>
+      <div class="debt-list-heading"><h3>ধার-দেনার তালিকা</h3><span class="debt-list-count" id="debtResultCount">${debts.length}টি রেকর্ড</span></div>
+      <div class="debt-record-list" id="debtRecordList">${debtListMarkup()}</div>
     </section>
   `, true);
 
   $('debtFormToggle')?.addEventListener('click', () => openPage('debtAdd'));
+  const list = $('debtRecordList');
+  const updateDebtList = () => {
+    if (list) list.innerHTML = debtListMarkup();
+    const count = $('debtResultCount');
+    if (count) count.textContent = `${list?.querySelectorAll('.debt-record-card').length || 0}টি রেকর্ড`;
+  };
+  $('debtSearch')?.addEventListener('input', value => { debtQuery = value; updateDebtList(); });
+  $('debtSort')?.addEventListener('change', value => { debtSort = value; updateDebtList(); });
+  document.querySelectorAll('[data-debt-filter]').forEach(button => button.addEventListener('click', () => {
+    debtFilter = button.dataset.debtFilter;
+    document.querySelectorAll('[data-debt-filter]').forEach(b => b.classList.toggle('active', b === button));
+    updateDebtList();
+  }));
 
-  document.querySelectorAll('[data-debt-pay]').forEach(button => {
-    button.addEventListener('click', async () => {
+  list?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-debt-pay], [data-debt-delete]');
+    if (!button) return;
+    if (button.dataset.debtPay) {
       const id = Number(button.dataset.debtPay);
       const debt = await first('SELECT * FROM debts WHERE id=?', [id]);
       if (!debt || Number(debt.remaining_paise) <= 0) return;
-
       const paymentInput = prompt(
         `${debt.debt_type === 'given' ? 'কত টাকা ফেরত পেয়েছেন?' : 'কত টাকা পরিশোধ করেছেন?'}\nবাকি: ${(Number(debt.remaining_paise) / 100).toFixed(2)} টাকা`,
         (Number(debt.remaining_paise) / 100).toFixed(2)
       );
       if (paymentInput === null) return;
-
       const amount = toPaise(paymentInput);
       const remaining = Number(debt.remaining_paise);
       if (amount === null || amount <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন।');
       if (amount > remaining) return alert('পরিশোধের পরিমাণ বাকি টাকার চেয়ে বেশি হতে পারবে না।');
-
       const freshAccounts = await activeAccounts();
       if (!freshAccounts.length) return alert('কোনো সক্রিয় অ্যাকাউন্ট পাওয়া যায়নি।');
-
-      const accountPrompt = freshAccounts
-        .map(a => `${a.id} = ${a.name} (${money(a.current_balance_paise)})`)
-        .join('\n');
-      const accountInput = prompt(
-        `${debt.debt_type === 'given' ? 'যে অ্যাকাউন্টে টাকা জমা হয়েছে' : 'যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে'} তার ID লিখুন:\n${accountPrompt}`,
-        String(freshAccounts[0].id)
-      );
+      const accountPrompt = freshAccounts.map(a => `${a.id} = ${a.name} (${money(a.current_balance_paise)})`).join('\n');
+      const accountInput = prompt(`${debt.debt_type === 'given' ? 'যে অ্যাকাউন্টে টাকা জমা হয়েছে' : 'যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে'} তার ID লিখুন:\n${accountPrompt}`, String(freshAccounts[0].id));
       if (accountInput === null) return;
-
       const accountId = Number(accountInput);
       const account = freshAccounts.find(a => Number(a.id) === accountId);
       if (!account) return alert('সঠিক অ্যাকাউন্ট ID নির্বাচন করুন।');
-
       const isGiven = debt.debt_type === 'given';
-      if (!isGiven && Number(account.current_balance_paise) < amount) {
-        return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
-      }
-
+      if (!isGiven && Number(account.current_balance_paise) < amount) return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
       const transactionType = isGiven ? 'income' : 'expense';
       const balanceChange = isGiven ? amount : -amount;
-      const newRemaining = remaining - amount;
-
       button.disabled = true;
       try {
         await db.executeSet([
-          {
-            statement: `INSERT INTO transactions
-              (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
-              VALUES(?,?,?,NULL,NULL,?,?,?)`,
-            values: [
-              transactionType,
-              amount,
-              accountId,
-              isGiven ? `ধার ফেরত — ${debt.person_name}` : `ধার পরিশোধ — ${debt.person_name}`,
-              `ধার রেকর্ড ID: ${id}`,
-              today()
-            ]
-          },
-          {
-            statement: `UPDATE accounts
-              SET current_balance_paise=current_balance_paise+?
-              WHERE id=? AND is_active=1`,
-            values: [balanceChange, accountId]
-          },
-          {
-            statement: `UPDATE debts
-              SET remaining_paise=remaining_paise-?
-              WHERE id=? AND remaining_paise>=?`,
-            values: [amount, id, amount]
-          }
+          {statement:`INSERT INTO transactions (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date) VALUES(?,?,?,NULL,NULL,?,?,?)`,values:[transactionType,amount,accountId,isGiven?`ধার ফেরত — ${debt.person_name}`:`ধার পরিশোধ — ${debt.person_name}`,`ধার রেকর্ড ID: ${id}`,today()]},
+          {statement:`UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=? AND is_active=1`,values:[balanceChange,accountId]},
+          {statement:`UPDATE debts SET remaining_paise=remaining_paise-? WHERE id=? AND remaining_paise>=?`,values:[amount,id,amount]}
         ], true);
-
         alert('পরিশোধের হিসাব সংরক্ষণ হয়েছে।');
         await debtsPage();
       } catch (error) {
@@ -5030,24 +5040,19 @@ async function debtsPage() {
         alert('পরিশোধের হিসাব সংরক্ষণ করা যায়নি: ' + error.message);
         button.disabled = false;
       }
-    });
-  });
-
-  document.querySelectorAll('[data-debt-delete]').forEach(button => {
-    button.addEventListener('click', async () => {
-      const id = Number(button.dataset.debtDelete);
-      const debt = await first('SELECT * FROM debts WHERE id=?', [id]);
-      if (!debt) return;
-      if (!confirm('এই ধার-দেনার রেকর্ড মুছবেন? তৈরি হওয়া আয়/ব্যয়ের লেনদেন ও অ্যাকাউন্টের ব্যালেন্স মুছবে বা বদলাবে না।')) return;
-
-      try {
-        await run('DELETE FROM debts WHERE id=?', [id]);
-        await debtsPage();
-      } catch (error) {
-        console.error('Debt delete failed:', error);
-        alert('রেকর্ড মুছতে সমস্যা হয়েছে: ' + error.message);
-      }
-    });
+      return;
+    }
+    const id = Number(button.dataset.debtDelete);
+    const debt = await first('SELECT * FROM debts WHERE id=?', [id]);
+    if (!debt) return;
+    if (!confirm('এই ধার-দেনার রেকর্ড মুছবেন? তৈরি হওয়া আয়/ব্যয়ের লেনদেন ও অ্যাকাউন্টের ব্যালেন্স মুছবে বা বদলাবে না।')) return;
+    try {
+      await run('DELETE FROM debts WHERE id=?', [id]);
+      await debtsPage();
+    } catch (error) {
+      console.error('Debt delete failed:', error);
+      alert('রেকর্ড মুছতে সমস্যা হয়েছে: ' + error.message);
+    }
   });
 }
 
