@@ -3551,32 +3551,92 @@ async function calendarPage() {
   const dayMarkup = cells.map(cell=>{
     if(cell.other) return `<button type="button" class="cal-day muted" disabled>${cell.day}</button>`;
     const date=`${monthKey}-${String(cell.day).padStart(2,'0')}`;
-    const hasIncome=transactions.some(t=>t.transaction_date===date && t.transaction_type==='income');
-    const hasExpense=transactions.some(t=>t.transaction_date===date && t.transaction_type==='expense');
-    const hasFund=transfers.some(t=>t.transfer_date===date);
-    return `<button type="button" class="cal-day ${date===selected?'selected':''} ${date===today()?'is-today':''}" data-cal-date="${date}"><span>${cell.day}</span><i class="cal-dots">${hasIncome?'<b class="income-dot"></b>':''}${hasExpense?'<b class="expense-dot"></b>':''}${hasFund?'<b class="fund-dot"></b>':''}</i></button>`;
+    const hasIncome=transactions.some(t=>String(t.transaction_date).slice(0,10)===date && t.transaction_type==='income');
+    const hasExpense=transactions.some(t=>String(t.transaction_date).slice(0,10)===date && t.transaction_type==='expense');
+    const hasFund=transfers.some(t=>String(t.transfer_date).slice(0,10)===date);
+    return `<button type="button" class="cal-day ${date===selected?'selected':''} ${date===today()?'is-today':''}" data-cal-date="${date}" aria-label="${date}"><span>${cell.day}</span><i class="cal-dots">${hasIncome?'<b class="income-dot"></b>':''}${hasExpense?'<b class="expense-dot"></b>':''}${hasFund?'<b class="fund-dot"></b>':''}</i></button>`;
   }).join('');
   const dailyRows = [
-    ...dailyTx.map(t=>({date:t.transaction_date,type:t.transaction_type,title:t.title||t.category_name||'লেনদেন',meta:[t.account_name||'অ্যাকাউন্ট নেই',t.category_name].filter(Boolean).join(' · '),amount:Number(t.amount_paise||0),id:t.id})),
-    ...dailyTransfers.map(t=>({date:t.transfer_date,type:'fund',title:'Fund Transfer',meta:`${t.from_name||'অ্যাকাউন্ট'} → ${t.to_name||'অ্যাকাউন্ট'}`,amount:Number(t.amount_paise||0),id:t.id}))
+    ...dailyTx.map(t=>({type:t.transaction_type,title:t.title||t.category_name||'লেনদেন',meta:[t.account_name||'অ্যাকাউন্ট নেই',t.category_name].filter(Boolean).join(' · '),amount:Number(t.amount_paise||0),id:t.id})),
+    ...dailyTransfers.map(t=>({type:'fund',title:'Fund',meta:`${t.from_name||'অ্যাকাউন্ট'} → ${t.to_name||'অ্যাকাউন্ট'}`,amount:Number(t.amount_paise||0),id:t.id}))
   ].sort((a,b)=>Number(a.id)-Number(b.id));
   const dailyMarkup=dailyRows.map(x=>{
     const income=x.type==='income', fund=x.type==='fund';
     return `<article class="cal-transaction"><div class="cal-tx-icon ${income?'income':fund?'fund':'expense'}">${income?'↑':fund?'↔':'↓'}</div><div class="cal-tx-info"><strong>${esc(x.title)}</strong><small>${esc(x.meta)}</small></div><b class="cal-amount ${income?'income':fund?'fund':'expense'}">${income?'+':fund?'':'−'}${money(x.amount)}</b></article>`;
   }).join('');
+  const net=dailyIncome-dailyExpense;
+  const monthNet=monthIncome-monthExpense;
 
   render('Calendar', `<style>
-    .calendar-panel{background:linear-gradient(145deg,#fff,#f7faff);border:1px solid #dce7f7;border-radius:22px;padding:13px;margin:12px 0;box-shadow:0 7px 20px rgba(16,43,92,.07)}
-    .cal-monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}.cal-monthbar strong{font-size:17px;color:#102b5c}.cal-monthbar button,.cal-today{border:1px solid #d8e5f7;background:#fff;color:#102b5c;border-radius:12px;padding:8px 12px;font-weight:800}.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-week{margin-bottom:7px;text-align:center;color:#526987;font-size:11px;font-weight:800}.cal-day{min-width:0;height:52px;border:1px solid #e1eaf7;border-radius:11px;background:#fff;color:#172b4d;font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 5px rgba(16,43,92,.04)}.cal-day.muted{color:#b3bdcc;background:#f8fafd}.cal-day.selected{background:linear-gradient(145deg,#102b5c,#1d477f);color:#fff;border-color:#1d477f}.cal-day.is-today:not(.selected){border:2px solid #2787e9}.cal-dots{height:6px;display:flex;gap:3px;align-items:center}.cal-dots b{width:6px;height:6px;border-radius:50%;display:block}.income-dot{background:#159b45}.expense-dot{background:#e34853}.fund-dot{background:#2787e9}.cal-day.selected .cal-dots b{box-shadow:0 0 0 1px #fff}.cal-legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 2px 0;font-size:11px;font-weight:700;color:#526987}.cal-legend span{display:flex;align-items:center;gap:5px}.cal-legend i{width:8px;height:8px;border-radius:50%}.cal-date-title{font-size:16px;color:#102b5c;font-weight:900;margin:4px 0 12px}.cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.cal-summary>div{padding:11px 8px;border-radius:15px;min-width:0}.cal-summary small{display:block;font-size:11px;font-weight:800;color:#526987;margin-bottom:5px}.cal-summary b{font-size:clamp(12px,3.5vw,16px);font-weight:900;overflow-wrap:anywhere}.cal-summary .income{background:#eaf8ef;color:#12833d}.cal-summary .expense{background:#fff0f0;color:#d93643}.cal-summary .net{background:#eaf2ff;color:#1455ad}.cal-month-total{background:#f0f5fd;border:1px solid #dce8fa;border-radius:15px;padding:11px;margin-top:10px;color:#102b5c;font-size:12px;line-height:1.8}.cal-month-total strong{font-weight:900}.cal-month-total .income{color:#12833d}.cal-month-total .expense{color:#d93643}.cal-month-total .net{color:#1455ad}.cal-transaction{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #e7edf6}.cal-transaction:last-child{border-bottom:0}.cal-tx-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px;font-weight:900;flex-shrink:0}.cal-tx-icon.income{background:#e9f8ef;color:#159b45}.cal-tx-icon.expense{background:#fff0f0;color:#e34853}.cal-tx-icon.fund{background:#eaf2ff;color:#1769d2}.cal-tx-info{min-width:0;flex:1}.cal-tx-info strong{display:block;color:#172b4d;font-size:13px;overflow-wrap:anywhere}.cal-tx-info small{display:block;color:#718098;font-size:10px;margin-top:4px}.cal-amount{font-size:13px;white-space:nowrap}.cal-amount.income{color:#12833d}.cal-amount.expense{color:#d93643}.cal-amount.fund{color:#1769d2}.scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}.scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}.scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}.scheduled-payment-status.paid{background:#e8f7ef;color:#138451}.scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}.scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}.scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}.scheduled-payment-done-note{color:#138451!important;font-weight:700}.scheduled-payment-card .transaction-actions{margin-top:9px}.scheduled-payment-card button:disabled{opacity:.65}
+    #pageContent.calendar-premium-page{padding:7px 10px calc(112px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain}
+    .cal-wrap{display:grid;gap:9px;color:#102b5c}
+    .calendar-panel{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #dce7f7;border-radius:20px;padding:10px;box-shadow:0 5px 16px rgba(16,43,92,.07);min-width:0}
+    .cal-monthbar{display:grid;grid-template-columns:36px minmax(0,1fr) 36px 54px;align-items:center;gap:6px;margin-bottom:9px}
+    .cal-monthbar strong{font-size:clamp(14px,4vw,17px);text-align:center;color:#102b5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-monthbar button{height:36px;border:1px solid #d8e5f7;background:#f7faff;color:#102b5c;border-radius:11px;font-size:21px;font-weight:900;display:grid;place-items:center;padding:0}
+    .cal-monthbar .cal-today{font-size:12px;height:36px;background:#fff}
+    .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+    .cal-week{margin-bottom:5px;text-align:center;color:#526987;font-size:10px;font-weight:900}
+    .cal-week span{padding:5px 0;background:#edf3fc;border-radius:8px}
+    .cal-week span:first-child,.cal-week span:last-child{color:#bd3544}
+    .cal-day{min-width:0;height:43px;border:1px solid #e1eaf7;border-radius:10px;background:#fff;color:#172b4d;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 2px 5px rgba(16,43,92,.035);padding:2px}
+    .cal-day.muted{color:#c1cad7;background:#f7f9fc;border-color:#edf1f7}
+    .cal-day.selected{background:linear-gradient(145deg,#073d83,#0758b8);color:#fff;border:1px solid #0876d5;box-shadow:0 3px 9px #0758b833}
+    .cal-day.is-today:not(.selected){border:2px solid #2787e9}
+    .cal-dots{height:6px;min-height:6px;display:flex;gap:3px;align-items:center;justify-content:center}
+    .cal-dots b{width:6px;height:6px;border-radius:50%;display:block}
+    .income-dot{background:#159b45}.expense-dot{background:#e34853}.fund-dot{background:#2787e9}
+    .cal-day.selected .cal-dots b{box-shadow:0 0 0 1px #fff}
+    .cal-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:9px 2px 0}
+    .cal-legend{display:flex;flex-wrap:wrap;gap:11px;font-size:10px;font-weight:850;color:#526987}
+    .cal-legend span{display:flex;align-items:center;gap:4px}.cal-legend i{width:8px;height:8px;border-radius:50%;flex:none}
+    .cal-month-link{border:0;background:#edf4ff;color:#0758b8;border-radius:10px;padding:6px 8px;font-size:10px;font-weight:900;white-space:nowrap}
+    .cal-date-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 9px}
+    .cal-date-title{font-size:15px;color:#102b5c;font-weight:950;margin:0;min-width:0}
+    .cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .cal-summary>div{padding:8px 7px;border-radius:13px;min-width:0;border:1px solid #ffffffa8}
+    .cal-summary small{display:block;font-size:10px;font-weight:900;color:#526987;margin-bottom:4px}
+    .cal-summary b{font-size:clamp(11px,3.25vw,15px);font-weight:950;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+    .cal-summary .income{background:#e8f8ef;color:#12833d}.cal-summary .expense{background:#fff0f0;color:#d93643}.cal-summary .net{background:#eaf2ff;color:#1455ad}
+    .cal-month-total{background:linear-gradient(135deg,#f1f6ff,#f8faff);border:1px solid #dce8fa;border-radius:14px;padding:9px;margin-top:8px;color:#102b5c;font-size:11px;line-height:1.75}
+    .cal-month-total-head{font-size:11px;font-weight:950;margin-bottom:5px}
+    .cal-month-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    .cal-month-metrics>div{min-width:0;border-right:1px solid #d8e3f3;padding-right:4px}
+    .cal-month-metrics>div:last-child{border:0}
+    .cal-month-metrics small{display:block;color:#63748c;font-size:9px;font-weight:850;white-space:nowrap}
+    .cal-month-metrics b{display:block;font-size:clamp(10px,2.8vw,12px);font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-month-total .income{color:#12833d}.cal-month-total .expense{color:#d93643}.cal-month-total .net{color:#1455ad}.cal-month-total .fund{color:#1769d2}
+    .cal-transaction{display:flex;align-items:center;gap:9px;padding:9px 1px;border-bottom:1px solid #e7edf6;min-width:0}
+    .cal-transaction:last-child{border-bottom:0}
+    .cal-tx-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:950;flex:none}
+    .cal-tx-icon.income{background:#e9f8ef;color:#159b45}.cal-tx-icon.expense{background:#fff0f0;color:#e34853}.cal-tx-icon.fund{background:#eaf2ff;color:#1769d2}
+    .cal-tx-info{min-width:0;flex:1}.cal-tx-info strong{display:block;color:#172b4d;font-size:12px;overflow-wrap:anywhere}.cal-tx-info small{display:block;color:#718098;font-size:10px;margin-top:2px;overflow-wrap:anywhere}
+    .cal-amount{font-size:12px;white-space:nowrap;flex:none}.cal-amount.income{color:#12833d}.cal-amount.expense{color:#d93643}.cal-amount.fund{color:#1769d2}
+    .cal-empty{padding:15px 8px;text-align:center;color:#8491a5;font-size:12px}
+    .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}.scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}.scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}.scheduled-payment-status.paid{background:#e8f7ef;color:#138451}.scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}.scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}.scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}.scheduled-payment-done-note{color:#138451!important;font-weight:700}.scheduled-payment-card .transaction-actions{margin-top:9px}.scheduled-payment-card button:disabled{opacity:.65}
+    @media(max-width:370px){.calendar-panel{padding:8px}.cal-monthbar{grid-template-columns:32px minmax(0,1fr) 32px 48px;gap:4px}.cal-monthbar button{height:33px}.cal-day{height:39px;font-size:12px}.cal-week{font-size:9px}.cal-month-metrics{gap:3px}.cal-month-metrics small{font-size:8px}.cal-month-metrics b{font-size:10px}}
   </style>
-  <section class="calendar-panel"><div class="cal-monthbar"><button type="button" data-cal-prev aria-label="আগের মাস">‹</button><strong>▦ ${monthNames[month-1]} ${year}</strong><div style="display:flex;gap:6px"><button type="button" data-cal-next aria-label="পরের মাস">›</button><button type="button" class="cal-today" data-cal-today>আজ</button></div></div><div class="cal-week">${weekNames.map(x=>`<span>${x}</span>`).join('')}</div><div class="cal-grid">${dayMarkup}</div><div class="cal-legend"><span><i style="background:#159b45"></i>আয়</span><span><i style="background:#e34853"></i>ব্যয়</span><span><i style="background:#2787e9"></i>Fund</span></div></section>
-  <section class="calendar-panel"><div class="cal-date-title">${dateText(selected)} — দিনের হিসাব</div><div class="cal-summary"><div class="income"><small>↑ আয়</small><b>+${money(dailyIncome)}</b></div><div class="expense"><small>↓ ব্যয়</small><b>−${money(dailyExpense)}</b></div><div class="net"><small>＝ উদ্বৃত্ত</small><b>${money(dailyIncome-dailyExpense)}</b></div></div><div class="cal-month-total"><strong>মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</strong><br>মোট আয়: <b class="income">${money(monthIncome)}</b> &nbsp;|&nbsp; মোট ব্যয়: <b class="expense">${money(monthExpense)}</b><br>অবশিষ্ট: <b class="net">${money(monthIncome-monthExpense)}</b>${monthFund?`<br>Fund Transfer: <b style="color:#1769d2">${money(monthFund)}</b>`:''}</div></section>
-  <section class="calendar-panel"><div class="cal-date-title">নির্বাচিত দিনের লেনদেন (${dailyRows.length})</div>${dailyMarkup||emptyState('এই দিনে কোনো লেনদেন নেই')}</section>`,true);
+  <div class="cal-wrap">
+    <section class="calendar-panel">
+      <div class="cal-monthbar"><button type="button" data-cal-prev aria-label="আগের মাস">‹</button><strong>▦ ${monthNames[month-1]} ${year}</strong><button type="button" data-cal-next aria-label="পরের মাস">›</button><button type="button" class="cal-today" data-cal-today>আজ</button></div>
+      <div class="cal-week">${weekNames.map(x=>`<span>${x}</span>`).join('')}</div>
+      <div class="cal-grid">${dayMarkup}</div>
+      <div class="cal-footer"><div class="cal-legend"><span><i style="background:#159b45"></i>আয়</span><span><i style="background:#e34853"></i>ব্যয়</span><span><i style="background:#2787e9"></i>Fund</span></div><button type="button" class="cal-month-link" data-cal-month-summary>▥ মাসের সারাংশ</button></div>
+    </section>
+    <section class="calendar-panel" id="calDailySummary">
+      <div class="cal-date-head"><h3 class="cal-date-title">${dateText(selected)} — দিনের হিসাব</h3></div>
+      <div class="cal-summary"><div class="income"><small>↑ আয়</small><b>+${money(dailyIncome)}</b></div><div class="expense"><small>↓ ব্যয়</small><b>−${money(dailyExpense)}</b></div><div class="net"><small>＝ উদ্বৃত্ত</small><b>${money(net)}</b></div></div>
+      <div class="cal-month-total" id="calMonthSummary"><div class="cal-month-total-head">মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</div><div class="cal-month-metrics"><div><small>মোট আয়</small><b class="income">${money(monthIncome)}</b></div><div><small>মোট ব্যয়</small><b class="expense">${money(monthExpense)}</b></div><div><small>অবশিষ্ট</small><b class="net">${money(monthNet)}</b></div><div><small>Fund</small><b class="fund">${money(monthFund)}</b></div></div></div>
+    </section>
+    <section class="calendar-panel"><h3 class="cal-date-title">নির্বাচিত দিনের লেনদেন (${dailyRows.length})</h3>${dailyMarkup||'<div class="cal-empty">এই দিনে কোনো লেনদেন নেই</div>'}</section>
+  </div>`,true);
+  $('pageContent')?.classList.add('calendar-premium-page');
 
   document.querySelectorAll('[data-cal-date]').forEach(b=>b.onclick=()=>{calendarSelectedDate=b.dataset.calDate;calendarPage();});
   $('[data-cal-prev]')?.addEventListener('click',()=>{const d=new Date(year,month-2,1);calendarViewMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;calendarSelectedDate=`${calendarViewMonth}-01`;calendarPage();});
   $('[data-cal-next]')?.addEventListener('click',()=>{const d=new Date(year,month,1);calendarViewMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;calendarSelectedDate=`${calendarViewMonth}-01`;calendarPage();});
   $('[data-cal-today]')?.addEventListener('click',()=>{calendarViewMonth=today().slice(0,7);calendarSelectedDate=today();calendarPage();});
+  $('[data-cal-month-summary]')?.addEventListener('click',()=>{$('calMonthSummary')?.scrollIntoView({behavior:'smooth',block:'center'});});
 }
 
 
