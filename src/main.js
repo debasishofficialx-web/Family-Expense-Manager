@@ -2953,24 +2953,24 @@ async function profilePage() {
       .profile-hero{position:relative;overflow:hidden;border-radius:25px;padding:20px 16px;background:linear-gradient(125deg,#07336f,#0757ad 68%,#0875c9);color:#fff;box-shadow:0 8px 20px #123d7025;display:flex;align-items:center;gap:13px;min-height:142px}
       .profile-hero:after{content:"";position:absolute;width:190px;height:190px;border:28px solid #ffffff12;border-radius:50%;right:-65px;bottom:-125px}
       .profile-avatar{position:relative;width:76px;height:76px;flex:0 0 76px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcecff);border:4px solid #fff;display:grid;place-items:center;color:#14539a;box-shadow:0 4px 12px #001b4b35;overflow:visible}
-      .profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+      .profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 30%}
       .profile-avatar svg{width:43px;height:43px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       .profile-photo-btn{position:absolute;right:-5px;bottom:-3px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#0757ad;color:#fff;display:grid;place-items:center;box-shadow:0 2px 7px #001b4b40;padding:0}.profile-photo-btn svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
       .profile-hero-copy{min-width:0;flex:1;position:relative;z-index:1}.profile-hero-copy strong{display:block;font-size:clamp(16px,4.5vw,21px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}.profile-hero-copy small{display:block;color:#d9eaff;font-size:11px;font-weight:700;margin-top:4px}.profile-account-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:5px 9px;border-radius:20px;background:#087c42;border:1px solid #4ee18a;color:#fff;font-size:10px;font-weight:850}
-      .profile-edit-btn{position:absolute;right:12px;bottom:12px;z-index:2;border:1px solid #ffffffa8;border-radius:20px;background:#ffffff18;color:#fff;padding:6px 10px;font-size:11px;font-weight:850}
+      .profile-inline-edit{margin-left:auto;flex:none;border:1px solid #1769b8;border-radius:18px;background:#edf5ff;color:#0757a5;padding:5px 11px;font-size:11px;font-weight:900;display:inline-flex;align-items:center;gap:5px}.profile-inline-edit svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
       .profile-section{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #cbdcf2;border-radius:20px;padding:10px;box-shadow:0 4px 11px #173d7012}
       .profile-section-title{display:flex;align-items:center;gap:8px;color:#102b5c;font-size:16px;font-weight:900;margin:1px 3px 8px}.profile-section-title svg{width:23px;height:23px;stroke:#123e7b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
       .profile-list{border:1px solid #d4e0ef;border-radius:15px;padding:0 9px;background:#fff}
       .profile-row{display:flex;align-items:center;gap:10px;min-height:55px;padding:7px 3px;color:#102b5c;text-decoration:none}.profile-row+.profile-row{border-top:1px solid #e0e8f2}
       .profile-row-icon{width:37px;height:37px;flex:0 0 37px;border-radius:11px;display:grid;place-items:center;font-size:20px;font-weight:900}.profile-row-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-      .profile-row-copy{min-width:0;flex:1}.profile-row-copy strong{display:block;font-size:12px;font-weight:900;line-height:1.3}.profile-row-copy small{display:block;font-size:10px;color:#58677e;font-weight:700;overflow-wrap:anywhere;margin-top:2px}.profile-chevron{color:#102b5c;font-size:22px;font-weight:800;line-height:1}
+      .profile-row-copy{min-width:0;flex:1}.profile-row-copy strong{display:block;font-size:12px;font-weight:900;line-height:1.3}.profile-row-copy small{display:block;font-size:10px;color:#58677e;font-weight:700;overflow-wrap:anywhere;margin-top:2px}.profile-chevron{display:none}
       .profile-edit-form{display:none;margin-top:12px}.profile-edit-form.open{display:block}.profile-edit-form .entry-form{margin:0;padding:12px}.profile-edit-form label{font-size:12px}.profile-edit-form input,.profile-edit-form textarea{font-size:14px}.profile-edit-actions{display:flex;gap:8px}.profile-edit-actions button{flex:1}
       .profile-static-note{font-size:10px;color:#718096;font-weight:650;margin:8px 3px 0}
     </style>
     <section class="profile-hero">
       <div class="profile-avatar" id="profileAvatar">${profilePhoto ? `<img src="${profilePhoto}" alt="প্রোফাইল ছবি">` : `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>`}<button type="button" class="profile-photo-btn" id="profilePhotoPick" aria-label="প্রোফাইল ছবি আপলোড"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></svg></button></div><input type="file" id="profilePhotoInput" accept="image/*" hidden>
       <div class="profile-hero-copy"><strong>${esc(name || 'My Profile')}</strong><small>Family Expense Manager</small><span class="profile-account-tag">✓ ব্যক্তিগত প্রোফাইল</span></div>
-      <button type="button" class="profile-edit-btn" id="profileEditToggle">✎ সম্পাদনা</button>
+      
     </section>
     <div class="profile-edit-form" id="profileEditPanel">
       <form class="entry-form" id="profileForm">
@@ -2982,7 +2982,7 @@ async function profilePage() {
       </form>
     </div>
     <section class="profile-section">
-      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>ব্যক্তিগত তথ্য</div>
+      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>ব্যক্তিগত তথ্য</span><button type="button" class="profile-inline-edit" id="profileEditToggle"><svg viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>সম্পাদনা</button></div>
       <div class="profile-list">
         <div class="profile-row"><span class="profile-row-icon" style="background:#e2f1ff;color:#1458a6">♙</span><div class="profile-row-copy"><strong>নাম</strong><small>${esc(safeName)}</small></div><span class="profile-chevron">›</span></div>
         <div class="profile-row"><span class="profile-row-icon" style="background:#e1f9e9;color:#138343">☎</span><div class="profile-row-copy"><strong>মোবাইল নম্বর</strong><small>${esc(safePhone)}</small></div><span class="profile-chevron">›</span></div>
@@ -2992,7 +2992,7 @@ async function profilePage() {
     </section>
     <section class="profile-section">
       <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>অ্যাপ সম্পর্কে</div>
-      <div class="profile-list"><button type="button" class="profile-row" id="profileAbout" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">ⓘ</span><span class="profile-row-copy"><strong>অ্যাপের তথ্য</strong><small>Family Expense Manager · অফলাইন পারিবারিক হিসাব</small></span><span class="profile-chevron">›</span></button></div>
+      <div class="profile-list"><button type="button" class="profile-row" id="profileAbout" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">ⓘ</span><span class="profile-row-copy"><strong>অ্যাপের তথ্য</strong><small>Family Expense Manager · অফলাইন হিসাব ব্যবস্থাপনা</small></span><span class="profile-chevron">›</span></button></div>
     </section>
   `, true);
   $('pageContent')?.classList.add('profile-page');
