@@ -2941,6 +2941,8 @@ async function profilePage() {
   const phone = (p?.phone || '').trim();
   const email = (p?.email || '').trim();
   const address = (p?.address || '').trim();
+  let profilePhoto = '';
+  try { profilePhoto = localStorage.getItem('fem_profile_photo') || ''; } catch (_) {}
   const safeName = name || 'আপনার নাম যোগ করুন';
   const safePhone = phone || 'যোগ করা হয়নি';
   const safeEmail = email || 'যোগ করা হয়নি';
@@ -2950,21 +2952,23 @@ async function profilePage() {
       #pageContent.profile-page{padding:12px 12px 105px!important;gap:12px!important}
       .profile-hero{position:relative;overflow:hidden;border-radius:25px;padding:20px 16px;background:linear-gradient(125deg,#07336f,#0757ad 68%,#0875c9);color:#fff;box-shadow:0 8px 20px #123d7025;display:flex;align-items:center;gap:13px;min-height:142px}
       .profile-hero:after{content:"";position:absolute;width:190px;height:190px;border:28px solid #ffffff12;border-radius:50%;right:-65px;bottom:-125px}
-      .profile-avatar{width:76px;height:76px;flex:0 0 76px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcecff);border:4px solid #fff;display:grid;place-items:center;color:#14539a;box-shadow:0 4px 12px #001b4b35}
+      .profile-avatar{position:relative;width:76px;height:76px;flex:0 0 76px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcecff);border:4px solid #fff;display:grid;place-items:center;color:#14539a;box-shadow:0 4px 12px #001b4b35;overflow:visible}
+      .profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
       .profile-avatar svg{width:43px;height:43px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .profile-photo-btn{position:absolute;right:-5px;bottom:-3px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#0757ad;color:#fff;display:grid;place-items:center;box-shadow:0 2px 7px #001b4b40;padding:0}.profile-photo-btn svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
       .profile-hero-copy{min-width:0;flex:1;position:relative;z-index:1}.profile-hero-copy strong{display:block;font-size:clamp(16px,4.5vw,21px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}.profile-hero-copy small{display:block;color:#d9eaff;font-size:11px;font-weight:700;margin-top:4px}.profile-account-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:5px 9px;border-radius:20px;background:#087c42;border:1px solid #4ee18a;color:#fff;font-size:10px;font-weight:850}
       .profile-edit-btn{position:absolute;right:12px;bottom:12px;z-index:2;border:1px solid #ffffffa8;border-radius:20px;background:#ffffff18;color:#fff;padding:6px 10px;font-size:11px;font-weight:850}
-      .profile-section{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #cbdcf2;border-radius:22px;padding:12px;box-shadow:0 5px 13px #173d7015}
-      .profile-section-title{display:flex;align-items:center;gap:9px;color:#102b5c;font-size:17px;font-weight:950;margin:1px 3px 10px}.profile-section-title svg{width:23px;height:23px;stroke:#123e7b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-      .profile-list{border:1px solid #d4e0ef;border-radius:17px;padding:0 10px;background:#fff}
-      .profile-row{display:flex;align-items:center;gap:11px;min-height:66px;padding:9px 3px;color:#102b5c;text-decoration:none}.profile-row+.profile-row{border-top:1px solid #e0e8f2}
-      .profile-row-icon{width:43px;height:43px;flex:0 0 43px;border-radius:13px;display:grid;place-items:center;font-size:22px;font-weight:900}.profile-row-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-      .profile-row-copy{min-width:0;flex:1}.profile-row-copy strong{display:block;font-size:13px;font-weight:900;line-height:1.35}.profile-row-copy small{display:block;font-size:11px;color:#58677e;font-weight:650;overflow-wrap:anywhere;margin-top:2px}.profile-chevron{color:#102b5c;font-size:25px;font-weight:900;line-height:1}
+      .profile-section{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #cbdcf2;border-radius:20px;padding:10px;box-shadow:0 4px 11px #173d7012}
+      .profile-section-title{display:flex;align-items:center;gap:8px;color:#102b5c;font-size:16px;font-weight:900;margin:1px 3px 8px}.profile-section-title svg{width:23px;height:23px;stroke:#123e7b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+      .profile-list{border:1px solid #d4e0ef;border-radius:15px;padding:0 9px;background:#fff}
+      .profile-row{display:flex;align-items:center;gap:10px;min-height:55px;padding:7px 3px;color:#102b5c;text-decoration:none}.profile-row+.profile-row{border-top:1px solid #e0e8f2}
+      .profile-row-icon{width:37px;height:37px;flex:0 0 37px;border-radius:11px;display:grid;place-items:center;font-size:20px;font-weight:900}.profile-row-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+      .profile-row-copy{min-width:0;flex:1}.profile-row-copy strong{display:block;font-size:12px;font-weight:900;line-height:1.3}.profile-row-copy small{display:block;font-size:10px;color:#58677e;font-weight:700;overflow-wrap:anywhere;margin-top:2px}.profile-chevron{color:#102b5c;font-size:22px;font-weight:800;line-height:1}
       .profile-edit-form{display:none;margin-top:12px}.profile-edit-form.open{display:block}.profile-edit-form .entry-form{margin:0;padding:12px}.profile-edit-form label{font-size:12px}.profile-edit-form input,.profile-edit-form textarea{font-size:14px}.profile-edit-actions{display:flex;gap:8px}.profile-edit-actions button{flex:1}
       .profile-static-note{font-size:10px;color:#718096;font-weight:650;margin:8px 3px 0}
     </style>
     <section class="profile-hero">
-      <div class="profile-avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></div>
+      <div class="profile-avatar" id="profileAvatar">${profilePhoto ? `<img src="${profilePhoto}" alt="প্রোফাইল ছবি">` : `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>`}<button type="button" class="profile-photo-btn" id="profilePhotoPick" aria-label="প্রোফাইল ছবি আপলোড"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></svg></button></div><input type="file" id="profilePhotoInput" accept="image/*" hidden>
       <div class="profile-hero-copy"><strong>${esc(name || 'My Profile')}</strong><small>Family Expense Manager</small><span class="profile-account-tag">✓ ব্যক্তিগত প্রোফাইল</span></div>
       <button type="button" class="profile-edit-btn" id="profileEditToggle">✎ সম্পাদনা</button>
     </section>
@@ -2987,22 +2991,34 @@ async function profilePage() {
       </div>
     </section>
     <section class="profile-section">
-      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a8 8 0 0 1-.1 1.8z"/></svg>অ্যাপ সেটিংস</div>
-      <div class="profile-list">
-        <div class="profile-row"><span class="profile-row-icon" style="background:#e2f8e9;color:#15803d;font-size:21px">₹</span><div class="profile-row-copy"><strong>মুদ্রা ও হিসাব</strong><small>₹ (INR) · ভারতীয় রুপি</small></div><span class="profile-chevron">›</span></div>
-        <button type="button" class="profile-row" id="profileBackup" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">⇧</span><span class="profile-row-copy"><strong>ব্যাকআপ ও রিস্টোর</strong><small>আপনার হিসাবের ডেটা সংরক্ষণ ও পুনরুদ্ধার</small></span><span class="profile-chevron">›</span></button>
-      </div>
-      <p class="profile-static-note">মুদ্রা বর্তমানে অ্যাপের হিসাবব্যবস্থায় ভারতীয় রুপি (INR) হিসেবে নির্ধারিত।</p>
-    </section>
-    <section class="profile-section">
       <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>অ্যাপ সম্পর্কে</div>
       <div class="profile-list"><button type="button" class="profile-row" id="profileAbout" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">ⓘ</span><span class="profile-row-copy"><strong>অ্যাপের তথ্য</strong><small>Family Expense Manager · অফলাইন পারিবারিক হিসাব</small></span><span class="profile-chevron">›</span></button></div>
     </section>
   `, true);
   $('pageContent')?.classList.add('profile-page');
+  $('profilePhotoPick')?.addEventListener('click',()=> $('profilePhotoInput')?.click());
+  $('profilePhotoInput')?.addEventListener('change', e=>{
+    const file = e.target.files?.[0]; if(!file) return;
+    if(!file.type.startsWith('image/')) { alert('একটি ছবি নির্বাচন করুন।'); return; }
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 512 / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', 0.82);
+        try { localStorage.setItem('fem_profile_photo', data); profilePage(); }
+        catch (_) { alert('ছবিটি সংরক্ষণ করা যায়নি। ছোট ছবি নির্বাচন করে আবার চেষ্টা করুন।'); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
   $('profileEditToggle')?.addEventListener('click',()=> $('profileEditPanel')?.classList.toggle('open'));
   $('profileEditCancel')?.addEventListener('click',()=> $('profileEditPanel')?.classList.remove('open'));
-  $('profileBackup')?.addEventListener('click',backupPage);
   $('profileAbout')?.addEventListener('click',aboutPage);
   $('profileForm')?.addEventListener('submit', async e=>{
     e.preventDefault();
