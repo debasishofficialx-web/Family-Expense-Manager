@@ -13,6 +13,7 @@ import reportsChartIcon from './assets/icons/07_reports_bar_chart.png';
 import calendarIcon from './assets/icons/08_calendar.png';
 import cashIcon from './assets/icons/09_cash.png';
 import bankIcon from './assets/icons/10_bank.png';
+import upiIcon from './assets/icons/11_upi.png';
 import familyLogoIcon from './assets/icons/12_family_logo.png';
 import familyAvatarIcon from './assets/icons/13_family_avatar.png';
 import balanceWalletIcon from './assets/icons/14_balance_wallet.png';
@@ -46,8 +47,6 @@ let activeRoute = 'home';
 let restoringNavigation = false;
 let backHandlerReady = false;
 let marketBackAction = null;
-let calendarViewMonth = '';
-let calendarSelectedDate = '';
 
 const $ = id => document.getElementById(id);
 
@@ -114,7 +113,7 @@ async function changeBalance(accountId, amount) {
 }
 
 function accountType(type) {
-  return ({cash:'নগদ',bank:'ব্যাঙ্ক',upi:'পুরোনো UPI',other:'পুরোনো অ্যাকাউন্ট'})[type] || 'পুরোনো অ্যাকাউন্ট';
+  return ({cash:'নগদ',bank:'ব্যাংক',upi:'UPI',other:'অন্যান্য'})[type] || 'অন্যান্য';
 }
 
 async function activeAccounts() {
@@ -387,7 +386,6 @@ function installPremiumTheme() {
       margin:12px 0 15px;
     }
 
-    .summary-grid .summary-card { border:0; width:100%; text-align:left; font:inherit; cursor:pointer; }
     .summary-card {
       background:#fff!important;
       border:1px solid #e9eef7!important;
@@ -646,29 +644,6 @@ function installPremiumTheme() {
       margin-top:12px;
     }
 
-    /* Compact income/expense entry layout */
-    #entryForm .entry-grid {
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      column-gap:12px;
-      row-gap:2px;
-    }
-    #entryForm .entry-field { min-width:0; }
-    #entryForm .entry-field.full { grid-column:1 / -1; }
-    #entryForm label { margin:8px 0 5px; }
-    #entryForm input, #entryForm select, #entryForm textarea {
-      min-width:0;
-      min-height:46px;
-      padding:10px 11px!important;
-      margin-bottom:5px;
-    }
-    #entryForm textarea { min-height:76px; }
-    #entryForm .save-btn { min-height:48px; padding:11px!important; margin-top:8px; }
-    @media (max-width:360px) {
-      #entryForm .entry-grid { column-gap:8px; }
-      #entryForm input, #entryForm select { padding:9px 8px!important; }
-    }
-
     .filter-row {
       display:flex;
       gap:8px;
@@ -851,6 +826,7 @@ function installPremiumTheme() {
     }
     .account-tile.cash { background:linear-gradient(145deg,#d7f8ff,#83dfff)!important; }
     .account-tile.bank { background:linear-gradient(145deg,#f0e4ff,#c6a7ff)!important; }
+    .account-tile.upi { background:linear-gradient(145deg,#fff3c9,#ffd56a)!important; }
     .account-tile.other { background:linear-gradient(145deg,#dcffed,#9debc3)!important; }
     .account-tile .tile-icon {
       background:#ffffff88!important; border:1px solid #ffffffaa;
@@ -1154,12 +1130,12 @@ function installPremiumTheme() {
     }
     #pageContent.home-fixed .account-tile.cash { background:linear-gradient(145deg,#c9f8df,#83eabd)!important; }
     #pageContent.home-fixed .account-tile.bank { background:linear-gradient(145deg,#f0dfff,#d0a9f3)!important; }
+    #pageContent.home-fixed .account-tile.upi { background:linear-gradient(145deg,#fff0bd,#ffd15b)!important; }
     #pageContent.home-fixed .account-tile.other { background:linear-gradient(145deg,#dff8e9,#a8eac5)!important; }
     #pageContent.home-fixed .account-tile .tile-icon { width:clamp(31px,8vw,48px)!important;height:clamp(31px,8vw,48px)!important;flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;font-size:0!important; }
     #pageContent.home-fixed .account-tile .tile-icon img { width:100%!important;height:100%!important;object-fit:contain!important;display:block!important; }
     #pageContent.home-fixed .account-tile strong { display:block!important;color:#102b4d!important;font-size:clamp(8px,2.6vw,12px)!important;font-weight:900!important;line-height:1.15!important; }
-    #pageContent.home-fixed .account-tile strong {font-size:clamp(11px,3.2vw,15px)!important;line-height:1.15!important;}
-    #pageContent.home-fixed .account-tile b { display:block!important;margin:2px 0 0!important;color:#071d49!important;font-size:clamp(12px,3.4vw,17px)!important;font-weight:950!important;line-height:1.1!important; }
+    #pageContent.home-fixed .account-tile b { display:block!important;margin:2px 0 0!important;color:#071d49!important;font-size:clamp(10px,3vw,15px)!important;font-weight:950!important;line-height:1.1!important; }
 
     #pageContent.home-fixed .summary-grid { flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:0!important; }
     #pageContent.home-fixed .summary-card { min-width:0!important;min-height:clamp(49px,7.5vh,70px)!important;padding:6px 5px!important;border:1px solid #fff!important;border-radius:16px!important;box-shadow:0 4px 10px #173d7020,inset 0 1px #ffffffcc!important; }
@@ -1216,8 +1192,8 @@ function installPremiumTheme() {
       #pageContent.home-fixed .account-grid,#pageContent.home-fixed .summary-grid,#pageContent.home-fixed .action-grid,#pageContent.home-fixed .home-info-grid { gap:4px!important; }
       #pageContent.home-fixed .action-btn { min-height:clamp(48px,7.4vh,67px)!important; }
       #pageContent.home-fixed .account-tile { gap:3px!important; }
-      #pageContent.home-fixed .account-tile strong { font-size:11px!important; }
-      #pageContent.home-fixed .account-tile b { font-size:12px!important; }
+      #pageContent.home-fixed .account-tile strong { font-size:8px!important; }
+      #pageContent.home-fixed .account-tile b { font-size:10px!important; }
     }
     @media(max-height:740px) {
       #pageContent.home-fixed { gap:2px!important;padding-top:3px!important;padding-bottom:3px!important; }
@@ -1360,8 +1336,7 @@ function installPremiumTheme() {
     }
     .account-tile.cash {background:linear-gradient(135deg,#a8ffdc,#49dfaa)!important;}
     .account-tile.bank {background:linear-gradient(135deg,#f1d5ff,#c98cf3)!important;}
-    #pageContent.home-fixed .account-tile.fund {background:linear-gradient(135deg,#d8efff,#83c8ff)!important;color:#073b78!important;border-color:#ffffff!important;}
-    #pageContent.home-fixed .account-tile.fund strong {color:#073b78!important;}
+    .account-tile.upi {background:linear-gradient(135deg,#fff0a3,#ffc928)!important;}
     #pageContent.home-fixed .tile-icon {width:clamp(46px,13vw,76px)!important;height:clamp(46px,13vw,76px)!important;flex:none!important;margin:0!important;}
     .tile-icon img {width:100%!important;height:100%!important;object-fit:contain!important;filter:none;}
     .account-copy {min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;}
@@ -1444,8 +1419,8 @@ function installPremiumTheme() {
       #pageContent.home-fixed .tile-icon {width:40px!important;height:40px!important;}
       #pageContent.home-fixed .summary-icon {width:38px;height:38px;}
       #pageContent.home-fixed .action-icon {width:44px!important;height:44px!important;}
-      #pageContent.home-fixed .account-tile strong {font-size:11px!important;}
-      #pageContent.home-fixed .account-tile b {font-size:12px!important;}
+      #pageContent.home-fixed .account-tile strong {font-size:8px!important;}
+      #pageContent.home-fixed .account-tile b {font-size:10px!important;}
     }
   `;
   document.head.appendChild(referenceStyle);
@@ -1454,13 +1429,13 @@ function installPremiumTheme() {
 /* Android Back Button / Edge Back Navigation */
 function routeKeyFromTitle(title) {
   const routes = {
-    'হোম':'home', 'লেনদেন':'transactions', 'আরও':'more', 'অ্যাকাউন্ট':'accounts', 'নগদ লেনদেন':'cashHistory', 'ব্যাঙ্ক লেনদেন':'bankHistory',
+    'হোম':'home', 'লেনদেন':'transactions', 'আরও':'more', 'অ্যাকাউন্ট':'accounts',
     'ফান্ড ট্রান্সফার':'transfer', 'রিসাইকেল বিন':'recycle', 'অ্যাপ সম্পর্কে':'about',
     'My Family':'family', 'My Profile':'profile', 'Reminder':'reminders',
-    'Categories':'categories', 'Calendar':'calendar', 'Schedule Payment':'schedulePayments',
-    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'বাজার হিসাব':'shopping', 'বাজার তালিকা':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
-    'বাজেট':'budget', 'ধার-দেনা':'debts', 'নতুন ধার সংগ্রহ করুন':'debtAdd', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
-    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'savingsHistory', 'এই মাসের সঞ্চয়':'savingsHistory'
+    'Categories':'categories', 'Calendar & Scheduled Payments':'calendar',
+    'Shopping List':'shopping', 'বাজারের দাম':'marketPrices', 'Savings & Goals':'goals', 'Financial Notes':'financialNotes',
+    'বাজেট':'budget', 'বাজেটের ইতিহাস':'budgetHistory', 'বাজেটের খরচ':'budgetHistoryDetail',
+    'সঞ্চয়ের লক্ষ্য':'goals', 'সঞ্চয়ের ইতিহাস':'goalHistory'
   };
   return routes[title] || `detail:${title}`;
 }
@@ -1471,11 +1446,6 @@ function goBackInApp() {
   if (drawer) { drawer.remove(); return; }
   if (navigationStack.length > 1) {
     navigationStack.pop();
-    // Debt detail always returns to the debt list, never to a stale form route.
-    if (activeRoute.startsWith('debtDetail:')) {
-      while (navigationStack.length > 1 && navigationStack[navigationStack.length - 1] !== 'debts') navigationStack.pop();
-      if (navigationStack[navigationStack.length - 1] !== 'debts') navigationStack.push('debts');
-    }
     const previous = navigationStack[navigationStack.length - 1] || 'home';
     restoringNavigation = true;
     activeRoute = previous;
@@ -1531,7 +1501,7 @@ function render(title, content, back = false, nav = true, routeOverride = null) 
       ${title === 'হোম' ? `<img class="header-family-logo" src="${familyLogoIcon}" alt="পরিবারের লোগো">` : title === 'রিপোর্ট' ? `<img class="header-family-logo" src="${reportsChartIcon}" alt="রিপোর্ট">` : ''}
       <div class="brand">
         <strong>${esc(title === 'হোম' ? 'পারিবারিক খরচ ব্যবস্থাপক' : title)}</strong>
-        <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : title === 'এই মাসের সঞ্চয়' ? 'আয়-ব্যয়ের ভিত্তিতে স্বয়ংক্রিয় হিসাব' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
+        <small>${title === 'হোম' ? 'পরিবারের আয়-ব্যয়ের সম্পূর্ণ হিসাব' : title === 'রিপোর্ট' ? 'Family Expense Manager' : 'পারিবারিক হিসাব ব্যবস্থাপনা'}</small>
       </div>
       <span class="notification" aria-label="নোটিফিকেশন">🔔<i class="notification-badge">1</i></span>
     </header>
@@ -1587,13 +1557,10 @@ const imageIcons = {
   calendar: calendarIcon,
   cash: cashIcon,
   bank: bankIcon,
+  upi: upiIcon
 };
 
 function illustratedIcon(name, alt='') {
-  // বাজার হিসাবের জন্য প্রজেক্টের bundled 3D PNG ব্যবহার করি; public path-এর পুরোনো icon নয়।
-  if (name === 'shoppingTray') {
-    return `<img src="${shoppingBasketIcon}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
-  }
   const src = imageIcons[name] || incomeWalletIcon;
   return `<img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
@@ -1611,7 +1578,7 @@ async function homePage() {
   const month = today().slice(0,7);
   // Independent dashboard queries run together to reduce startup and return-to-home delay.
   const [total, income, expense, accounts, homeCategories, familyCount] = await Promise.all([
-    first('SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1'),
+    first("SELECT COALESCE(SUM(current_balance_paise),0) AS total FROM accounts WHERE is_active=1 AND account_type IN ('cash','bank')"),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
       WHERE transaction_type='income' AND is_deleted=0 AND substr(transaction_date,1,7)=?`, [month]),
     first(`SELECT COALESCE(SUM(amount_paise),0) AS total FROM transactions
@@ -1625,28 +1592,29 @@ async function homePage() {
     minimumFractionDigits:0, maximumFractionDigits:2
   });
 
-  // হোমপেজে নগদ ও ব্যাঙ্কের ব্যালান্স; তৃতীয় টাইল ফান্ড ট্রান্সফারের শর্টকাট।
+  // Home dashboard shows two real balance groups. UPI is a payment channel,
+  // so its tile mirrors the linked bank balance and is never added to total twice.
   const cashBalance = accounts
     .filter(a => a.account_type === 'cash')
-    .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
+    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
   const bankBalance = accounts
     .filter(a => a.account_type === 'bank')
-    .reduce((sum, a) => sum + Number(a.current_balance_paise || 0), 0);
-  const tiles = `
-    <button class="account-tile cash" data-action="cashHistory" type="button">
-      <div class="tile-icon">${illustratedIcon('cash','নগদ')}</div>
-      <span class="account-copy"><strong>নগদ</strong><b>${homeMoney(cashBalance)}</b></span>
+    .reduce((sum,a) => sum + Number(a.current_balance_paise || 0), 0);
+  const accountTiles = [
+    {type:'cash', label:'নগদ', balance:cashBalance, icon:'cash'},
+    {type:'bank', label:'ব্যাঙ্ক', balance:bankBalance, icon:'bank'},
+    {type:'upi', label:'UPI', balance:bankBalance, icon:'upi'}
+  ];
+  const tiles = accountTiles.map(a => `
+    <button class="account-tile ${a.type}" data-action="accounts" type="button">
+      <div class="tile-icon">${illustratedIcon(a.icon,a.label)}</div>
+      <span class="account-copy">
+        <strong>${esc(a.label)}</strong>
+        <b>${homeMoney(a.balance)}</b>
+        ${a.type==='upi' ? '<small>সংযুক্ত ব্যাঙ্কের ব্যালান্স</small>' : ''}
+      </span>
     </button>
-    <button class="account-tile bank" data-action="bankHistory" type="button">
-      <div class="tile-icon">${illustratedIcon('bank','ব্যাঙ্ক')}</div>
-      <span class="account-copy"><strong>ব্যাঙ্ক</strong><b>${homeMoney(bankBalance)}</b></span>
-    </button>
-    <button class="account-tile fund" data-action="transfer" type="button"
-      style="background:linear-gradient(135deg,#d8efff,#83c8ff)!important;color:#073b78!important;border:2px solid #fff!important;">
-      <div class="tile-icon" style="width:38px;height:38px;margin:0 auto 3px">${illustratedIcon('transfer','ফান্ড')}</div>
-      <span class="account-copy" style="display:block;white-space:nowrap"><strong style="color:#073b78!important">ফান্ড</strong></span>
-    </button>`;
-
+  `).join('');
 
   render('হোম', `
     <section class="welcome premium-welcome">
@@ -1693,9 +1661,9 @@ async function homePage() {
     </section>
 
     <div class="summary-grid premium-summary">
-      <button type="button" class="summary-card income" data-action="monthIncome"><span class="summary-icon"><img src="${monthIncomeIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2></span></button>
-      <button type="button" class="summary-card expense" data-action="monthExpense"><span class="summary-icon"><img src="${monthExpenseIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2></span></button>
-      <button type="button" class="summary-card savings" data-action="savingsHistory"><span class="summary-icon"><img src="${monthSavingsIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2></span></button>
+      <div class="summary-card income"><span class="summary-icon"><img src="${monthIncomeIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের আয়</span><h2>${homeMoney(income?.total)}</h2></span></div>
+      <div class="summary-card expense"><span class="summary-icon"><img src="${monthExpenseIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের ব্যয়</span><h2>${homeMoney(expense?.total)}</h2></span></div>
+      <div class="summary-card savings"><span class="summary-icon"><img src="${monthSavingsIcon}" alt=""></span><span class="summary-copy"><span>এই মাসের সঞ্চয়</span><h2>${homeMoney(savings)}</h2></span></div>
     </div>
 
     <section class="section quick-section">
@@ -1703,8 +1671,8 @@ async function homePage() {
       <div class="action-grid">
         ${actionButton('walletGreen','আয় যোগ','green','income')}
         ${actionButton('walletOrange','ব্যয় যোগ','orange','expense')}
-        ${actionButton('shoppingTray','বাজার হিসাব','cyan','shopping')}
-        ${actionButton('cart','বাজার তালিকা','purple','marketPrices')}
+        ${actionButton('transfer','ফান্ড ট্রান্সফার','blue','transfer')}
+        ${actionButton('cart','বাজার লিস্ট','purple','shopping')}
         ${actionButton('handshake','ধার-দেনা','yellow','debts')}
         ${actionButton('pie','বাজেট','pink','budgetHistory')}
         ${actionButton('chart','রিপোর্ট','cyan','reports')}
@@ -1808,48 +1776,66 @@ async function openEntry(type, transaction=null) {
 
   render(transaction?'লেনদেন সম্পাদনা':type==='income'?'আয় এন্ট্রি':'ব্যয় এন্ট্রি', `
     <form class="entry-form" id="entryForm">
-      <div class="entry-grid">
-        <div class="entry-field">
-          <label>পরিমাণ (₹)</label>
-          <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal"
-            placeholder="যেমন 1250.00" required
-            value="${transaction?(Number(transaction.amount_paise)/100).toFixed(2):''}">
-        </div>
-        <div class="entry-field">
-          <label>${type==='income'?'আয়ের ক্যাটাগরি':'ব্যয়ের ক্যাটাগরি'}</label>
-          <select id="category">
-            <option value="">ক্যাটাগরি নির্বাচন করুন</option>
-            ${categories.map(c=>`<option value="${c.id}" ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="entry-field">
-          <label>অ্যাকাউন্ট</label>
-          <select id="account" required>
-            ${accounts.map(a=>`<option value="${a.id}" ${Number(transaction?.account_id)===Number(a.id)?'selected':''}>${esc(a.name)} (${money(a.current_balance_paise)})</option>`).join('')}
-          </select>
-        </div>
-        <div class="entry-field">
-          <label>তারিখ</label>
-          <input id="date" type="date" value="${transaction?.transaction_date||today()}" required>
-        </div>
-        ${type==='expense' ? `
-          <div class="entry-field full">
-            <label>পরিবারের সদস্য</label>
-            <select id="member" required>
-              <option value="">পরিবারের সদস্য নির্বাচন করুন</option>
-              ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
-            </select>
-          </div>
-        ` : ''}
-        <div class="entry-field full">
-          <label>বিবরণের নাম</label>
-          <input id="title" placeholder="যেমন: মাসিক বাজার" value="${esc(transaction?.title||'')}">
-        </div>
-        <div class="entry-field full">
-          <label>নোট (ঐচ্ছিক)</label>
-          <textarea id="note" rows="2" placeholder="কোনো অতিরিক্ত তথ্য">${esc(transaction?.note||'')}</textarea>
-        </div>
-      </div>
+
+      <label>পরিমাণ (₹)</label>
+
+      <input id="amount"
+        type="number"
+        min="0.01"
+        step="0.01"
+        placeholder="যেমন 1250.00"
+        required
+        value="${transaction?(Number(transaction.amount_paise)/100).toFixed(2):''}">
+
+      <label>${type==='income'?'আয়ের ক্যাটাগরি':'ব্যয়ের ক্যাটাগরি'}</label>
+
+      <select id="category">
+        <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+        ${categories.map(c=>`
+          <option value="${c.id}"
+            ${Number(transaction?.category_id)===Number(c.id)?'selected':''}>
+            ${esc(c.name)}
+          </option>
+        `).join('')}
+      </select>
+
+      <label>অ্যাকাউন্ট</label>
+
+      <select id="account" required>
+        ${accounts.map(a=>`
+          <option value="${a.id}"
+            ${Number(transaction?.account_id)===Number(a.id)?'selected':''}>
+            ${esc(a.name)} (${money(a.current_balance_paise)})
+          </option>
+        `).join('')}
+      </select>
+
+      ${type==='expense' ? `
+        <label>পরিবারের সদস্য</label>
+        <select id="member" required>
+          <option value="">পরিবারের সদস্য নির্বাচন করুন</option>
+          ${familyMembers.map(m=>`<option value="${m.id}" ${Number(transaction?.member_id)===Number(m.id)?'selected':''}>${esc(m.name)}${m.relation?' · '+esc(m.relation):''}</option>`).join('')}
+        </select>
+      ` : ''}
+
+      <label>বিবরণের নাম</label>
+
+      <input id="title"
+        placeholder="যেমন: মাসিক বাজার"
+        value="${esc(transaction?.title||'')}">
+
+      <label>তারিখ</label>
+
+      <input id="date"
+        type="date"
+        value="${transaction?.transaction_date||today()}"
+        required>
+
+      <label>নোট (ঐচ্ছিক)</label>
+
+      <textarea id="note" rows="3"
+        placeholder="কোনো অতিরিক্ত তথ্য">${esc(transaction?.note||'')}</textarea>
+
       <button class="save-btn" type="submit">সংরক্ষণ করুন</button>
       <button class="text-action" type="button" id="cancelEntry">বাতিল</button>
     </form>
@@ -1884,22 +1870,6 @@ async function saveEntry(event) {
     if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
 
     const statements = [];
-    let availableBalance = Number(account.current_balance_paise || 0);
-    if (editingTransactionId) {
-      const previous = await first('SELECT * FROM transactions WHERE id=? AND is_deleted=0',[editingTransactionId]);
-      if (!previous) throw new Error('পুরোনো লেনদেন পাওয়া যায়নি।');
-      if (Number(previous.account_id) === accountId) {
-        availableBalance += previous.transaction_type === 'income'
-          ? -Number(previous.amount_paise) : Number(previous.amount_paise);
-      } else if(previous.transaction_type==='income') {
-        const previousAccount=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(previous.account_id)]);
-        if(Number(previousAccount?.current_balance_paise||0)<Number(previous.amount_paise))
-          throw new Error('পুরোনো আয়টি সরালে আগের অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে টাকা ফেরত আনুন।');
-      }
-    }
-    if (entryType === 'expense' && availableBalance < amount) {
-      return alert(`এই অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।\nপ্রয়োজন: ${money(amount)}\nব্যবহারযোগ্য ব্যালান্স: ${money(Math.max(0,availableBalance))}`);
-    }
 
     if (editingTransactionId) {
       const old = await first(
@@ -2291,11 +2261,6 @@ async function deleteTransaction(id) {
     [id]
   );
   if (!t || !confirm('এই লেনদেন রিসাইকেল বিনে পাঠাবেন?')) return;
-  if(t.transaction_type==='income') {
-    const account=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(t.account_id)]);
-    if(Number(account?.current_balance_paise||0)<Number(t.amount_paise||0))
-      return alert('এই আয়টি বাতিল করলে অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে প্রয়োজনীয় টাকা অ্যাকাউন্টে ফেরত আনুন।');
-  }
 
   try {
     const balanceEffect = t.transaction_type === 'income'
@@ -2424,11 +2389,6 @@ async function restoreTransaction(id) {
 
     const balanceEffect = r.transaction_type === 'income'
       ? Number(r.amount_paise) : -Number(r.amount_paise);
-    if(balanceEffect<0) {
-      const account=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(r.account_id)]);
-      if(Number(account?.current_balance_paise||0)<Number(r.amount_paise))
-        throw new Error('এই খরচ ফিরিয়ে আনতে অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।');
-    }
 
     await db.executeSet([
       {
@@ -2632,11 +2592,6 @@ async function saveTransfer(event) {
     if (available < amount) {
       return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
     }
-    if(old && Number(old.to_account_id)!==fromId) {
-      const oldDestination=await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(old.to_account_id)]);
-      if(Number(oldDestination?.current_balance_paise||0)<Number(old.amount_paise||0))
-        return alert('পুরোনো ট্রান্সফার পরিবর্তন করলে আগের গন্তব্য অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে প্রয়োজনীয় টাকা ফেরত আনুন।');
-    }
 
     const statements = [];
     if (old) {
@@ -2675,10 +2630,6 @@ async function deleteTransfer(id) {
   const transfer = await first('SELECT * FROM fund_transfers WHERE id=?', [id]);
   if (!transfer) return alert('ট্রান্সফার পাওয়া যায়নি।');
   if (!confirm('এই ট্রান্সফার মুছে ফেলবেন? দুই অ্যাকাউন্টের ব্যালেন্স আগের অবস্থায় ফিরবে।')) return;
-  const destination = await first('SELECT current_balance_paise FROM accounts WHERE id=?',[Number(transfer.to_account_id)]);
-  if(Number(destination?.current_balance_paise||0)<Number(transfer.amount_paise||0)) {
-    return alert('এই ট্রান্সফার বাতিল করলে গন্তব্য অ্যাকাউন্টের ব্যালান্স ঋণাত্মক হবে। আগে ওই অ্যাকাউন্টে প্রয়োজনীয় টাকা ফেরত আনুন।');
-  }
 
   try {
     await db.executeSet([
@@ -2695,132 +2646,6 @@ async function deleteTransfer(id) {
 }
 
 /* অ্যাকাউন্ট */
-
-/* নগদ ও ব্যাঙ্কের পৃথক অ্যাকাউন্ট ব্যালান্স এবং পূর্ণ লেনদেন ইতিহাস */
-async function accountHistoryPage(accountTypeFilter) {
-  const type = accountTypeFilter === 'bankHistory' ? 'bank' : 'cash';
-  const pageTitle = type === 'cash' ? 'নগদ' : 'ব্যাঙ্ক';
-  const [accountList, transactions, transfers, savings] = await Promise.all([
-    rows(`SELECT id,name,current_balance_paise,is_active FROM accounts
-      WHERE account_type=? AND is_active=1 ORDER BY id`, [type]),
-    rows(`SELECT t.*,a.name AS account_name,c.name AS category_name
-      FROM transactions t
-      JOIN accounts a ON a.id=t.account_id
-      LEFT JOIN categories c ON c.id=t.category_id
-      WHERE a.account_type=? AND t.is_deleted=0
-      ORDER BY t.transaction_date DESC,t.id DESC`, [type]),
-    rows(`SELECT f.*,fa.name AS from_name,fa.account_type AS from_type,
-                  ta.name AS to_name,ta.account_type AS to_type
-      FROM fund_transfers f
-      JOIN accounts fa ON fa.id=f.from_account_id
-      JOIN accounts ta ON ta.id=f.to_account_id
-      WHERE fa.account_type=? OR ta.account_type=?
-      ORDER BY f.transfer_date DESC,f.id DESC`, [type,type]),
-    rows(`SELECT st.*,g.title AS goal_title,a.name AS account_name
-      FROM savings_goal_transactions st
-      JOIN accounts a ON a.id=st.account_id
-      LEFT JOIN savings_goals g ON g.id=st.goal_id
-      WHERE a.account_type=?
-      ORDER BY st.movement_date DESC,st.id DESC`, [type])
-  ]);
-
-  const totalBalance = accountList.reduce((sum,a) =>
-    sum + Number(a.current_balance_paise || 0), 0);
-
-  const items = [];
-  transactions.forEach(t => {
-    const income = t.transaction_type === 'income';
-    items.push({
-      date: String(t.transaction_date || '').slice(0,10),
-      id: Number(t.id),
-      kind: income ? 'জমা' : 'খরচ',
-      title: t.title || t.category_name || (income ? 'আয়' : 'খরচ'),
-      detail: [t.account_name,t.category_name,t.note].filter(Boolean).join(' · '),
-      amount: (income ? 1 : -1) * Number(t.amount_paise || 0)
-    });
-  });
-
-  transfers.forEach(t => {
-    const incoming = t.to_type === type;
-    const outgoing = t.from_type === type;
-    if (!incoming && !outgoing) return;
-    items.push({
-      date: String(t.transfer_date || '').slice(0,10),
-      id: 2000000000 + Number(t.id),
-      kind: 'ট্রান্সফার',
-      title: incoming
-        ? `${t.from_name} থেকে টাকা এসেছে`
-        : `${t.to_name} এ টাকা পাঠানো হয়েছে`,
-      detail: t.note || 'ফান্ড ট্রান্সফার',
-      amount: (incoming ? 1 : -1) * Number(t.amount_paise || 0)
-    });
-  });
-
-  savings.forEach(t => {
-    const deposit = t.movement_type === 'deposit';
-    items.push({
-      date: String(t.movement_date || '').slice(0,10),
-      id: 3000000000 + Number(t.id),
-      kind: 'সঞ্চয়',
-      title: deposit ? 'সঞ্চয়ে জমা' : 'সঞ্চয় থেকে উত্তোলন',
-      detail: [t.account_name,t.goal_title,t.note].filter(Boolean).join(' · '),
-      amount: (deposit ? -1 : 1) * Number(t.amount_paise || 0)
-    });
-  });
-
-  items.sort((a,b) => b.date.localeCompare(a.date) || b.id-a.id);
-
-  render(`${pageTitle} লেনদেন`, `
-    ${type === 'bank' ? `
-      <section class="section">
-        <div class="section-heading"><h3>আমার ব্যাঙ্ক অ্যাকাউন্ট</h3><button class="text-action" id="addHistoryAccount">＋ ব্যাঙ্ক যোগ</button></div>
-        <div class="transaction-list bank-account-list">
-          ${accountList.map(a => `
-            <article class="transaction-card" style="padding:9px 11px!important;margin-bottom:8px!important;border-radius:14px!important;">
-              <div class="transaction-card-main" style="gap:8px;">
-                <div class="transaction-card-icon income" style="width:34px;height:34px;border-radius:10px;font-size:17px;">🏦</div>
-                <div class="transaction-card-info" style="flex:1;min-width:0;">
-                  <strong style="font-size:13px;">${esc(a.name)}</strong>
-                  <small>ব্যাঙ্ক অ্যাকাউন্ট</small>
-                </div>
-                <strong style="font-size:12px;white-space:nowrap;">${money(a.current_balance_paise)}</strong>
-                <button type="button" data-account-edit="${a.id}" style="border:0;background:#edf3ff;color:#2459a4;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:700;white-space:nowrap;">সম্পাদনা</button>
-              </div>
-            </article>
-          `).join('') || emptyState('কোনো সক্রিয় ব্যাঙ্ক অ্যাকাউন্ট নেই')}
-        </div>
-      </section>
-    ` : ''}
-
-    <section class="section">
-      <div class="section-heading"><h3>${pageTitle} লেনদেনের ইতিহাস</h3></div>
-      <div class="transaction-list">
-        ${items.map(item => `
-          <article class="transaction-card history-compact-card" style="padding:9px 11px!important;margin-bottom:8px!important;border-radius:15px!important;">
-            <div class="transaction-card-main" style="gap:9px!important;">
-              <div class="transaction-card-icon ${item.amount >= 0 ? 'income' : 'expense'}" style="width:36px!important;height:36px!important;border-radius:11px!important;font-size:18px!important;">
-                ${item.kind === 'ট্রান্সফার' ? '⇄' : item.amount >= 0 ? '↓' : '↑'}
-              </div>
-              <div class="transaction-card-info" style="min-width:0;">
-                <strong style="font-size:13px!important;line-height:1.25!important;font-weight:800!important;">${esc(item.title)}</strong>
-                <small style="font-size:10.5px!important;font-weight:700!important;color:#64748b!important;margin-top:3px!important;line-height:1.25!important;">${dateText(item.date)} · ${esc(item.kind)}</small>
-              </div>
-              <strong class="transaction-amount ${item.amount >= 0 ? 'income' : 'expense'}" style="font-size:12px!important;font-weight:850!important;">
-                ${item.amount >= 0 ? '+' : '−'} ${money(Math.abs(item.amount))}
-              </strong>
-            </div>
-            ${item.detail ? `<div class="transaction-note history-compact-note" style="margin:4px 0 0 45px!important;font-size:10.5px!important;line-height:1.25!important;font-weight:700!important;color:#64748b!important;">${esc(item.detail)}</div>` : ''}
-          </article>
-        `).join('') || emptyState('এখনও কোনো লেনদেন নেই', `${pageTitle} অ্যাকাউন্টে জমা, খরচ বা ট্রান্সফার হলে এখানে দেখা যাবে।`)}
-      </div>
-    </section>
-  `, true);
-  if (type === 'bank') {
-    $('addHistoryAccount')?.addEventListener('click',()=>accountForm(null,'bank'));
-    document.querySelectorAll('[data-account-edit]').forEach(b=>b.addEventListener('click',()=>editAccount(Number(b.dataset.accountEdit))));
-  }
-}
-
 async function accountsPage() {
   const accounts=await rows(
     'SELECT * FROM accounts ORDER BY is_active DESC,id DESC'
@@ -2863,7 +2688,7 @@ async function accountsPage() {
             </div>
 
             <div class="transaction-actions">
-              ${a.account_type === 'bank' ? `<button data-account-edit="${a.id}">সম্পাদনা</button>` : ''}
+              <button data-account-edit="${a.id}">সম্পাদনা</button>
 
               <button data-account-toggle="${a.id}"
                 data-status="${a.is_active}">
@@ -2894,7 +2719,7 @@ async function accountsPage() {
   );
 }
 
-async function accountForm(account=null, presetType='cash') {
+async function accountForm(account=null) {
   editingAccountId=account?.id||null;
 
   render(account?'অ্যাকাউন্ট সম্পাদনা':'নতুন অ্যাকাউন্ট',`
@@ -2908,13 +2733,13 @@ async function accountForm(account=null, presetType='cash') {
         value="${esc(account?.name||'')}"
         placeholder="যেমন: নগদ, SBI ব্যাংক">
 
-      <label>অ্যাকাউন্টের ধরন${account?' (পরিবর্তন করা যাবে না)':''}</label>
+      <label>অ্যাকাউন্টের ধরন</label>
 
-      <select id="accountType" ${account?'disabled':''}>
-        <option value="cash" ${(account?.account_type==='cash'||(!account&&presetType==='cash'))?'selected':''}>নগদ</option>
-        <option value="bank" ${(account?.account_type==='bank'||(!account&&presetType==='bank'))?'selected':''}>ব্যাঙ্ক</option>
-        ${account?.account_type==='upi'?'<option value="upi" selected>পুরোনো UPI (ঐতিহাসিক অ্যাকাউন্ট)</option>':''}
-        ${account?.account_type==='other'?'<option value="other" selected>পুরোনো অ্যাকাউন্ট</option>':''}
+      <select id="accountType">
+        <option value="cash" ${account?.account_type==='cash'?'selected':''}>নগদ</option>
+        <option value="bank" ${account?.account_type==='bank'?'selected':''}>ব্যাংক</option>
+        <option value="upi" ${account?.account_type==='upi'?'selected':''}>UPI</option>
+        <option value="other" ${account?.account_type==='other'?'selected':''}>অন্যান্য</option>
       </select>
 
       ${account
@@ -2987,9 +2812,7 @@ async function editAccount(id) {
     [id]
   );
 
-  // নগদ অ্যাকাউন্টের নাম/বিবরণ এডিট করা হবে না; শুধু ব্যাঙ্ক অ্যাকাউন্ট সম্পাদনাযোগ্য।
-  if (!a || a.account_type !== 'bank') return;
-  await accountForm(a);
+  if(a)await accountForm(a);
 }
 
 async function toggleAccount(id,status) {
@@ -3073,7 +2896,7 @@ function openHamburgerMenu() {
         <button data-drawer="family" class="drawer-item">👨‍👩‍👧 <span>My Family</span><b>›</b></button>
         <button data-drawer="reminders" class="drawer-item">⏰ <span>Reminder</span><b>›</b></button>
         <button data-drawer="categories" class="drawer-item">🗂️ <span>Categories</span><b>›</b></button>
-        <button data-drawer="schedulePayments" class="drawer-item">📅 <span>Schedule Payment</span><b>›</b></button>
+        <button data-drawer="calendar" class="drawer-item">📅 <span>Calendar &amp; Scheduled Payments</span><b>›</b></button>
         <button data-drawer="marketPrices" class="drawer-item">🏷️ <span>বাজার তালিকা</span><b>›</b></button>
         <button data-drawer="goals" class="drawer-item">🎯 <span>Savings &amp; Goals</span><b>›</b></button>
         <button data-drawer="financialNotes" class="drawer-item">📝 <span>Financial Notes</span><b>›</b></button>
@@ -3111,17 +2934,77 @@ function pageShell(title, html, backFn) {
   if (backFn) $('moduleBack')?.addEventListener('click', backFn);
 }
 
-/* My Profile */
+/* My Profile — Premium Navy + White */
 async function profilePage() {
   const p = await first('SELECT * FROM user_profile WHERE id=1');
-  render('My Profile', `<form class="entry-form" id="profileForm">
-    <label>নাম</label><input id="profileName" maxlength="80" value="${esc(p?.name||'')}" placeholder="আপনার নাম">
-    <label>ফোন</label><input id="profilePhone" type="tel" maxlength="20" value="${esc(p?.phone||'')}">
-    <label>ইমেইল</label><input id="profileEmail" type="email" maxlength="120" value="${esc(p?.email||'')}">
-    <label>ঠিকানা</label><textarea id="profileAddress" rows="3">${esc(p?.address||'')}</textarea>
-    <button class="save-btn">প্রোফাইল সংরক্ষণ</button>
-  </form>`, true);
-  $('profileForm').addEventListener('submit', async e=>{
+  const name = (p?.name || '').trim();
+  const phone = (p?.phone || '').trim();
+  const email = (p?.email || '').trim();
+  const address = (p?.address || '').trim();
+  const safeName = name || 'আপনার নাম যোগ করুন';
+  const safePhone = phone || 'যোগ করা হয়নি';
+  const safeEmail = email || 'যোগ করা হয়নি';
+  const safeAddress = address || 'যোগ করা হয়নি';
+  render('প্রোফাইল', `
+    <style>
+      #pageContent.profile-page{padding:12px 12px 105px!important;gap:12px!important}
+      .profile-hero{position:relative;overflow:hidden;border-radius:25px;padding:20px 16px;background:linear-gradient(125deg,#07336f,#0757ad 68%,#0875c9);color:#fff;box-shadow:0 8px 20px #123d7025;display:flex;align-items:center;gap:13px;min-height:142px}
+      .profile-hero:after{content:"";position:absolute;width:190px;height:190px;border:28px solid #ffffff12;border-radius:50%;right:-65px;bottom:-125px}
+      .profile-avatar{width:76px;height:76px;flex:0 0 76px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcecff);border:4px solid #fff;display:grid;place-items:center;color:#14539a;box-shadow:0 4px 12px #001b4b35}
+      .profile-avatar svg{width:43px;height:43px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .profile-hero-copy{min-width:0;flex:1;position:relative;z-index:1}.profile-hero-copy strong{display:block;font-size:clamp(16px,4.5vw,21px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}.profile-hero-copy small{display:block;color:#d9eaff;font-size:11px;font-weight:700;margin-top:4px}.profile-account-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:5px 9px;border-radius:20px;background:#087c42;border:1px solid #4ee18a;color:#fff;font-size:10px;font-weight:850}
+      .profile-edit-btn{position:absolute;right:12px;bottom:12px;z-index:2;border:1px solid #ffffffa8;border-radius:20px;background:#ffffff18;color:#fff;padding:6px 10px;font-size:11px;font-weight:850}
+      .profile-section{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid #cbdcf2;border-radius:22px;padding:12px;box-shadow:0 5px 13px #173d7015}
+      .profile-section-title{display:flex;align-items:center;gap:9px;color:#102b5c;font-size:17px;font-weight:950;margin:1px 3px 10px}.profile-section-title svg{width:23px;height:23px;stroke:#123e7b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+      .profile-list{border:1px solid #d4e0ef;border-radius:17px;padding:0 10px;background:#fff}
+      .profile-row{display:flex;align-items:center;gap:11px;min-height:66px;padding:9px 3px;color:#102b5c;text-decoration:none}.profile-row+.profile-row{border-top:1px solid #e0e8f2}
+      .profile-row-icon{width:43px;height:43px;flex:0 0 43px;border-radius:13px;display:grid;place-items:center;font-size:22px;font-weight:900}.profile-row-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+      .profile-row-copy{min-width:0;flex:1}.profile-row-copy strong{display:block;font-size:13px;font-weight:900;line-height:1.35}.profile-row-copy small{display:block;font-size:11px;color:#58677e;font-weight:650;overflow-wrap:anywhere;margin-top:2px}.profile-chevron{color:#102b5c;font-size:25px;font-weight:900;line-height:1}
+      .profile-edit-form{display:none;margin-top:12px}.profile-edit-form.open{display:block}.profile-edit-form .entry-form{margin:0;padding:12px}.profile-edit-form label{font-size:12px}.profile-edit-form input,.profile-edit-form textarea{font-size:14px}.profile-edit-actions{display:flex;gap:8px}.profile-edit-actions button{flex:1}
+      .profile-static-note{font-size:10px;color:#718096;font-weight:650;margin:8px 3px 0}
+    </style>
+    <section class="profile-hero">
+      <div class="profile-avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></div>
+      <div class="profile-hero-copy"><strong>${esc(name || 'My Profile')}</strong><small>Family Expense Manager</small><span class="profile-account-tag">✓ ব্যক্তিগত প্রোফাইল</span></div>
+      <button type="button" class="profile-edit-btn" id="profileEditToggle">✎ সম্পাদনা</button>
+    </section>
+    <div class="profile-edit-form" id="profileEditPanel">
+      <form class="entry-form" id="profileForm">
+        <label>নাম</label><input id="profileName" maxlength="80" value="${esc(name)}" placeholder="আপনার নাম">
+        <label>মোবাইল নম্বর</label><input id="profilePhone" type="tel" maxlength="20" value="${esc(phone)}" placeholder="মোবাইল নম্বর">
+        <label>ইমেইল</label><input id="profileEmail" type="email" maxlength="120" value="${esc(email)}" placeholder="ইমেইল ঠিকানা">
+        <label>ঠিকানা</label><textarea id="profileAddress" rows="2" maxlength="200" placeholder="ঠিকানা">${esc(address)}</textarea>
+        <div class="profile-edit-actions"><button class="save-btn" type="submit">প্রোফাইল সংরক্ষণ</button><button class="save-btn" type="button" id="profileEditCancel" style="background:#e8eef7;color:#17365f">বাতিল</button></div>
+      </form>
+    </div>
+    <section class="profile-section">
+      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>ব্যক্তিগত তথ্য</div>
+      <div class="profile-list">
+        <div class="profile-row"><span class="profile-row-icon" style="background:#e2f1ff;color:#1458a6">♙</span><div class="profile-row-copy"><strong>নাম</strong><small>${esc(safeName)}</small></div><span class="profile-chevron">›</span></div>
+        <div class="profile-row"><span class="profile-row-icon" style="background:#e1f9e9;color:#138343">☎</span><div class="profile-row-copy"><strong>মোবাইল নম্বর</strong><small>${esc(safePhone)}</small></div><span class="profile-chevron">›</span></div>
+        <div class="profile-row"><span class="profile-row-icon" style="background:#eee7ff;color:#6840b8">✉</span><div class="profile-row-copy"><strong>ইমেইল</strong><small>${esc(safeEmail)}</small></div><span class="profile-chevron">›</span></div>
+        <div class="profile-row"><span class="profile-row-icon" style="background:#fff0d9;color:#b86a0b">⌖</span><div class="profile-row-copy"><strong>ঠিকানা</strong><small>${esc(safeAddress)}</small></div><span class="profile-chevron">›</span></div>
+      </div>
+    </section>
+    <section class="profile-section">
+      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a8 8 0 0 1-.1 1.8z"/></svg>অ্যাপ সেটিংস</div>
+      <div class="profile-list">
+        <div class="profile-row"><span class="profile-row-icon" style="background:#e2f8e9;color:#15803d;font-size:21px">₹</span><div class="profile-row-copy"><strong>মুদ্রা ও হিসাব</strong><small>₹ (INR) · ভারতীয় রুপি</small></div><span class="profile-chevron">›</span></div>
+        <button type="button" class="profile-row" id="profileBackup" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">⇧</span><span class="profile-row-copy"><strong>ব্যাকআপ ও রিস্টোর</strong><small>আপনার হিসাবের ডেটা সংরক্ষণ ও পুনরুদ্ধার</small></span><span class="profile-chevron">›</span></button>
+      </div>
+      <p class="profile-static-note">মুদ্রা বর্তমানে অ্যাপের হিসাবব্যবস্থায় ভারতীয় রুপি (INR) হিসেবে নির্ধারিত।</p>
+    </section>
+    <section class="profile-section">
+      <div class="profile-section-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>অ্যাপ সম্পর্কে</div>
+      <div class="profile-list"><button type="button" class="profile-row" id="profileAbout" style="width:100%;border:0;background:transparent;text-align:left"><span class="profile-row-icon" style="background:#e2efff;color:#1458a6">ⓘ</span><span class="profile-row-copy"><strong>অ্যাপের তথ্য</strong><small>Family Expense Manager · অফলাইন পারিবারিক হিসাব</small></span><span class="profile-chevron">›</span></button></div>
+    </section>
+  `, true);
+  $('pageContent')?.classList.add('profile-page');
+  $('profileEditToggle')?.addEventListener('click',()=> $('profileEditPanel')?.classList.toggle('open'));
+  $('profileEditCancel')?.addEventListener('click',()=> $('profileEditPanel')?.classList.remove('open'));
+  $('profileBackup')?.addEventListener('click',backupPage);
+  $('profileAbout')?.addEventListener('click',aboutPage);
+  $('profileForm')?.addEventListener('submit', async e=>{
     e.preventDefault();
     await run(`INSERT INTO user_profile(id,name,phone,email,address) VALUES(1,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET name=excluded.name,phone=excluded.phone,email=excluded.email,address=excluded.address,updated_at=CURRENT_TIMESTAMP`,
@@ -3133,87 +3016,14 @@ async function profilePage() {
 /* My Family — সদস্য শুধু লেনদেনের attribution; আলাদা অ্যাকাউন্ট নয় */
 async function familyPage() {
   const members = await rows('SELECT * FROM family_members ORDER BY id');
-  const svg = (paths, extra='') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-  const groupIcon = `<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor"><circle cx="24" cy="9" r="7"/><circle cx="9" cy="13" r="6"/><circle cx="39" cy="13" r="6"/><path d="M11 36c0-8 5-13 13-13s13 5 13 13v2H11z"/><path d="M0 36c0-7 3-12 10-13 3 0 5 1 7 3-3 3-5 6-5 10H0z"/><path d="M48 36c0-7-3-12-10-13-3 0-5 1-7 3 3 3 5 6 5 10h12z"/></svg>`;
-  const personIcon = svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
-  const addIcon = svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>');
-  const editIcon = svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>');
-  const deleteIcon = svg('<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>');
-  const memberAddIcon = svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/>');
-  render('My Family', `
-    <style>
-      #pageContent .family-page{display:grid;gap:16px}
-      #pageContent .family-form,#pageContent .family-list-wrap{padding:16px!important;margin:0!important;border-radius:22px!important;background:#fff}
-      #pageContent .family-form-title{display:flex;align-items:center;gap:14px;color:#102b5c;font-size:20px;font-weight:900;margin:0 0 14px}
-      #pageContent .family-title-icon{width:42px;height:42px;display:grid;place-items:center;color:#ed861e;flex:none}
-      #pageContent .family-title-icon svg{width:42px;height:38px}
-      #pageContent .family-field-row{display:grid;grid-template-columns:34% minmax(0,1fr);align-items:center;gap:8px;margin:8px 0 12px;padding:0;border:1px solid #cbd5e1;border-radius:15px;background:#f5f8fd;overflow:hidden}
-      #pageContent .family-form label{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:9px 7px;font-size:15px;font-weight:900;color:#102b5c;min-width:0;white-space:nowrap}
-      #pageContent .family-form label svg{width:25px;height:25px;color:#ed861e;flex:none}
-      #pageContent .family-form input{height:48px;padding:9px 13px!important;margin:0!important;font-size:15px;font-weight:650;border:0!important;border-left:1px solid #cbd5e1!important;border-radius:0!important;background:#fff!important;min-width:0}
-      #pageContent .family-form .save-btn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px;padding:9px!important;min-height:46px;font-size:17px;font-weight:900;border-radius:13px!important;background:linear-gradient(105deg,#f59b2b,#e96b12)!important;color:#fff!important}
-      #pageContent .family-form .save-btn svg{width:28px;height:28px;stroke-width:2.2}
-      #pageContent .family-list-title{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:#102b5c;font-size:19px;font-weight:900}
-      #pageContent .family-list-title svg{width:37px;height:32px;color:#ed861e}
-      #pageContent .family-list{display:grid;gap:10px}
-      #pageContent .family-member{display:flex;align-items:center;gap:13px;padding:9px 12px;background:#fff;border:1px solid #d7e0eb;border-radius:17px;box-shadow:0 2px 7px #153a700c;min-width:0}
-      #pageContent .family-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;background:#d9ecff;border:1px solid #b9dafa;color:#102b5c;font-size:25px;font-weight:800}#pageContent .family-member:nth-child(even) .family-avatar{background:#eadcff;border-color:#d6c0fa}
-      #pageContent .family-member-name{display:block;font-size:18px;font-weight:900;color:#142d55;overflow-wrap:anywhere;min-width:0;flex:1}
-      #pageContent .family-member-actions{display:flex;align-items:center;gap:9px;flex:none}
-      #pageContent .family-member-actions button{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:7px 10px;font-size:14px;font-weight:900;min-height:40px;white-space:nowrap}
-      #pageContent .family-member-actions button svg{width:21px;height:21px;stroke-width:2.4}
-      #pageContent .family-edit{background:#fff3e5;color:#b95b0b;border:1px solid #f6bd7d}
-      #pageContent .family-delete{background:#fff0e9;color:#c44c20;border:1px solid #f2ad91}
-      #pageContent .family-help{display:flex;align-items:center;gap:14px;margin:0;padding:12px 16px 12px 58px;position:relative;color:#102b5c;font-size:14px;line-height:1.65;background:#eaf4ff;border:1px solid #c7def6;border-radius:15px}#pageContent .family-help:before{content:"ⓘ";position:absolute;left:17px;top:50%;transform:translateY(-50%);font-size:34px;line-height:1;color:#1769b5;font-weight:700}
-      @media(max-width:430px){#pageContent .family-page{gap:11px}#pageContent .family-form,#pageContent .family-list-wrap{padding:13px!important;border-radius:19px!important}#pageContent .family-form-title{font-size:17px;gap:10px;margin-bottom:13px}#pageContent .family-title-icon{width:34px;height:34px}#pageContent .family-title-icon svg{width:33px;height:33px}#pageContent .family-field-row{grid-template-columns:40% minmax(0,1fr);gap:0;margin:7px 0 10px}#pageContent .family-form label{font-size:13px;gap:5px;padding:8px 4px;white-space:nowrap}#pageContent .family-form label svg{width:21px;height:21px;flex:none}#pageContent .family-form input{height:42px;font-size:14px;padding:8px 10px!important}#pageContent .family-form .save-btn{min-height:43px;font-size:15px;margin-top:10px}#pageContent .family-list-title{font-size:16px;gap:9px;margin-bottom:11px}#pageContent .family-list-title svg{width:29px;height:29px}#pageContent .family-list{gap:8px}#pageContent .family-member{gap:9px;padding:7px 9px;border-radius:14px}#pageContent .family-avatar{width:43px;height:43px;font-size:21px}#pageContent .family-member-name{font-size:14px}#pageContent .family-member-actions{gap:5px}#pageContent .family-member-actions button{padding:6px 7px;min-height:35px;font-size:11px;gap:4px;border-radius:9px}#pageContent .family-member-actions button svg{width:16px;height:16px}#pageContent .family-help{font-size:12px;padding:9px 10px 9px 42px}#pageContent .family-help:before{left:11px;font-size:27px}}
-      @media(max-width:360px){#pageContent .family-field-row{grid-template-columns:43% minmax(0,1fr)}#pageContent .family-form label{font-size:12px;gap:4px}#pageContent .family-member{gap:6px;padding:7px}#pageContent .family-avatar{width:36px;height:36px;font-size:18px}#pageContent .family-member-name{font-size:12px}#pageContent .family-member-actions button{font-size:10px;padding:5px;gap:3px}}
-    </style>
-    <div class="family-page">
-      <form class="entry-form family-form" id="memberForm">
-        <h3 class="family-form-title"><span class="family-title-icon">${groupIcon}</span>নতুন সদস্য যোগ করুন</h3>
-        <div class="family-field-row"><label for="memberName">${personIcon} সদস্যের নাম <span style="color:#dc2626">*</span></label><input id="memberName" maxlength="60" required placeholder="যেমন: বাবা"></div>
-        <button class="save-btn" type="submit">${memberAddIcon} সদস্য যোগ করুন</button>
-      </form>
-      <section class="entry-form family-list-wrap" aria-label="পরিবারের সদস্য">
-        <h3 class="family-list-title">${groupIcon} পরিবারের সদস্য (${members.length})</h3>
-        <div class="family-list">
-        ${members.map(m=>`<article class="family-member">
-          <span class="family-avatar">${esc((m.name||'?').trim().charAt(0).toUpperCase())}</span>
-          <strong class="family-member-name">${esc(m.name)}</strong>
-          <div class="family-member-actions">
-            <button type="button" class="family-edit" data-member-edit="${m.id}">${editIcon} সম্পাদনা</button>
-            <button type="button" class="family-delete" data-member-delete="${m.id}">${deleteIcon} মুছুন</button>
-          </div>
-        </article>`).join('')||emptyState('কোনো সদস্য যোগ করা হয়নি')}
-        </div>
-      </section>
-      <p class="family-help">পরিবারের সদস্য নির্বাচন করে ব্যয়ের হিসাব সংরক্ষণ করুন। প্রতিটি লেনদেন একবারই মোট হিসাবে গণনা হবে।</p>
-    </div>`, true);
-  $('memberForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const n=$('memberName').value.trim();
-    if(!n)return;
-    // Keep the legacy relation column for database compatibility; the UI no longer asks for it.
-    await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[n,'']);
-    familyPage();
-  });
-  document.querySelectorAll('[data-member-edit]').forEach(b=>b.addEventListener('click',async()=>{
-    const id=Number(b.dataset.memberEdit);
-    const member=await first('SELECT * FROM family_members WHERE id=?',[id]);
-    if(!member)return;
-    const next=prompt('সদস্যের নাম পরিবর্তন করুন',member.name||'');
-    if(next===null)return;
-    const name=next.trim();
-    if(!name)return alert('সদস্যের নাম লিখুন।');
-    await run('UPDATE family_members SET name=? WHERE id=?',[name,id]);
-    familyPage();
-  }));
-  document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{
-    const id=Number(b.dataset.memberDelete);
-    const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);
-    if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');
-    if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}
-  }));
+  render('My Family', `<form class="entry-form" id="memberForm">
+    <label>সদস্যের নাম</label><input id="memberName" maxlength="60" required placeholder="যেমন: বাবা">
+    <label>সম্পর্ক</label><input id="memberRelation" maxlength="40" placeholder="যেমন: Father">
+    <button class="save-btn">সদস্য যোগ করুন</button></form>
+    <div class="transaction-list">${members.map(m=>`<article class="transaction-card"><strong>${esc(m.name)}</strong><small>${esc(m.relation||'')}</small><div class="transaction-actions"><button data-member-delete="${m.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('কোনো সদস্য যোগ করা হয়নি')}</div>
+    <p class="helper-text">একটি লেনদেন একবারই হিসাব হবে। পরিবারের সদস্য নির্বাচন শুধু ব্যয়ের ক্ষেত্রে ব্যবহৃত হবে।</p>`, true);
+  $('memberForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('memberName').value.trim();if(!n)return;await run('INSERT INTO family_members(name,relation) VALUES(?,?)',[n,$('memberRelation').value.trim()]);familyPage();});
+  document.querySelectorAll('[data-member-delete]').forEach(b=>b.addEventListener('click',async()=>{const id=Number(b.dataset.memberDelete);const used=await first('SELECT COUNT(*) AS total FROM transactions WHERE member_id=?',[id]);if(Number(used?.total||0)>0)return alert('এই সদস্যের নামে লেনদেন আছে। আগে লেনদেনের সদস্য পরিবর্তন করুন।');if(confirm('সদস্যটি মুছবেন?')){await run('DELETE FROM family_members WHERE id=?',[id]);familyPage();}}));
 }
 
 /* Category management */
@@ -3371,45 +3181,12 @@ async function categoriesPage() {
 
 /* Reminder */
 async function remindersPage() {
-  const list=await rows('SELECT * FROM reminders ORDER BY is_completed,reminder_date,reminder_time,id');
-  const repeatOptions=[['none','একবার'],['daily','প্রতিদিন'],['weekly','প্রতি সপ্তাহে'],['monthly','প্রতি মাসে'],['yearly','প্রতি বছর']];
-  const repeatLabel=Object.fromEntries(repeatOptions);
-  const active=list.filter(x=>!Number(x.is_completed));
-  const completed=list.filter(x=>Number(x.is_completed));
-  const reminderCss=`
-    .rem-page{display:grid;gap:7px;padding:5px 2px 12px;color:#102b5c}.rem-subtitle{margin:0 3px 2px;padding:7px 10px;border-radius:10px;background:#ffffffa8;color:#52647d;font-size:12px;font-weight:850}
-    .rem-form,.rem-list-wrap{background:linear-gradient(145deg,#fff,#f7faff);border:1px solid #dce7f7;border-radius:17px;padding:9px;box-shadow:0 5px 13px #102b5c10}
-    .rem-form-title{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:950;color:#102b5c}
-    .rem-plus{display:none}
-    .rem-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 9px}.rem-field{display:grid;gap:3px;min-width:0}.rem-field.wide{grid-column:1/-1}
-    .rem-field label{font-size:11px;font-weight:900;color:#102b5c}.rem-field input,.rem-field textarea{width:100%;min-width:0;height:35px;padding:6px 9px;border:1px solid #aeb9c9;border-radius:10px;background:#fff;color:#172b4d;font-size:12px;font-weight:750;box-sizing:border-box}.rem-field textarea{height:37px;resize:vertical}
-    .rem-repeat{margin-top:7px}.rem-repeat-title{font-size:12px;font-weight:900;margin-bottom:5px}.rem-repeat-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.rem-repeat-option{position:relative;min-width:0}.rem-repeat-option input{position:absolute;opacity:0}.rem-repeat-option span{min-height:31px;padding:4px 2px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #b8c2d1;border-radius:9px;background:#fff;color:#172b4d;font-size:10px;font-weight:800;text-align:center;white-space:nowrap}.rem-repeat-option span:before{content:'';width:10px;height:10px;flex:0 0 10px;border:1.5px solid currentColor;border-radius:50%;box-sizing:border-box}.rem-repeat-option input:checked+span:before{background:currentColor;box-shadow:inset 0 0 0 2px #ff8a18}.rem-repeat-option input:checked+span{background:linear-gradient(135deg,#ff9b28,#ed5a00);border-color:#ed6a17;color:#fff}
-    .rem-save{width:100%;height:38px;margin-top:8px;border:0;border-radius:12px;background:linear-gradient(100deg,#ff9b28,#ef5b00);color:#fff;font-size:15px;font-weight:950;box-shadow:0 4px 10px #ed6a1730}
-    .rem-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.rem-list-head strong{font-size:15px;font-weight:950}.rem-list-head select{height:34px;border:1px solid #b8c7dc;border-radius:10px;padding:4px 8px;background:#fff;color:#102b5c;font-weight:800;font-size:11px}
-    .rem-card{display:grid;grid-template-columns:34px minmax(0,1fr) 106px;align-items:center;gap:6px;padding:6px;margin:6px 0;border:1px solid #dce7f7;border-left:4px solid var(--rem-accent);border-radius:14px;background:#fff;box-shadow:0 3px 9px #102b5c12}
-    .rem-card-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--rem-bg);font-size:18px}.rem-card-copy{min-width:0}.rem-card-copy strong{display:block;font-size:12px;font-weight:950;color:#102b5c;overflow-wrap:anywhere}.rem-card-copy small{display:block;margin-top:2px;font-size:9px;color:#52647d;font-weight:850;line-height:1.4}.rem-repeat-dot{font-size:9px;color:#64748b}.rem-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:4px}.rem-actions button{height:27px;min-width:0;flex:1;padding:3px 4px;border-radius:9px;font-size:9px;font-weight:950;white-space:nowrap}.rem-done{border:1px solid #159b45;background:#e9f8ee;color:#087c37}.rem-delete{border:1px solid #df5964;background:#fff0f0;color:#c83240}
-    @media(max-width:370px){.rem-repeat-options{gap:3px}.rem-repeat-option span{font-size:9px;padding:4px 1px}.rem-card{grid-template-columns:36px minmax(0,1fr) 104px;gap:5px;padding:7px}.rem-card-icon{width:34px;height:34px;font-size:19px}.rem-actions button{font-size:8px;padding:3px 2px}}
-  `;
-  render('Reminder', `<style>${reminderCss}</style><section class="rem-page">
-    
-    <p class="rem-subtitle">গুরুত্বপূর্ণ কাজ ও ব্যক্তিগত বিষয় মনে রাখুন</p><form class="rem-form" id="reminderForm"><h3 class="rem-form-title">নতুন রিমাইন্ডার যোগ করুন</h3>
-      <div class="rem-grid">
-        <div class="rem-field wide"><label for="remTitle">শিরোনাম <b style="color:#dc3545">*</b></label><input id="remTitle" required maxlength="100" placeholder="রিমাইন্ডারের নাম লিখুন"></div>
-        <div class="rem-field wide"><label for="remDesc">বিবরণ</label><textarea id="remDesc" rows="1" placeholder="বিস্তারিত লিখুন (ঐচ্ছিক)"></textarea></div>
-        <div class="rem-field"><label for="remDate">তারিখ নির্বাচন করুন <b style="color:#dc3545">*</b></label><input id="remDate" lang="en-GB" type="date" required value="${today()}"></div>
-        <div class="rem-field"><label for="remTime">সময় <b style="color:#dc3545">*</b></label><input id="remTime" type="time" required></div>
-      </div>
-      <div class="rem-repeat"><div class="rem-repeat-title">⟳ পুনরাবৃত্তি (Repeat)</div><div class="rem-repeat-options">${repeatOptions.map(([v,l],i)=>`<label class="rem-repeat-option"><input type="radio" name="remRepeat" value="${v}" ${i===0?'checked':''}><span>${l}</span></label>`).join('')}</div></div>
-      <button class="rem-save" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;vertical-align:-4px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/><path d="M12 2v2"/></svg>রিমাইন্ডার সংরক্ষণ করুন</button>
-    </form>
-    <section class="rem-list-wrap"><div class="rem-list-head"><strong>🔔 সক্রিয় রিমাইন্ডার (${active.length})</strong><select id="remFilter"><option value="active">সক্রিয়</option><option value="all">সবগুলো</option><option value="done">সম্পন্ন</option></select></div>
-      <div id="reminderCards">${active.map((x,i)=>{const palette=[['#9254de','#f0e8ff','🩺'],['#36a4ed','#e5f4ff','👨‍👩‍👧'],['#f59a43','#fff0e2','🎂']][i%3];return `<article class="rem-card" style="--rem-accent:${palette[0]};--rem-bg:${palette[1]}"><div class="rem-card-icon">${palette[2]}</div><div class="rem-card-copy"><strong>${esc(x.title)}</strong><small>▦ ${dateText(x.reminder_date)}　◷ ${esc(x.reminder_time||'সময় নেই')}<br><span class="rem-repeat-dot" aria-hidden="true">◉</span> ${repeatLabel[x.repeat_type]||'একবার'}${x.description?`<br>${esc(x.description)}`:''}</small></div><div class="rem-actions"><button class="rem-done" data-rem-done="${x.id}">✓ সম্পন্ন</button><button class="rem-delete" data-rem-del="${x.id}">▤ মুছুন</button></div></article>`}).join('')||emptyState('কোনো সক্রিয় Reminder নেই')}</div>
-    </section></section>`,true);
-  $('reminderForm').onsubmit=async e=>{e.preventDefault();const title=$('remTitle').value.trim(),date=$('remDate').value,time=$('remTime').value,repeat=document.querySelector('input[name="remRepeat"]:checked')?.value||'none';if(!title||!date||!time)return alert('শিরোনাম, তারিখ ও সময় পূরণ করুন।');try{await run('INSERT INTO reminders(title,description,reminder_date,reminder_time,repeat_type) VALUES(?,?,?,?,?)',[title,$('remDesc').value.trim(),date,time,repeat]);await remindersPage();}catch(error){console.error(error);alert(`রিমাইন্ডার সংরক্ষণ করা যায়নি। ${error?.message||''}`)}};
+  const list=await rows('SELECT * FROM reminders ORDER BY reminder_date,reminder_time,id');
+  render('Reminder', `<form class="entry-form" id="reminderForm"><label>রিমাইন্ডারের নাম</label><input id="remTitle" required maxlength="100"><label>বিবরণ</label><textarea id="remDesc" rows="2"></textarea><label>তারিখ</label><input id="remDate" type="date" required value="${today()}"><label>সময়</label><input id="remTime" type="time"><label>পুনরাবৃত্তি</label><select id="remRepeat"><option value="none">একবার</option><option value="daily">প্রতিদিন</option><option value="weekly">প্রতি সপ্তাহে</option><option value="monthly">প্রতি মাসে</option><option value="yearly">প্রতি বছর</option></select><button class="save-btn">রিমাইন্ডার সংরক্ষণ</button></form>
+  <div class="transaction-list">${list.map(x=>`<article class="transaction-card"><strong>${esc(x.title)}</strong><small>${dateText(x.reminder_date)} ${esc(x.reminder_time||'')} · ${esc(x.repeat_type)}</small><p>${esc(x.description||'')}</p><div class="transaction-actions"><button data-rem-done="${x.id}">${Number(x.is_completed)?'সম্পন্ন':'সম্পন্ন করুন'}</button><button data-rem-del="${x.id}" class="danger-action">মুছুন</button></div></article>`).join('')||emptyState('কোনো Reminder নেই')}</div>`,true);
+  $('reminderForm').onsubmit=async e=>{e.preventDefault();await run('INSERT INTO reminders(title,description,reminder_date,reminder_time,repeat_type) VALUES(?,?,?,?,?)',[$('remTitle').value.trim(),$('remDesc').value.trim(),$('remDate').value,$('remTime').value,$('remRepeat').value]);remindersPage();};
   document.querySelectorAll('[data-rem-done]').forEach(b=>b.onclick=async()=>{await run('UPDATE reminders SET is_completed=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.remDone)]);remindersPage();});
   document.querySelectorAll('[data-rem-del]').forEach(b=>b.onclick=async()=>{if(confirm('রিমাইন্ডার মুছবেন?')){await run('DELETE FROM reminders WHERE id=?',[Number(b.dataset.remDel)]);remindersPage();}});
-  $('remFilter')?.addEventListener('change',()=>{const mode=$('remFilter').value;const data=mode==='all'?list:mode==='done'?completed:active;const wrap=$('reminderCards');wrap.innerHTML=data.map((x,i)=>{const palette=[['#9254de','#f0e8ff','🩺'],['#36a4ed','#e5f4ff','👨‍👩‍👧'],['#f59a43','#fff0e2','🎂']][i%3];return `<article class="rem-card" style="--rem-accent:${palette[0]};--rem-bg:${palette[1]}"><div class="rem-card-icon">${palette[2]}</div><div class="rem-card-copy"><strong>${esc(x.title)}</strong><small>▦ ${dateText(x.reminder_date)}　◷ ${esc(x.reminder_time||'সময় নেই')}<br><span class="rem-repeat-dot" aria-hidden="true">◉</span> ${repeatLabel[x.repeat_type]||'একবার'}${x.description?`<br>${esc(x.description)}`:''}</small></div><div class="rem-actions">${Number(x.is_completed)?'<button class="rem-done" disabled>✓ সম্পন্ন</button>':`<button class="rem-done" data-rem-done="${x.id}">✓ সম্পন্ন</button>`}<button class="rem-delete" data-rem-del="${x.id}">▤ মুছুন</button></div></article>`}).join('')||emptyState('কোনো Reminder নেই');bindReminderCardActions();});
-  function bindReminderCardActions(){document.querySelectorAll('[data-rem-done]').forEach(b=>b.onclick=async()=>{await run('UPDATE reminders SET is_completed=1,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.remDone)]);remindersPage();});document.querySelectorAll('[data-rem-del]').forEach(b=>b.onclick=async()=>{if(confirm('রিমাইন্ডার মুছবেন?')){await run('DELETE FROM reminders WHERE id=?',[Number(b.dataset.remDel)]);remindersPage();}});}
 }
 
 /* Calendar & Scheduled Payments */
@@ -3501,7 +3278,7 @@ async function markScheduledPaymentPaid(id) {
     alert(nextDate
       ? `পেমেন্ট পরিশোধিত হয়েছে।\nলেনদেন ও অ্যাকাউন্টের ব্যালেন্স আপডেট হয়েছে।\nপরবর্তী তারিখ: ${dateText(nextDate)}`
       : 'পেমেন্ট পরিশোধিত হয়েছে। লেনদেন ও অ্যাকাউন্টের ব্যালেন্স আপডেট হয়েছে।');
-    await schedulePaymentsPage();
+    await calendarPage();
   } catch (error) {
     console.error('Scheduled payment settlement error:', error);
     alert(`পেমেন্ট সম্পন্ন করা যায়নি। ${error?.message || 'আবার চেষ্টা করুন।'}`);
@@ -3509,184 +3286,87 @@ async function markScheduledPaymentPaid(id) {
 }
 
 async function calendarPage() {
-  const monthKey = /^\d{4}-\d{2}$/.test(calendarViewMonth) ? calendarViewMonth : today().slice(0,7);
-  const [year, month] = monthKey.split('-').map(Number);
-  const monthStart = `${monthKey}-01`;
-  const monthEndDate = new Date(year, month, 0);
-  const monthEnd = `${monthKey}-${String(monthEndDate.getDate()).padStart(2,'0')}`;
-  if (!calendarSelectedDate || calendarSelectedDate.slice(0,7) !== monthKey) {
-    calendarSelectedDate = monthKey === today().slice(0,7) ? today() : monthStart;
-  }
-  const selected = calendarSelectedDate;
-  const [transactions, transfers] = await Promise.all([
-    rows(`SELECT t.*,a.name AS account_name,c.name AS category_name
-      FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id
-      LEFT JOIN categories c ON c.id=t.category_id
-      WHERE t.is_deleted=0 AND t.transaction_date BETWEEN ? AND ?
-      ORDER BY t.transaction_date,t.id`, [monthStart, monthEnd]),
-    rows(`SELECT f.*,a.name AS from_name,b.name AS to_name
-      FROM fund_transfers f LEFT JOIN accounts a ON a.id=f.from_account_id
-      LEFT JOIN accounts b ON b.id=f.to_account_id
-      WHERE f.transfer_date BETWEEN ? AND ? ORDER BY f.transfer_date,f.id`, [monthStart, monthEnd])
-  ]);
-
-  const dailyTx = transactions.filter(t => String(t.transaction_date).slice(0,10) === selected);
-  const dailyTransfers = transfers.filter(t => String(t.transfer_date).slice(0,10) === selected);
-  const sumType = (items, type) => items.filter(x => x.transaction_type === type).reduce((n,x) => n + Number(x.amount_paise||0),0);
-  const dailyIncome = sumType(dailyTx,'income');
-  const dailyExpense = sumType(dailyTx,'expense');
-  const uptoTx = transactions.filter(t => String(t.transaction_date).slice(0,10) <= selected);
-  const monthIncome = sumType(uptoTx,'income');
-  const monthExpense = sumType(uptoTx,'expense');
-  const monthFund = transfers.filter(t => String(t.transfer_date).slice(0,10) <= selected).reduce((n,x)=>n+Number(x.amount_paise||0),0);
-  const firstWeekday = new Date(year, month-1, 1).getDay();
-  const daysInMonth = monthEndDate.getDate();
-  const monthNames = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
-  const weekNames = ['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
-  const cells = [];
-  const prevDays = new Date(year,month-1,0).getDate();
-  for(let i=0;i<firstWeekday;i++) cells.push({day:prevDays-firstWeekday+i+1,other:true});
-  for(let d=1;d<=daysInMonth;d++) cells.push({day:d,other:false});
-  while(cells.length%7) cells.push({day:cells.length-(firstWeekday+daysInMonth)+1,other:true});
-  const dayMarkup = cells.map(cell=>{
-    if(cell.other) return `<button type="button" class="cal-day muted" disabled>${cell.day}</button>`;
-    const date=`${monthKey}-${String(cell.day).padStart(2,'0')}`;
-    const hasIncome=transactions.some(t=>String(t.transaction_date).slice(0,10)===date && t.transaction_type==='income');
-    const hasExpense=transactions.some(t=>String(t.transaction_date).slice(0,10)===date && t.transaction_type==='expense');
-    const hasFund=transfers.some(t=>String(t.transfer_date).slice(0,10)===date);
-    return `<button type="button" class="cal-day ${date===selected?'selected':''} ${date===today()?'is-today':''}" data-cal-date="${date}" aria-label="${date}"><span>${cell.day}</span><i class="cal-dots">${hasIncome?'<b class="income-dot"></b>':''}${hasExpense?'<b class="expense-dot"></b>':''}${hasFund?'<b class="fund-dot"></b>':''}</i></button>`;
+  const list=await rows(`
+    SELECT s.*,c.name AS category_name,a.name AS account_name
+    FROM scheduled_payments s
+    LEFT JOIN categories c ON c.id=s.category_id
+    LEFT JOIN accounts a ON a.id=s.account_id
+    WHERE s.is_active=1
+    ORDER BY s.is_paid,s.due_date,s.id
+  `);
+  const cats=await rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name");
+  const accounts=await activeAccounts();
+  const repeatLabels={none:'একবার',weekly:'সাপ্তাহিক',monthly:'মাসিক',yearly:'বার্ষিক'};
+  const cards=list.map(x=>{
+    const paid=Number(x.is_paid)===1;
+    const overdue=!paid && String(x.due_date||'')<today();
+    const status=paid?'পরিশোধিত':overdue?'বকেয়া': 'অপেক্ষমাণ';
+    const statusClass=paid?'paid':overdue?'overdue':'pending';
+    return `<article class="transaction-card scheduled-payment-card">
+      <div class="scheduled-payment-head"><strong>${esc(x.title)}</strong><span class="scheduled-payment-status ${statusClass}">${status}</span></div>
+      <small>${dateText(x.due_date)} · ${money(x.amount_paise)} · ${esc(x.category_name||'ক্যাটাগরি নেই')}</small>
+      <small>অ্যাকাউন্ট: ${esc(x.account_name||'পরিশোধের সময় নির্বাচন হবে')} · ${repeatLabels[x.repeat_type]||'একবার'}</small>
+      ${x.note?`<p>${esc(x.note)}</p>`:''}
+      ${paid?'<small class="scheduled-payment-done-note">এই পেমেন্টের Expense লেনদেন তৈরি হয়েছে।</small>':''}
+      <div class="transaction-actions">
+        <button data-sch-paid="${x.id}" ${paid?'disabled':''}>${paid?'পরিশোধিত':'পরিশোধ করুন'}</button>
+        <button data-sch-del="${x.id}" class="danger-action">মুছুন</button>
+      </div>
+    </article>`;
   }).join('');
-  const dailyRows = [
-    ...dailyTx.map(t=>({type:t.transaction_type,title:t.title||t.category_name||'লেনদেন',meta:[t.account_name||'অ্যাকাউন্ট নেই',t.category_name].filter(Boolean).join(' · '),amount:Number(t.amount_paise||0),id:t.id})),
-    ...dailyTransfers.map(t=>({type:'fund',title:'Fund',meta:`${t.from_name||'অ্যাকাউন্ট'} → ${t.to_name||'অ্যাকাউন্ট'}`,amount:Number(t.amount_paise||0),id:t.id}))
-  ].sort((a,b)=>Number(a.id)-Number(b.id));
-  const dailyMarkup=dailyRows.map(x=>{
-    const income=x.type==='income', fund=x.type==='fund';
-    return `<article class="cal-transaction"><div class="cal-tx-icon ${income?'income':fund?'fund':'expense'}">${income?'<svg viewBox="0 0 24 24"><path d="M12 3 3.8 11.2h5.1V21h6.2v-9.8h5.1L12 3Z" fill="currentColor"/></svg>':fund?'<svg viewBox="0 0 24 24"><path d="M4 7h15l-3-3 1.5-1.5L23 8l-5.5 5.5L16 12l3-3H4V7Zm16 10H5l3 3-1.5 1.5L1 16l5.5-5.5L8 12l-3 3h15v2Z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 21 20.2 12.8h-5.1V3H8.9v9.8H3.8L12 21Z" fill="currentColor"/></svg>'}</div><div class="cal-tx-info"><strong>${esc(x.title)}</strong><small>${esc(x.meta)}</small></div><b class="cal-amount ${income?'income':fund?'fund':'expense'}">${income?'+':fund?'':'−'}${money(x.amount)}</b></article>`;
-  }).join('');
-  const net=dailyIncome-dailyExpense;
-  const monthNet=monthIncome-monthExpense;
 
-  render('Calendar', `<style>
-    #pageContent.calendar-premium-page{padding:7px 10px calc(112px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain}
-    .cal-wrap{display:grid;gap:10px;color:#102b5c}
-    .calendar-panel{background:linear-gradient(155deg,#ffffff 0%,#f7faff 100%);border:1px solid #d7e5f7;border-radius:22px;padding:11px;box-shadow:0 7px 20px rgba(16,43,92,.085),inset 0 1px 0 #fff;min-width:0}
-    .cal-monthbar{display:grid;grid-template-columns:minmax(0,1fr) 62px;align-items:center;gap:8px;margin-bottom:8px}
-    .cal-month-switch{height:42px;display:grid;grid-template-columns:34px 20px minmax(0,1fr) 34px;align-items:center;gap:4px;padding:0 5px;border:1px solid #cbdcf2;background:linear-gradient(180deg,#f4f8ff,#e8f0fc);border-radius:24px;box-shadow:0 3px 8px rgba(16,43,92,.07),inset 0 1px 0 #fff}
-    .cal-month-switch button{height:31px;width:31px;border:0;background:linear-gradient(145deg,#0b3978,#075ab7);color:#fff;border-radius:50%;display:grid;place-items:center;padding:0;line-height:1;box-shadow:0 2px 5px #073d8340}.cal-month-switch button svg{width:17px;height:17px;display:block}.cal-month-switch .cal-month-icon{width:19px;height:19px;object-fit:contain;display:block;margin:auto}.cal-month-switch .cal-month-label{width:auto;min-width:0;height:31px;background:transparent;color:#102b5c;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:7px}.cal-month-switch .cal-month-label strong{font-size:clamp(13px,3.6vw,15px);white-space:nowrap}
-    .cal-month-switch .cal-month-icon{font-size:18px;text-align:center;color:#0758b8;font-weight:1000}
-    .cal-month-switch strong{font-size:clamp(14px,4vw,17px);text-align:center;color:#102b5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .cal-monthbar .cal-today{height:42px;border:1.5px solid #1769b8;background:linear-gradient(180deg,#fff,#f1f6ff);color:#102b5c;border-radius:22px;font-size:12px;font-weight:1000;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 5px;box-shadow:0 2px 6px #102b5c12}.cal-monthbar .cal-today img{width:16px;height:16px;object-fit:contain}
-    .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-    .cal-week{margin-bottom:5px;text-align:center;color:#526987;font-size:10px;font-weight:900}
-    .cal-week span{padding:5px 0;background:linear-gradient(180deg,#eaf1fc,#e3ecf9);border-radius:9px}
-    .cal-week span:first-child,.cal-week span:last-child{color:#bd3544}
-    .cal-day{min-width:0;height:34px;border:1px solid #dce6f3;border-radius:11px;background:linear-gradient(180deg,#fff,#f8fbff);color:#102b5c;font-size:13px;font-weight:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 5px rgba(16,43,92,.055),inset 0 1px 0 #fff;padding:1px}
-    .cal-day.muted{color:#c1cad7;background:#f7f9fc;border-color:#edf1f7}
-    .cal-day.selected{background:linear-gradient(145deg,#062f69,#075fbd);color:#fff;border:1.5px solid #1685e8;box-shadow:0 4px 10px #0758b84a,inset 0 1px 0 #ffffff30}
-    .cal-day.is-today:not(.selected){border:2px solid #2787e9}
-    .cal-dots{height:6px;min-height:6px;display:flex;gap:3px;align-items:center;justify-content:center}
-    .cal-dots b{width:6px;height:6px;border-radius:50%;display:block;box-shadow:0 1px 2px #102b5c20}
-    .income-dot{background:#159b45}.expense-dot{background:#e34853}.fund-dot{background:#2787e9}
-    .cal-day.selected .cal-dots b{box-shadow:0 0 0 1px #fff}
-    .cal-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:9px 2px 0}
-    .cal-legend{display:flex;flex-wrap:wrap;gap:11px;font-size:10px;font-weight:850;color:#526987}
-    .cal-legend span{display:flex;align-items:center;gap:4px}.cal-legend i{width:8px;height:8px;border-radius:50%;flex:none}
-    .cal-month-link{border:0;background:#edf4ff;color:#0758b8;border-radius:10px;padding:6px 8px;font-size:10px;font-weight:900;white-space:nowrap}
-    .cal-date-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 9px}
-    .cal-date-title{font-size:15px;color:#102b5c;font-weight:950;margin:0;min-width:0;display:flex;align-items:center;gap:7px}.cal-date-title img{width:21px;height:21px;object-fit:contain;flex:none}
-    .cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .cal-summary>div{padding:8px 7px;border-radius:15px;min-width:0;border:1px solid #ffffffa8;display:flex;align-items:center;gap:7px}
-    .cal-summary .cal-metric-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#ffffffd9,#ffffff85);box-shadow:0 2px 5px #102b5c10}.cal-summary .cal-metric-icon svg{width:22px;height:22px;display:block}
-    .cal-summary .cal-metric-copy{min-width:0;flex:1}
-    .cal-summary small{display:block;font-size:10px;font-weight:950;color:#526987;margin-bottom:3px}
-    .cal-summary b{font-size:clamp(10px,2.9vw,14px);font-weight:1000;white-space:nowrap;display:block;overflow:visible;text-overflow:clip;letter-spacing:-.25px}
-    .cal-summary .income{background:#e8f8ef;color:#12833d}.cal-summary .expense{background:#fff0f0;color:#d93643}.cal-summary .net{background:#eaf2ff;color:#1455ad}
-    .cal-month-total{background:linear-gradient(135deg,#f1f6ff,#f8faff);border:1px solid #dce8fa;border-radius:14px;padding:9px;margin-top:8px;color:#102b5c;font-size:11px;line-height:1.75}
-    .cal-month-total-head{font-size:11px;font-weight:950;margin-bottom:5px}
-    .cal-month-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-    .cal-month-metrics>div{min-width:0;border-right:1px solid #d8e3f3;padding-right:4px;display:flex;align-items:center;gap:4px}
-    .cal-month-metrics>div:last-child{border:0}
-    .cal-month-metrics .cal-mini-icon{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffffffb8;box-shadow:0 1px 4px #102b5c12}.cal-month-metrics .cal-mini-icon svg{width:17px;height:17px;display:block}
-    .cal-month-metrics .cal-mini-copy{min-width:0}
-    .cal-month-metrics small{display:block;color:#63748c;font-size:9px;font-weight:900;white-space:nowrap}
-    .cal-month-metrics b{display:block;font-size:clamp(9px,2.45vw,11px);font-weight:1000;white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.25px}
-    .cal-month-total .income{color:#12833d}.cal-month-total .expense{color:#d93643}.cal-month-total .net{color:#1455ad}.cal-month-total .fund{color:#1769d2}
-    .cal-transaction{display:flex;align-items:center;gap:9px;padding:9px 1px;border-bottom:1px solid #e7edf6;min-width:0}
-    .cal-transaction:last-child{border-bottom:0}
-    .cal-tx-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 #ffffffa8,0 2px 5px #102b5c0d}.cal-tx-icon svg{width:24px;height:24px;display:block}
-    .cal-tx-icon.income{background:#e9f8ef;color:#159b45}.cal-tx-icon.expense{background:#fff0f0;color:#e34853}.cal-tx-icon.fund{background:#eaf2ff;color:#1769d2}
-    .cal-tx-info{min-width:0;flex:1}.cal-tx-info strong{display:block;color:#172b4d;font-size:12px;overflow-wrap:anywhere}.cal-tx-info small{display:block;color:#718098;font-size:10px;margin-top:2px;overflow-wrap:anywhere}
-    .cal-amount{font-size:12px;white-space:nowrap;flex:none}.cal-amount.income{color:#12833d}.cal-amount.expense{color:#d93643}.cal-amount.fund{color:#1769d2}
-    .cal-empty{padding:15px 8px;text-align:center;color:#8491a5;font-size:12px}
-    .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}.scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}.scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}.scheduled-payment-status.paid{background:#e8f7ef;color:#138451}.scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}.scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}.scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}.scheduled-payment-done-note{color:#138451!important;font-weight:700}.scheduled-payment-card .transaction-actions{margin-top:9px}.scheduled-payment-card button:disabled{opacity:.65}
-    @media(max-width:370px){.calendar-panel{padding:8px}.cal-monthbar{grid-template-columns:minmax(0,1fr) 54px;gap:5px}.cal-month-switch{grid-template-columns:27px 17px minmax(0,1fr) 27px;height:36px;gap:2px;padding:0 3px}.cal-month-switch button{width:26px;height:28px}.cal-monthbar .cal-today{height:36px;font-size:11px}.cal-day{height:32px;font-size:12px}.cal-week{font-size:9px}.cal-month-metrics{gap:3px}.cal-month-metrics .cal-mini-icon{font-size:12px}.cal-month-metrics small{font-size:8px}.cal-month-metrics b{font-size:10px}.cal-summary .cal-metric-icon{width:25px;height:25px;font-size:16px}}
+  render('Calendar & Scheduled Payments', `<style>
+    .scheduled-payment-card{padding:12px!important;margin-bottom:9px!important}
+    .scheduled-payment-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .scheduled-payment-head strong{color:#102b5c;font-size:13px;min-width:0;overflow-wrap:anywhere}
+    .scheduled-payment-status{font-size:9px;font-weight:800;padding:4px 8px;border-radius:20px;white-space:nowrap}
+    .scheduled-payment-status.paid{background:#e8f7ef;color:#138451}
+    .scheduled-payment-status.pending{background:#edf4ff;color:#1769d2}
+    .scheduled-payment-status.overdue{background:#fff0f0;color:#c83f4e}
+    .scheduled-payment-card>small{display:block;color:#718098;font-size:10px;margin-top:5px}
+    .scheduled-payment-card .scheduled-payment-done-note{color:#138451;font-weight:700}
+    .scheduled-payment-card .transaction-actions{margin-top:9px}
+    .scheduled-payment-card button:disabled{opacity:.65;cursor:default}
   </style>
-  <div class="cal-wrap">
-    <section class="calendar-panel">
-      <div class="cal-monthbar"><div class="cal-month-switch"><button type="button" data-cal-prev aria-label="আগের মাস"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><img class="cal-month-icon" src="${calendarIcon}" alt="ক্যালেন্ডার"><div class="cal-month-label"><strong>${monthNames[month-1]} ${year}</strong></div><button type="button" data-cal-next aria-label="পরের মাস"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><button type="button" class="cal-today" data-cal-today>আজ</button></div>
-      <div class="cal-week">${weekNames.map(x=>`<span>${x}</span>`).join('')}</div>
-      <div class="cal-grid">${dayMarkup}</div>
-      <div class="cal-footer"><div class="cal-legend"><span><i style="background:#159b45"></i>আয়</span><span><i style="background:#e34853"></i>ব্যয়</span><span><i style="background:#2787e9"></i>Fund</span></div><button type="button" class="cal-month-link" data-cal-month-summary>▥ মাসের সারাংশ</button></div>
-    </section>
-    <section class="calendar-panel" id="calDailySummary">
-      <div class="cal-date-head"><h3 class="cal-date-title"><img src="${calendarIcon}" alt="">${dateText(selected)} — দিনের হিসাব</h3><button type="button" class="cal-month-link" data-cal-month-summary>বিস্তারিত দেখুন ›</button></div>
-      <div class="cal-summary"><div class="income"><span class="cal-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cal-metric-copy"><small>আয়</small><b>+${money(dailyIncome)}</b></span></div><div class="expense"><span class="cal-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cal-metric-copy"><small>ব্যয়</small><b>−${money(dailyExpense)}</b></span></div><div class="net"><span class="cal-metric-icon">=</span><span class="cal-metric-copy"><small>অবশিষ্ট</small><b>${money(net)}</b></span></div></div>
-      <div class="cal-month-total" id="calMonthSummary"><div class="cal-month-total-head">মাসের শুরু থেকে (${dateText(monthStart)} – ${dateText(selected)})</div><div class="cal-month-metrics"><div><span class="cal-mini-icon income"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cal-mini-copy"><small>মোট আয়</small><b class="income">${money(monthIncome)}</b></span></div><div><span class="cal-mini-icon expense"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cal-mini-copy"><small>মোট ব্যয়</small><b class="expense">${money(monthExpense)}</b></span></div><div><span class="cal-mini-icon net">▰</span><span class="cal-mini-copy"><small>অবশিষ্ট</small><b class="net">${money(monthNet)}</b></span></div><div><span class="cal-mini-icon fund">⇄</span><span class="cal-mini-copy"><small>Fund</small><b class="fund">${money(monthFund)}</b></span></div></div></div>
-    </section>
-    <section class="calendar-panel"><h3 class="cal-date-title">নির্বাচিত দিনের লেনদেন (${dailyRows.length})</h3>${dailyMarkup||'<div class="cal-empty">এই দিনে কোনো লেনদেন নেই</div>'}</section>
-  </div>`,true);
-  $('pageContent')?.classList.add('calendar-premium-page');
+  <form class="entry-form" id="scheduledForm">
+    <label>পেমেন্টের নাম</label><input id="schTitle" required maxlength="100">
+    <label>পরিমাণ (₹)</label><input id="schAmount" type="number" min="0.01" step="0.01" required>
+    <label>তারিখ</label><input id="schDate" type="date" required value="${today()}">
+    <label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+    <label>অ্যাকাউন্ট</label><select id="schAccount"><option value="">পরে নির্বাচন করব</option>${accounts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${money(a.current_balance_paise)}</option>`).join('')}</select>
+    <label>পুনরাবৃত্তি</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বার্ষিক</option></select>
+    <label>নোট</label><textarea id="schNote" rows="2"></textarea>
+    <button class="save-btn">পেমেন্ট নির্ধারণ করুন</button>
+  </form>
+  <div class="section-heading"><h3>নির্ধারিত পেমেন্ট (${list.length})</h3></div>
+  <div class="transaction-list">${cards||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div>`,true);
 
-  const page = $('pageContent');
-  page?.querySelectorAll('[data-cal-date]').forEach(b=>{b.onclick=()=>{calendarSelectedDate=b.dataset.calDate;void calendarPage();};});
-  const moveCalendarMonth = (delta) => {
-    const base = new Date(year, month - 1 + delta, 1);
-    calendarViewMonth = `${base.getFullYear()}-${String(base.getMonth()+1).padStart(2,'0')}`;
-    calendarSelectedDate = `${calendarViewMonth}-01`;
-    void calendarPage();
+  $('scheduledForm').onsubmit=async e=>{
+    e.preventDefault();
+    const amount=toPaise($('schAmount').value);
+    const title=$('schTitle').value.trim();
+    const dueDate=$('schDate').value;
+    if(!title)return alert('পেমেন্টের নাম লিখুন।');
+    if(!amount||amount<=0)return alert('সঠিক পরিমাণ দিন।');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))return alert('সঠিক তারিখ নির্বাচন করুন।');
+    try{
+      await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[
+        title,amount,$('schCategory').value||null,$('schAccount').value||null,dueDate,$('schRepeat').value,$('schNote').value.trim()
+      ]);
+      await calendarPage();
+    }catch(error){console.error('Scheduled payment save error:',error);alert(`পেমেন্ট নির্ধারণ করা যায়নি। ${error?.message||''}`);}
   };
-  const prevButton = page?.querySelector('[data-cal-prev]');
-  const nextButton = page?.querySelector('[data-cal-next]');
-  const todayButton = page?.querySelector('[data-cal-today]');
-  if (prevButton) prevButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); moveCalendarMonth(-1); };
-  if (nextButton) nextButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); moveCalendarMonth(1); };
-  if (todayButton) todayButton.onclick = (event) => { event.preventDefault(); calendarViewMonth=today().slice(0,7);calendarSelectedDate=today();void calendarPage(); };
-  page?.querySelectorAll('[data-cal-month-summary]').forEach(button=>{button.onclick=()=>page.querySelector('#calMonthSummary')?.scrollIntoView({behavior:'smooth',block:'center'});});
-}
-
-
-/* Schedule Payment — independent from Calendar */
-let schedulePaymentFilter = 'upcoming';
-async function schedulePaymentsPage() {
-  const [list,cats,accounts]=await Promise.all([
-    rows(`SELECT s.*,c.name AS category_name,a.name AS account_name FROM scheduled_payments s LEFT JOIN categories c ON c.id=s.category_id LEFT JOIN accounts a ON a.id=s.account_id WHERE s.is_active=1 ORDER BY s.due_date,s.id`),
-    rows("SELECT * FROM categories WHERE category_type='expense' AND is_active=1 ORDER BY name"),
-    activeAccounts()
-  ]);
-  const repeatLabels={none:'একবার',weekly:'প্রতি সপ্তাহে',monthly:'প্রতি মাসে',yearly:'প্রতি বছর'};
-  const filtered=list.filter(x=>schedulePaymentFilter==='all'?true:schedulePaymentFilter==='paid'?Number(x.is_paid)===1:!Number(x.is_paid));
-  const accountOptions=accounts.map(a=>`<option value="${a.id}">${esc(a.name)} (${money(a.current_balance_paise)})</option>`).join('');
-  const catOptions=cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  const css=`.sp-page{display:grid;gap:8px;padding:3px 2px 12px;color:#102b5c}.sp-form{background:#fff;border:1px solid #dce7f7;border-radius:19px;padding:0 9px 9px;box-shadow:0 6px 16px #102b5c12;overflow:hidden}.sp-form-title{margin:0 -9px 8px;padding:9px 12px;background:linear-gradient(100deg,#0645a6,#0798df);color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;gap:10px}.sp-plus{display:inline-grid;place-items:center;width:21px;height:21px;flex:0 0 21px;border:2px solid currentColor;border-radius:50%;font-family:Arial,sans-serif;font-size:17px;line-height:1;font-weight:800;box-sizing:border-box}.sp-save{display:flex;align-items:center;justify-content:center;gap:10px}.sp-save .sp-plus{width:21px;height:21px;flex-basis:21px;font-size:17px}.sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 9px}.sp-field{display:grid;gap:3px;min-width:0}.sp-field label{font-size:11px;font-weight:950;color:#102b5c}.sp-field input,.sp-field select{width:100%;min-width:0;height:34px;padding:5px 8px;border:1px solid #aeb9c9;border-radius:9px;background:#fff;color:#172b4d;font-size:11px;font-weight:800;box-sizing:border-box}.sp-field.wide{grid-column:1/-1}.sp-save{width:100%;height:39px;margin-top:8px;border:0;border-radius:12px;background:linear-gradient(100deg,#0645b5,#073a9b);color:#fff;font-size:15px;font-weight:950}.sp-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.sp-tab{height:39px;border:1px solid #dce7f7;border-radius:11px;background:#fff;color:#344965;font-size:10px;font-weight:950;box-shadow:0 3px 8px #102b5c10}.sp-tab.active{background:linear-gradient(100deg,#0645b5,#078fe0);color:#fff}.sp-card{display:block;padding:8px 9px;margin:0 0 7px;background:#fff;border:1px solid #dce7f7;border-radius:14px;box-shadow:0 2px 7px #102b5c10}.sp-card-main{min-width:0}.sp-card-top{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(72px,.76fr);gap:8px;align-items:start}.sp-card-top>div{min-width:0}.sp-card-meta{font-size:10px;color:#52647d;font-weight:800;line-height:1.4;margin-top:3px}.sp-card-meta .sp-meta-line{display:flex;align-items:center;gap:4px;white-space:normal;overflow-wrap:anywhere}.sp-card-meta .sp-meta-symbol{width:15px;height:15px;flex:0 0 15px;display:inline-flex;align-items:center;justify-content:center;color:#526987}.sp-card-meta .sp-meta-symbol svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.sp-card-date{padding-left:7px;border-left:1px solid #e1e8f2}.sp-card-amount-wrap{padding-left:7px;border-left:1px solid #e1e8f2}.sp-card-amount-wrap .sp-card-meta{margin-top:0}.sp-card-amount{font-size:13px;font-weight:950;color:#13833d;white-space:nowrap;margin-top:4px;letter-spacing:-.2px}.sp-card-title{font-size:13px;font-weight:900;color:#102b5c;line-height:1.3;overflow-wrap:anywhere}.sp-card-meta{font-size:10px;color:#52647d;font-weight:800;line-height:1.35;margin-top:3px}.sp-card-date{font-size:10px;color:#52647d;font-weight:800;line-height:1.3}.sp-card-date strong{display:block;color:#102b5c;font-size:11px;font-weight:900;margin-top:3px;white-space:nowrap}.sp-card-amount{font-size:13px;font-weight:950;color:#13833d;white-space:nowrap;margin-top:3px}.sp-remind{display:inline-flex;margin-top:5px;padding:2px 6px;border-radius:20px;background:#edf5ff;border:1px solid #c5dcff;color:#164a8d;font-size:9px;font-weight:850}.sp-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:7px;padding-top:6px;border-top:1px solid #edf1f7}.sp-actions button{height:28px;min-width:0;padding:2px 10px;border-radius:9px;font-size:10px;font-weight:900;line-height:1.15;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.sp-paid{min-width:118px}.sp-del{min-width:68px}.sp-paid{border:1px solid #159b45;background:#e9f8ee;color:#087c37}.sp-del{border:1px solid #df5964;background:#fff0f0;color:#c83240}.sp-status{font-size:9px;font-weight:900;color:#087c37}.sp-amount-status{display:inline-flex;align-items:center;gap:3px;margin-top:4px;color:#087c37;font-size:9px;font-weight:900;white-space:nowrap}.sp-compact-actions{display:flex;align-items:center;gap:5px;margin-top:5px}.sp-state-tile,.sp-delete-tile{width:27px;height:25px;min-width:27px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}.sp-state-tile.paid{border:1px solid #159b45;background:#e8f7ef;color:#087c37}.sp-state-tile.pending{border:1px solid #df5964;background:#fff0f0;color:#c83240}.sp-delete-tile{border:1px solid #df5964;background:#fff;color:#c83240}.sp-state-tile svg,.sp-delete-tile svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}@media(max-width:360px){.sp-grid{gap:6px}.sp-field input,.sp-field select{font-size:10px}.sp-card{padding:7px}.sp-card-top{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(64px,.72fr);gap:5px}.sp-card-date,.sp-card-amount-wrap{padding-left:5px}.sp-actions button{font-size:9px;padding:2px 6px}.sp-paid{min-width:108px}.sp-del{min-width:62px}}`;
-  const iconFor=x=>/বিদ্যুৎ/.test(x.title)?['⚡','#fff2ce']: /ইন্টারনেট|wifi/i.test(x.title)?['📶','#eee4ff']:/ভাড়া|বাড়ি/.test(x.title)?['🏠','#e1f3ff']:['🧾','#eaf2ff'];
-  const cards=filtered.map(x=>{const paid=Number(x.is_paid)===1;const remind=(String(x.note||'').match(/রিমাইন্ডার:\s*(.+)/)?.[1]||'১ দিন আগে');const userEmoji=(String(x.title||'').match(/^\p{Extended_Pictographic}/u)||[])[0]||'';const cleanTitle=userEmoji?String(x.title).slice(userEmoji.length).trim():x.title;return `<article class="sp-card"><div class="sp-card-main"><div class="sp-card-top"><div><div class="sp-card-title">${userEmoji?`${userEmoji} `:''}${esc(cleanTitle)}</div><div class="sp-card-meta"><div class="sp-meta-line"><span class="sp-meta-symbol sp-repeat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 1M4 17l2 1a7 7 0 0 0 12.4-3"/></svg></span><span>${repeatLabels[x.repeat_type]||'একবার'}</span></div><div class="sp-meta-line"><span class="sp-meta-symbol sp-wallet-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h14a2 2 0 0 1 2 2V19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h13M3 9h14.5a2.5 2.5 0 0 1 0 5H17"/><path d="M17 11.5h.1"/></svg></span><span>${esc(x.account_name||'অ্যাকাউন্ট পরে নির্বাচন হবে')}</span></div></div></div><div class="sp-card-date"><div class="sp-card-meta">পরিশোধের তারিখ</div><strong>${dateText(x.due_date)}</strong><span class="sp-remind">🔔 ${esc(remind)}</span></div><div class="sp-card-amount-wrap"><div class="sp-card-meta">পরিমাণ</div><div class="sp-card-amount">${money(x.amount_paise)}</div>${schedulePaymentFilter==='paid'?'<div class="sp-amount-status">✓ পরিশোধিত</div>':schedulePaymentFilter==='all'?`<div class="sp-compact-actions"><span class="sp-state-tile ${paid?'paid':'pending'}" role="img" aria-label="${paid?'পরিশোধিত':'অপরিশোধিত'}">${paid?'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</span><button type="button" class="sp-delete-tile" data-sch-del="${x.id}" aria-label="মুছে দিন" title="মুছে দিন"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div>`:''}</div></div>${schedulePaymentFilter==='upcoming'?`<div class="sp-actions"><button class="sp-paid" data-sch-paid="${x.id}">✓ পরিশোধ নিশ্চিত</button><button class="sp-del" data-sch-del="${x.id}">মুছে দিন</button></div>`:''}</div></article>`}).join('');
-  render('Schedule Payment',`<style>${css}</style><section class="sp-page">
-    <form class="sp-form" id="scheduledForm"><h3 class="sp-form-title"><span>নতুন নির্ধারিত পেমেন্ট যোগ করুন</span></h3><div class="sp-grid">
-      <div class="sp-field"><label>বিল / পেমেন্টের নাম *</label><input id="schTitle" required maxlength="100" placeholder="যেমন: বিদ্যুৎ বিল"></div>
-      <div class="sp-field"><label>পরিমাণ (₹) *</label><input id="schAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
-      <div class="sp-field"><label>পরিশোধের তারিখ *</label><input id="schDate" type="date" required value="${today()}"></div>
-      <div class="sp-field"><label>পুনরাবৃত্তি *</label><select id="schRepeat"><option value="none">একবার</option><option value="weekly">প্রতি সপ্তাহে</option><option value="monthly" selected>প্রতি মাসে</option><option value="yearly">প্রতি বছর</option></select></div>
-      <div class="sp-field"><label>অ্যাকাউন্ট *</label><select id="schAccount" required><option value="">নির্বাচন করুন</option>${accountOptions}</select></div>
-      <div class="sp-field"><label>রিমাইন্ডার</label><select id="schReminder"><option value="1">১ দিন আগে</option><option value="3">৩ দিন আগে</option><option value="0">তারিখের দিন</option></select></div>
-      <div class="sp-field wide"><label>ক্যাটাগরি</label><select id="schCategory"><option value="">নির্বাচন করুন</option>${catOptions}</select></div>
-    </div><button class="sp-save" type="submit"><span class="sp-plus">＋</span><span>সংরক্ষণ করুন</span></button></form>
-    <div class="sp-tabs"><button class="sp-tab ${schedulePaymentFilter==='upcoming'?'active':''}" data-sp-filter="upcoming">▦ আসন্ন পেমেন্ট (${list.filter(x=>!Number(x.is_paid)).length})</button><button class="sp-tab ${schedulePaymentFilter==='paid'?'active':''}" data-sp-filter="paid">✓ পরিশোধিত (${list.filter(x=>Number(x.is_paid)).length})</button><button class="sp-tab ${schedulePaymentFilter==='all'?'active':''}" data-sp-filter="all">◷ সকল (${list.length})</button></div>
-    <div>${cards||emptyState('কোনো নির্ধারিত পেমেন্ট নেই')}</div></section>`,true);
-  $('scheduledForm').onsubmit=async e=>{e.preventDefault();const amount=toPaise($('schAmount').value);const title=$('schTitle').value.trim();const dueDate=$('schDate').value;const accountId=Number($('schAccount').value);if(!title||!amount||amount<=0||!accountId)return alert('প্রয়োজনীয় তথ্য সঠিকভাবে পূরণ করুন।');try{await run('INSERT INTO scheduled_payments(title,amount_paise,category_id,account_id,due_date,repeat_type,note) VALUES(?,?,?,?,?,?,?)',[title,amount,$('schCategory').value||null,accountId,dueDate,$('schRepeat').value,`রিমাইন্ডার: ${$('schReminder').value} দিন আগে`]);schedulePaymentFilter='upcoming';await schedulePaymentsPage();}catch(error){console.error(error);alert(`পেমেন্ট নির্ধারণ করা যায়নি। ${error?.message||''}`)}};
-  document.querySelectorAll('[data-sp-filter]').forEach(b=>b.onclick=()=>{schedulePaymentFilter=b.dataset.spFilter;schedulePaymentsPage();});
-  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{b.disabled=true;await markScheduledPaymentPaid(Number(b.dataset.schPaid));await schedulePaymentsPage();});
-  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{if(!confirm('এই নির্ধারিত পেমেন্টটি তালিকা থেকে সরাবেন? ইতিমধ্যে তৈরি Expense ও ব্যালেন্স অপরিবর্তিত থাকবে।'))return;await run('UPDATE scheduled_payments SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schDel)]);schedulePaymentsPage();});
+  document.querySelectorAll('[data-sch-paid]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    await markScheduledPaymentPaid(Number(b.dataset.schPaid));
+  });
+  document.querySelectorAll('[data-sch-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('এই নির্ধারিত পেমেন্টটি তালিকা থেকে সরাবেন? ইতিমধ্যে তৈরি হওয়া Expense লেনদেন ও অ্যাকাউন্টের হিসাব অপরিবর্তিত থাকবে।'))return;
+    try{
+      await run('UPDATE scheduled_payments SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?',[Number(b.dataset.schDel)]);
+      await calendarPage();
+    }catch(error){console.error('Scheduled payment delete error:',error);alert(`পেমেন্ট সরানো যায়নি। ${error?.message||''}`);}
+  });
 }
 
 /* Savings & Goals */
@@ -3959,7 +3639,7 @@ async function marketPriceListPage() {
   const items = await rows('SELECT * FROM market_price_items ORDER BY item_name COLLATE NOCASE');
   const unitOptions = Object.entries(marketPriceUnitNames)
     .map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
-  render('বাজার তালিকা', `
+  render('বাজারের দাম', `
     <section class="market-price-page">
       <div class="market-price-tools">
         <label class="market-price-search"><span aria-hidden="true">⌕</span><input id="marketPriceSearch" type="search" placeholder="পণ্যের নাম খুঁজুন..." autocomplete="off"></label>
@@ -4088,7 +3768,7 @@ function marketBindEnglishInputs(root=document) {
 function marketBack(action) { marketBackAction=action; }
 async function shoppingPage() {
   const stores=await rows('SELECT * FROM market_stores WHERE is_active=1 ORDER BY name COLLATE NOCASE');
-  render('বাজার হিসাব', `<section class="market-v2">
+  render('বাজার তালিকা', `<section class="market-v2">
     <form id="marketStoreForm" class="market-add-store"><input id="marketStoreName" maxlength="80" required placeholder="নতুন দোকানের নাম লিখুন"><button type="submit">＋ দোকান যোগ</button></form>
     <div class="market-store-list">${stores.map(st=>`<div class="market-store-manage"><button type="button" class="market-store-row" data-market-store="${st.id}"><span>${esc(st.name)}</span><b>›</b></button><button type="button" class="market-mini-action" data-store-edit="${st.id}">সম্পাদনা</button><button type="button" class="market-mini-action danger" data-store-archive="${st.id}">আর্কাইভ</button></div>`).join('')||'<div class="market-empty-v2">এখনও কোনো দোকান যোগ করা হয়নি।</div>'}</div>
   </section>`,true,true,'shopping');
@@ -4148,11 +3828,6 @@ async function marketSessionPage(sessionId) {
       const freshItems=await rows('SELECT * FROM market_items WHERE session_id=?',[sessionId]);const amount=freshItems.reduce((sum,i)=>sum+Number(i.total_paise||0),0);if(amount<=0){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('বাজারের মোট টাকা শূন্য।');}
       const accountId=Number($('marketFinishAccount').value),categoryId=Number($('marketFinishCategory').value)||null;
       const account=await first('SELECT * FROM accounts WHERE id=? AND is_active=1',[accountId]);if(!account){marketCompletionBusy=false;if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');}
-      if(Number(account.current_balance_paise||0)<amount) {
-        marketCompletionBusy=false;
-        if(finishButton){finishButton.disabled=false;finishButton.textContent='নিশ্চিত করে খরচ যোগ করুন';}
-        return alert(`এই অ্যাকাউন্টে পর্যাপ্ত ব্যালান্স নেই।\nবাজারের মোট: ${money(amount)}\nবর্তমান ব্যালান্স: ${money(account.current_balance_paise)}`);
-      }
       let marketTransactionStarted=false;
       try {
         // Capacitor SQLite may retain an unfinished transaction after an interrupted
@@ -4639,181 +4314,12 @@ async function reportsPage() {
 
 
 
-/* মাসভিত্তিক স্বয়ংক্রিয় সঞ্চয়ের ইতিহাস — শুধুমাত্র আয়/ব্যয়ের লেনদেন থেকে গণনা */
-async function savingsHistoryPage(selectedMonth = today().slice(0,7), overviewMode = 'dates') {
-  const month = /^\d{4}-\d{2}$/.test(selectedMonth) ? selectedMonth : today().slice(0,7);
-  const [dailyRows, totals] = await Promise.all([
-    rows(`SELECT transaction_date AS day,
-      SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END) AS income_paise,
-      SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END) AS expense_paise
-      FROM transactions WHERE is_deleted=0 AND substr(transaction_date,1,7)=?
-      AND transaction_type IN ('income','expense')
-      GROUP BY transaction_date ORDER BY transaction_date ASC`, [month]),
-    first(`SELECT
-      COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END),0) AS income_paise,
-      COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END),0) AS expense_paise
-      FROM transactions WHERE is_deleted=0 AND substr(transaction_date,1,7)=?
-      AND transaction_type IN ('income','expense')`, [month])
-  ]);
-  const fmt = value => '₹' + (Number(value||0)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const dateLabel = value => { const [y,m,d]=String(value).slice(0,10).split('-'); return `${d}/${m}/${y}`; };
-  let running = 0;
-  const history = dailyRows.map(r => {
-    const income = Number(r.income_paise||0), expense = Number(r.expense_paise||0);
-    running += income-expense;
-    return {...r,income,expense,balance:running};
-  });
-  const incomeTotal=Number(totals?.income_paise||0), expenseTotal=Number(totals?.expense_paise||0), net=incomeTotal-expenseTotal;
-  const max=Math.max(1,...history.map(r=>Math.abs(r.balance)));
-  const chartW=380, chartH=238, padX=58, padY=30;
-  const chartMax=Math.max(1000,Math.ceil(Math.max(0,...history.map(r=>r.balance/100))/1000)*1000);
-  const chartTicks=[0,.25,.5,.75,1];
-  const chartPoints=history.map((r,i)=>{
-    const plotLeft=padX+30, plotRight=chartW-48;
-    const x=history.length<=1?(plotLeft+plotRight)/2:plotLeft+i*(plotRight-plotLeft)/(history.length-1);
-    const y=chartH-padY-(Math.max(0,r.balance/100)/chartMax)*(chartH-2*padY);
-    return {x,y,r};
-  });
-  const chartLine=chartPoints.map(p=>`${p.x},${p.y}`).join(' ');
-  const chartArea=chartPoints.length?`${chartPoints[0].x},${chartH-padY} ${chartLine} ${chartPoints[chartPoints.length-1].x},${chartH-padY}`:'';
-  const chart = chartPoints.length ? `
-    <div class="savings-chart-wrap">
-      <svg class="savings-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="তারিখ অনুযায়ী অবশিষ্টের রেখাচিত্র">
-        <defs><linearGradient id="savingsChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#16a05c" stop-opacity=".32"/><stop offset="100%" stop-color="#16a05c" stop-opacity=".04"/></linearGradient></defs>
-        ${chartTicks.map(v=>`<line x1="${padX}" x2="${chartW}" y1="${padY+v*(chartH-2*padY)}" y2="${padY+v*(chartH-2*padY)}" stroke="#dfe6f0" stroke-width="1.2"/><text x="${padX-9}" y="${padY+v*(chartH-2*padY)+4}" text-anchor="end" font-size="11" font-weight="800" fill="#344b6c">${Math.round(chartMax*(1-v)).toLocaleString('en-IN')}</text>`).join('')}
-        <polygon points="${chartArea}" fill="url(#savingsChartFill)"/>
-        <polyline points="${chartLine}" fill="none" stroke="#159b65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        ${chartPoints.map((p,i)=>{const labelY=Math.max(20,p.y-19);const labelX=Math.max(48,Math.min(chartW-48,p.x));return `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#159b65" stroke="#fff" stroke-width="2.5"/><rect x="${labelX-39}" y="${labelY-15}" width="78" height="23" rx="8" fill="#fff" stroke="${i===0?'#159b65':'#1769d2'}" stroke-width="1.2"/><text x="${labelX}" y="${labelY+1}" text-anchor="middle" font-size="10" font-weight="950" fill="${i===0?'#08783d':'#1454a2'}">${fmt(p.r.balance)}</text>`}).join('')}
-      </svg>
-      <div class="savings-chart-labels">${chartPoints.map(p=>`<span>${dateLabel(p.r.day).slice(0,5)}</span>`).join('')}</div>
-    </div>` : `<div class="savings-history-empty">সঞ্চয়ের রেখাচিত্র দেখানোর মতো তথ্য নেই।</div>`;
-  const overview = overviewMode==='compare' ? `
-    <div class="savings-compare-grid">
-      <div class="savings-overview-card income"><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div>
-      <div class="savings-overview-card expense"><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div>
-    </div>
-    <div class="savings-compare-bars">
-      <div><span>আয়</span><i><b class="income-bar" style="width:${incomeTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(incomeTotal)}</strong></div>
-      <div><span>ব্যয়</span><i><b class="expense-bar" style="width:${expenseTotal/Math.max(1,incomeTotal,expenseTotal)*100}%"></b></i><strong>${fmt(expenseTotal)}</strong></div>
-    </div>` : `
-    <div class="savings-compare-grid savings-compare-three">
-      <div class="savings-overview-card income"><span class="overview-icon">↑</span><div><small>মোট আয়</small><strong>${fmt(incomeTotal)}</strong></div></div>
-      <div class="savings-overview-card expense"><span class="overview-icon">↓</span><div><small>মোট ব্যয়</small><strong>${fmt(expenseTotal)}</strong></div></div>
-      <div class="savings-overview-card balance"><span class="overview-icon">=</span><div><small>মোট অবশিষ্ট</small><strong>${fmt(net)}</strong></div></div>
-    </div>
-    <div class="savings-formula">হিসাব: <b class="plus">${fmt(incomeTotal)}</b> − <b class="minus">${fmt(expenseTotal)}</b> = <b class="result">${fmt(net)}</b></div>
-    ${chart}`;
-  render('এই মাসের সঞ্চয়', `
-    <style>
-      .savings-history-page{display:grid;gap:9px;padding-bottom:calc(120px + env(safe-area-inset-bottom));min-width:0}
-      .savings-month-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#fff;border:1px solid #dce6f5;border-radius:14px;box-shadow:0 3px 10px #183c700c;color:#102b5c;font-weight:900}
-      .savings-month-picker input{border:0;background:transparent;color:#102b5c;font:inherit;font-size:14px;min-width:0;max-width:58%}
-      .savings-history-heading{font-size:16px;font-weight:950;color:#102b5c;margin:4px 2px}
-      .savings-history-table{background:#fff;border:1px solid #dce6f5;border-radius:14px;overflow:hidden;box-shadow:0 3px 10px #183c700c;min-width:0}
-      .savings-history-grid{display:grid;grid-template-columns:minmax(0,1.28fr) repeat(3,minmax(0,.92fr));align-items:center;gap:3px;padding:15px 7px;border-bottom:1px solid #edf1f7;text-align:right;font-size:clamp(10px,2.85vw,14px);font-weight:950;font-variant-numeric:tabular-nums}
-      .savings-history-grid>*:first-child{text-align:left;min-width:0}.savings-history-grid>span{min-width:0;white-space:nowrap}
-      .savings-history-grid.header{background:#eaf2ff;color:#173b70;font-size:clamp(9px,2.55vw,12px);font-weight:950;padding:13px 7px}
-      .savings-history-grid .date{color:#243b60;font-weight:950;white-space:nowrap;display:flex;align-items:center;gap:5px;font-size:clamp(9px,2.65vw,13px)}.savings-history-grid .date svg{width:17px;height:17px;flex:none;color:#1454a2;stroke:currentColor;stroke-width:2.5;fill:none}
-      .savings-history-grid .income{color:#08783d;font-weight:950;white-space:nowrap}.savings-history-grid .expense{color:#c42d38;font-weight:950;white-space:nowrap}.savings-history-grid .balance{color:#1454a2;font-weight:950;white-space:nowrap}
-      .savings-overview{background:#fff;border:1px solid #dce6f5;border-radius:18px;padding:14px 16px;box-shadow:0 3px 10px #183c700c;display:grid;gap:11px;min-width:0}
-      .savings-overview-title{font-size:23px;font-weight:950;color:#102b5c}
-      .savings-overview select{width:100%;height:44px;min-height:44px;padding:0 12px;border:1px solid #cbd8ec;border-radius:11px;background:#fff;color:#102b5c;font-weight:950;font-size:clamp(13px,3.4vw,16px);line-height:1.2;outline:none;box-shadow:none}.savings-overview select:focus{border-color:#cbd8ec;box-shadow:none}
-      .savings-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-      .savings-compare-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-      .savings-overview-card{min-width:0;padding:7px 5px;border-radius:12px;background:#eff8f1;display:flex;align-items:center;gap:4px;overflow:hidden}
-      .savings-overview-card .overview-icon{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#d5f5df;color:#159b55;font-size:19px;font-weight:950;line-height:1}
-      .savings-overview-card.expense .overview-icon{background:#ffe0e3;color:#d83d48}
-      .savings-overview-card.balance .overview-icon{background:#d8eaff;color:#1762bb}
-      .savings-overview-card>div{min-width:0;flex:1 1 auto}.savings-overview-card small{display:block;font-size:clamp(9px,2.45vw,12px);font-weight:950;color:#344b6c;white-space:nowrap;overflow:hidden;text-overflow:clip}
-      .savings-overview-card strong{display:block;margin-top:5px;font-size:clamp(9px,2.55vw,13px);line-height:1.2;font-weight:950;white-space:nowrap;overflow:visible;letter-spacing:-.25px;color:#08783d}
-      .savings-formula{padding:13px 7px;border-radius:14px;background:#e8f1ff;color:#102b5c;text-align:center;font-size:clamp(10px,2.8vw,15px);font-weight:950;white-space:nowrap;letter-spacing:-.2px;overflow:hidden}
-      .savings-formula .plus{color:#08783d}.savings-formula .minus{color:#c42d38}.savings-formula .result{color:#1454a2}
-      .savings-overview-card.expense{background:#fff0f1}.savings-overview-card.expense strong{color:#c42d38}
-      .savings-overview-card.balance{background:#e8f2ff}.savings-overview-card.balance strong{color:#1454a2}
-      .savings-compare-bars{display:grid;gap:13px}
-      .savings-compare-bars>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px;font-weight:850;color:#344b6c}
-      .savings-compare-bars i{height:9px;border-radius:9px;background:#edf1f7;overflow:hidden}
-      .savings-compare-bars b{display:block;height:100%;border-radius:9px;background:#16a05c}
-      .savings-compare-bars b.expense-bar{background:#df5963}
-      .savings-compare-bars strong{font-size:11px;color:#123f83;font-weight:950;font-variant-numeric:tabular-nums}
-      .savings-chart-wrap{padding:12px 2px 16px;min-height:250px}
-      .savings-chart{display:block;width:100%;height:auto;overflow:visible;max-height:none}
-      .savings-chart-labels{display:flex;justify-content:space-between;gap:4px;padding:4px 2px 0;color:#243b60;font-size:clamp(11px,2.9vw,14px);font-weight:950}
-      .savings-history-empty{padding:18px;text-align:center;color:#748197;font-size:12px}
-      @media(max-width:390px){.savings-overview select{height:42px;min-height:42px;padding:0 10px;font-size:13px}.savings-overview{padding:14px 10px}.savings-compare-three{gap:5px}.savings-overview-card{padding:6px 4px;gap:3px}.savings-overview-card .overview-icon{flex-basis:22px;width:22px;height:22px;font-size:17px}.savings-overview-card small{font-size:9px}.savings-overview-card strong{font-size:clamp(8.5px,2.35vw,10px);letter-spacing:-.35px}.savings-history-grid{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.9fr));gap:2px;padding-left:6px;padding-right:6px;font-size:clamp(9px,2.55vw,11px)}.savings-history-grid.header{font-size:clamp(8px,2.25vw,10px)}.savings-history-grid .date{font-size:clamp(8.5px,2.4vw,10px);gap:3px}.savings-history-grid .date svg{width:15px;height:15px}.savings-formula{font-size:clamp(9px,2.55vw,11px);padding:12px 4px}}
-    </style>
-    <div class="savings-history-page">
-      <label class="savings-month-picker"><span>▦ মাস নির্বাচন</span><input id="savingsMonth" type="month" value="${month}"></label>
-      <div class="savings-history-table">
-        ${history.length ? `<div class="savings-history-grid header"><span>তারিখ</span><span>আয় (₹)</span><span>ব্যয় (₹)</span><span>অবশিষ্ট (₹)</span></div>` + history.slice().reverse().map(r=>`<div class="savings-history-grid"><span class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h2M12 14h2M7 18h2M12 18h2"/></svg>${dateLabel(r.day)}</span><span class="income">+ ${fmt(r.income)}</span><span class="expense">− ${fmt(r.expense)}</span><span class="balance">${fmt(r.balance)}</span></div>`).join('') : `<div class="savings-history-empty">এই মাসে কোনো আয় বা ব্যয়ের লেনদেন নেই।</div>`}
-      </div>
-      <section class="savings-overview">
-        <select id="savingsOverviewMode" aria-label="Overview নির্বাচন">
-          <option value="dates" ${overviewMode==='dates'?'selected':''}>তারিখ অনুযায়ী Overview</option>
-          <option value="compare" ${overviewMode==='compare'?'selected':''}>আয়-ব্যয়ের তুলনা</option>
-        </select>
-        ${overview}
-      </section>
-    </div>
-  `, true, true, 'savingsHistory');
-  $('savingsMonth')?.addEventListener('change', e=>savingsHistoryPage(e.target.value,overviewMode));
-  $('savingsOverviewMode')?.addEventListener('change', e=>savingsHistoryPage(month,e.target.value));
-}
-
-/* হোমপেজের মাসিক আয়/ব্যয়ের জন্য আলাদা ইতিহাস — সাধারণ লেনদেন পেজের ফিল্টার অক্ষত থাকে */
-async function monthTypeHistoryPage(type) {
-  const isIncome = type === 'income';
-  const month = today().slice(0,7);
-  const label = isIncome ? 'এই মাসের আয়' : 'এই মাসের ব্যয়';
-  const data = await rows(`SELECT t.*,a.name AS account_name,c.name AS category_name,fm.name AS member_name
-    FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id
-    LEFT JOIN categories c ON c.id=t.category_id LEFT JOIN family_members fm ON fm.id=t.member_id
-    WHERE t.is_deleted=0 AND t.transaction_type=? AND substr(t.transaction_date,1,7)=?
-    ORDER BY t.transaction_date DESC,t.id DESC`, [type, month]);
-  const total = data.reduce((sum,t)=>sum+Number(t.amount_paise||0),0);
-  const groups = {};
-  data.forEach(t=>{const d=String(t.transaction_date||'').slice(0,10);(groups[d] ||= []).push(t);});
-  const monthName = new Intl.DateTimeFormat('bn-IN',{month:'long',year:'numeric'}).format(new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
-  const renderRow = t => `
-    <article class="tx-item ${type}">
-      <button type="button" class="tx-main" data-month-detail="${t.id}">
-        <span class="tx-icon ${type}">${isIncome?'↙':'↗'}</span>
-        <span class="tx-copy"><strong>${esc(t.title || t.category_name || (isIncome?'আয়':'ব্যয়'))}</strong><small>${esc(t.category_name||'অন্যান্য')} · ${esc(t.account_name||'অ্যাকাউন্ট')}${t.member_name?' · '+esc(t.member_name):''}</small></span>
-        <span class="tx-amount ${type}">${isIncome?'+':'−'}${money(t.amount_paise)}</span><span class="tx-chevron">›</span>
-      </button>
-      <div class="tx-detail" id="month-detail-${t.id}" hidden>
-        <div><span>ধরন</span><b>${isIncome?'আয়':'ব্যয়'}</b></div><div><span>তারিখ</span><b>${dateText(t.transaction_date)}</b></div>
-        <div><span>ক্যাটাগরি</span><b>${esc(t.category_name||'অন্যান্য')}</b></div><div><span>অ্যাকাউন্ট</span><b>${esc(t.account_name||'—')}</b></div>
-        ${t.member_name?`<div><span>পরিবারের সদস্য</span><b>${esc(t.member_name)}</b></div>`:''}<div><span>নোট</span><b>${esc(t.note||'নেই')}</b></div>
-        <div class="tx-actions"><button data-month-edit="${t.id}">সম্পাদনা</button><button class="danger-action" data-month-delete="${t.id}">মুছুন</button></div>
-      </div>
-    </article>`;
-  render(label, `
-    <style>
-      .month-history{display:grid;gap:11px;padding-bottom:18px}.month-history-summary{padding:13px 15px;border-radius:14px;background:${isIncome?'linear-gradient(135deg,#d8ffe5,#a8f0c1)':'linear-gradient(135deg,#ffe0e2,#ffc3cb)'};color:${isIncome?'#087542':'#b72e42'};display:flex;justify-content:space-between;align-items:center;gap:8px}
-      .month-history-summary small{display:block;font-size:11px;font-weight:850}.month-history-summary strong{display:block;margin-top:4px;font-size:20px;font-weight:950}.month-history-date{display:flex;justify-content:space-between;align-items:center;color:#173a6c;font-size:12px;font-weight:950;margin:3px 0 5px}.month-history-date small{color:#70819a;font-size:10px;font-weight:800}
-      .month-history-empty{padding:24px 12px;text-align:center;border:1px dashed #cbd9ec;border-radius:13px;background:#fff;color:#6b7e98;font-size:12px;font-weight:800}
-      .tx-item{margin-bottom:6px;border:1px solid #e4ecf7;border-radius:13px;background:#fff;box-shadow:0 2px 8px #173d700c;overflow:hidden}.tx-main{display:flex;align-items:center;gap:8px;width:100%;padding:9px 8px;border:0;background:transparent;text-align:left}.tx-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;font-size:19px;font-weight:950}.tx-icon.income{background:#e0f8e9;color:#0a8b50}.tx-icon.expense{background:#fff0e9;color:#d45b42}.tx-copy{flex:1;min-width:0}.tx-copy strong{display:block;color:#122f59;font-size:12px;font-weight:950;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx-copy small{display:block;margin-top:3px;color:#6c7f99;font-size:9px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx-amount{flex:none;font-size:11px;font-weight:950;white-space:nowrap}.tx-amount.income{color:#07834b}.tx-amount.expense{color:#c83d4e}.tx-chevron{color:#8293aa;font-size:22px}.tx-detail{padding:8px 10px;border-top:1px solid #edf2f8;background:#f8fbff}.tx-detail[hidden]{display:none}.tx-detail>div:not(.tx-actions){display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:10px}.tx-detail span{color:#71829a}.tx-detail b{color:#1a365e;text-align:right}.tx-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:7px}.tx-actions button{border:0;border-radius:8px;padding:6px 10px;background:#e6efff;color:#164b96;font-size:10px;font-weight:900}.tx-actions .danger-action{background:#ffeaec;color:#bd3447}
-    </style>
-    <section class="month-history">
-      <div class="month-history-summary"><div><small>${label} · ${esc(monthName)}</small><strong>${money(total)}</strong></div><b>${data.length} টি লেনদেন</b></div>
-      ${Object.keys(groups).length ? Object.entries(groups).map(([date,items])=>`<section><div class="month-history-date"><span>${dateText(date)}</span><small>${items.length} টি লেনদেন</small></div>${items.map(renderRow).join('')}</section>`).join('') : `<div class="month-history-empty">এই মাসে কোনো ${isIncome?'আয়ের':'ব্যয়ের'} লেনদেন নেই।</div>`}
-    </section>
-  `, true, true, isIncome ? 'monthIncome' : 'monthExpense');
-  document.querySelectorAll('[data-month-detail]').forEach(b=>b.addEventListener('click',()=>{const el=$(`month-detail-${b.dataset.monthDetail}`);if(el)el.hidden=!el.hidden;}));
-  document.querySelectorAll('[data-month-edit]').forEach(b=>b.addEventListener('click',()=>editTransaction(Number(b.dataset.monthEdit))));
-  document.querySelectorAll('[data-month-delete]').forEach(b=>b.addEventListener('click',()=>deleteTransaction(Number(b.dataset.monthDelete))));
-}
-
 /* নেভিগেশন */
 function openPage(page) {
   if(page==='home')homePage();
   else if(page==='transactions')transactionsPage();
   else if(page==='more')morePage();
   else if(page==='accounts')accountsPage();
-  else if(page==='cashHistory'||page==='bankHistory')accountHistoryPage(page);
-  else if(page==='savingsHistory')savingsHistoryPage();
-  else if(page==='monthIncome'||page==='monthExpense')monthTypeHistoryPage(page==='monthIncome'?'income':'expense');
   else if(page==='transfer')transferPage();
   else if(page==='recycle')recycleBinPage();
   else if(page==='backup')backupPage();
@@ -4822,7 +4328,6 @@ function openPage(page) {
   else if(page==='reminders')remindersPage();
   else if(page==='categories')categoriesPage();
   else if(page==='calendar')calendarPage();
-  else if(page==='schedulePayments')schedulePaymentsPage();
   else if(page==='shopping')shoppingPage();
   else if(page==='marketPrices')marketPriceListPage();
   else if(page==='goals')goalsPage();
@@ -4834,89 +4339,113 @@ function openPage(page) {
   else if(page==='budgetHistory')budgetHistoryPage({ rows, render, money, today, esc });
   else if(page==='reports')reportsPage();
   else if(page==='debts')debtsPage();
-  else if(page==='debtAdd')debtAddPage();
-  else if(page.startsWith('debtDetail:'))debtDetailPage(Number(page.split(':')[1]));
 }
 
 
 /* ================= DEBT MANAGER ================= */
 
-let debtPhoneColumnReady = false;
-async function ensureDebtPhoneColumn() {
-  if (debtPhoneColumnReady) return;
-  try {
-    await run('ALTER TABLE debts ADD COLUMN phone TEXT', []);
-  } catch (error) {
-    // Existing installations already have this column; keep all old data intact.
-    if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error;
-  }
-  debtPhoneColumnReady = true;
-}
+async function debtsPage() {
+  const [debts, accounts] = await Promise.all([
+    rows('SELECT * FROM debts ORDER BY id DESC'),
+    activeAccounts()
+  ]);
 
-async function debtAddPage() {
-  await ensureDebtPhoneColumn();
-  const accounts = await activeAccounts();
+  const totalGiven = debts
+    .filter(d => d.debt_type === 'given')
+    .reduce((sum, d) => sum + Number(d.remaining_paise || 0), 0);
+  const totalTaken = debts
+    .filter(d => d.debt_type === 'taken')
+    .reduce((sum, d) => sum + Number(d.remaining_paise || 0), 0);
+
   const accountOptions = accounts.map(a =>
     `<option value="${Number(a.id)}">${esc(a.name)} — ${money(a.current_balance_paise)}</option>`
   ).join('');
 
-  render('নতুন ধার সংগ্রহ করুন', `
-    <section class="entry-form debt-add-form" style="padding:12px!important;margin:0 0 14px">
-      <style>
-        /* Compact debt form controls; keep the optional note field unchanged. */
-        .debt-add-form label { margin:6px 0 3px!important; font-size:14px; line-height:1.25; }
-        .debt-add-form input,
-        .debt-add-form select { min-height:44px!important; height:44px!important; padding:8px 10px!important; margin-bottom:3px!important; border-radius:11px!important; font-size:14px!important; }
-        .debt-add-form textarea { min-height:112px; padding:12px!important; margin-bottom:8px!important; }
-        .debt-add-form .debt-add-grid { row-gap:5px!important; column-gap:10px!important; }
-        .debt-add-form #debtSaveButton { min-height:48px; padding:10px 12px!important; margin-top:8px!important; border-radius:12px!important; }
-      </style>
-      <div class="debt-add-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px">
-        <div style="min-width:0">
-          <label for="debtType">ধরন</label>
-          <select id="debtType" required style="width:100%;min-width:0">
-            <option value="given">আমি ধার দিয়েছি</option>
-            <option value="taken">আমি ধার নিয়েছি</option>
-          </select>
-        </div>
-        <div style="min-width:0">
-          <label for="debtPerson">ব্যক্তির নাম</label>
-          <input id="debtPerson" maxlength="80" required placeholder="নাম লিখুন" style="width:100%;min-width:0">
-        </div>
-        <div style="min-width:0">
-          <label for="debtPhone">ফোন নম্বর (ঐচ্ছিক)</label>
-          <input id="debtPhone" type="tel" inputmode="tel" maxlength="20" placeholder="মোবাইল নম্বর" style="width:100%;min-width:0">
-        </div>
-        <div style="min-width:0">
-          <label for="debtAmount">টাকার পরিমাণ (₹)</label>
-          <input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="যেমন 500" style="width:100%;min-width:0">
-        </div>
-        <div style="min-width:0">
-          <label for="debtAccount">অ্যাকাউন্ট</label>
-          <select id="debtAccount" required style="width:100%;min-width:0">
-            ${accountOptions || '<option value="">আগে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন</option>'}
-          </select>
-        </div>
-        <div style="min-width:0">
-          <label for="debtDate">তারিখ</label>
-          <input id="debtDate" type="date" value="${today()}" required style="width:100%;min-width:0">
-        </div>
-        <div style="min-width:0">
-          <label for="debtDueDate">ফেরতের শেষ তারিখ</label>
-          <input id="debtDueDate" type="date" style="width:100%;min-width:0">
-        </div>
-        <div style="grid-column:1/-1;min-width:0">
-          <label for="debtNote">নোট (ঐচ্ছিক)</label>
-          <textarea id="debtNote" rows="2" maxlength="500" placeholder="প্রয়োজনীয় তথ্য" style="width:100%;min-width:0"></textarea>
-        </div>
+  render('ধার-দেনা', `
+    <section class="summary-grid" style="margin-bottom:12px">
+      <div class="summary-card income">
+        <span>আমি পাব</span>
+        <h2>${money(totalGiven)}</h2>
+        <small>অন্যের কাছে পাওনা</small>
       </div>
-      <button class="save-btn" id="debtSaveButton" type="button" style="width:100%;margin-top:12px" ${accounts.length ? '' : 'disabled'}>✓ ধার সংরক্ষণ করুন</button>
+      <div class="summary-card expense">
+        <span>আমার দিতে হবে</span>
+        <h2>${money(totalTaken)}</h2>
+        <small>অন্যের কাছে দেনা</small>
+      </div>
     </section>
-  `, true, false, 'debtAdd');
 
-  $('debtSaveButton')?.addEventListener('click', async buttonEvent => {
+    <form class="entry-form" id="debtForm">
+      <h3>নতুন ধার-দেনা যোগ করুন</h3>
+
+      <label for="debtType">ধরন</label>
+      <select id="debtType" required>
+        <option value="given">আমি ধার দিয়েছি — টাকা পাব</option>
+        <option value="taken">আমি ধার নিয়েছি — টাকা দেব</option>
+      </select>
+
+      <label for="debtPerson">ব্যক্তির নাম</label>
+      <input id="debtPerson" maxlength="80" required placeholder="ব্যক্তির নাম লিখুন">
+
+      <label for="debtAmount">টাকার পরিমাণ (₹)</label>
+      <input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="যেমন 500">
+
+      <label for="debtAccount">কোন অ্যাকাউন্ট থেকে / কোন অ্যাকাউন্টে টাকা গেছে?</label>
+      <select id="debtAccount" required>
+        ${accountOptions || '<option value="">আগে একটি সক্রিয় অ্যাকাউন্ট তৈরি করুন</option>'}
+      </select>
+
+      <label for="debtDate">তারিখ</label>
+      <input id="debtDate" type="date" value="${today()}" required>
+
+      <label for="debtDueDate">ফেরতের শেষ তারিখ (ঐচ্ছিক)</label>
+      <input id="debtDueDate" type="date">
+
+      <label for="debtNote">নোট (ঐচ্ছিক)</label>
+      <textarea id="debtNote" rows="2" maxlength="500" placeholder="প্রয়োজনীয় তথ্য"></textarea>
+
+      <button class="save-btn" type="submit" ${accounts.length ? '' : 'disabled'}>ধার সংরক্ষণ করুন</button>
+    </form>
+
+    <section class="section">
+      <div class="section-heading"><h3>ধার-দেনার তালিকা</h3></div>
+      <div class="transaction-list">
+        ${debts.map(d => {
+          const given = d.debt_type === 'given';
+          const remaining = Number(d.remaining_paise || 0);
+          const settled = remaining <= 0;
+          return `
+            <article class="transaction-card">
+              <div class="transaction-card-main">
+                <div class="transaction-card-icon ${given ? 'income' : 'expense'}">${given ? '↗' : '↙'}</div>
+                <div class="transaction-card-info">
+                  <strong>${esc(d.person_name)}</strong>
+                  <small>${given ? 'আমি ধার দিয়েছি · টাকা পাব' : 'আমি ধার নিয়েছি · টাকা দেব'}</small>
+                </div>
+                <strong class="transaction-amount ${given ? 'income' : 'expense'}">${money(remaining)}</strong>
+              </div>
+              <div class="transaction-note">
+                মূল টাকা: ${money(d.principal_paise)}
+                ${d.due_date ? ` · শেষ তারিখ: ${dateText(d.due_date)}` : ''}
+              </div>
+              ${d.note ? `<p class="transaction-note">${esc(d.note)}</p>` : ''}
+              <div class="transaction-actions">
+                ${settled
+                  ? '<span style="color:#159b65;font-weight:800;font-size:11px">সম্পূর্ণ পরিশোধ হয়েছে</span>'
+                  : `<button type="button" data-debt-pay="${Number(d.id)}">ফেরত / পরিশোধ</button>`}
+                <button type="button" class="danger-action" data-debt-delete="${Number(d.id)}">রেকর্ড মুছুন</button>
+              </div>
+            </article>
+          `;
+        }).join('') || emptyState('এখনো কোনো ধার-দেনা নেই', 'উপরের ফর্ম থেকে নতুন ধার-দেনা যোগ করুন।')}
+      </div>
+    </section>
+  `, true);
+
+  $('debtForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+
     const person = $('debtPerson')?.value.trim() || '';
-    const phone = $('debtPhone')?.value.trim() || '';
     const amount = toPaise($('debtAmount')?.value);
     const type = $('debtType')?.value;
     const accountId = Number($('debtAccount')?.value);
@@ -4927,154 +4456,160 @@ async function debtAddPage() {
     if (!person) return alert('ব্যক্তির নাম লিখুন।');
     if (amount === null || amount <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন।');
     if (!['given', 'taken'].includes(type)) return alert('ধার নেওয়া বা দেওয়ার ধরন নির্বাচন করুন।');
-    if (!date) return alert('তারিখ নির্বাচন করুন।');
-    if (dueDate && dueDate < date) return alert('ফেরতের শেষ তারিখ ধার নেওয়া/দেওয়ার তারিখের আগে হতে পারবে না।');
 
-    const account = await first('SELECT * FROM accounts WHERE id=? AND is_active=1', [accountId]);
+    const account = await first(
+      'SELECT * FROM accounts WHERE id=? AND is_active=1',
+      [accountId]
+    );
     if (!account) return alert('সক্রিয় অ্যাকাউন্ট নির্বাচন করুন।');
 
     const isGiven = type === 'given';
     const transactionType = isGiven ? 'expense' : 'income';
     const balanceChange = isGiven ? -amount : amount;
+
     if (isGiven && Number(account.current_balance_paise) < amount) {
       return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
     }
 
-    const submitButton = $('debtSaveButton');
+    const submitButton = $('debtForm')?.querySelector('button[type="submit"]');
     if (submitButton) submitButton.disabled = true;
+
     try {
       await db.executeSet([
         {
           statement: `INSERT INTO transactions
             (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
             VALUES(?,?,?,NULL,NULL,?,?,?)`,
-          values: [transactionType, amount, accountId,
+          values: [
+            transactionType,
+            amount,
+            accountId,
             isGiven ? `ধার দেওয়া — ${person}` : `ধার নেওয়া — ${person}`,
-            note || 'ধার-দেনার প্রাথমিক লেনদেন', date]
+            note || 'ধার-দেনার প্রাথমিক লেনদেন',
+            date
+          ]
         },
         {
-          statement: `UPDATE accounts SET current_balance_paise=current_balance_paise+?
+          statement: `UPDATE accounts
+            SET current_balance_paise=current_balance_paise+?
             WHERE id=? AND is_active=1`,
           values: [balanceChange, accountId]
         },
         {
           statement: `INSERT INTO debts
-            (person_name,debt_type,principal_paise,remaining_paise,due_date,note,phone)
-            VALUES(?,?,?,?,?,?,?)`,
-          values: [person, type, amount, amount, dueDate, note, phone]
+            (person_name,debt_type,principal_paise,remaining_paise,due_date,note)
+            VALUES(?,?,?,?,?,?)`,
+          values: [person, type, amount, amount, dueDate, note]
         }
       ], true);
 
       alert('ধার-দেনা ও অ্যাকাউন্টের হিসাব সংরক্ষণ হয়েছে।');
-      goBackInApp();
+      await debtsPage();
     } catch (error) {
       console.error('Debt creation failed:', error);
       alert('ধার-দেনা সংরক্ষণ করা যায়নি: ' + error.message);
       if (submitButton) submitButton.disabled = false;
     }
   });
-}
 
-async function debtsPage() {
-  await ensureDebtPhoneColumn();
-  const debts = await rows('SELECT * FROM debts ORDER BY id DESC');
-  const totalGiven = debts.filter(d => d.debt_type === 'given').reduce((sum,d) => sum + Number(d.remaining_paise || 0),0);
-  const totalTaken = debts.filter(d => d.debt_type === 'taken').reduce((sum,d) => sum + Number(d.remaining_paise || 0),0);
-  let debtFilter='all', debtQuery='', debtSort='newest';
+  document.querySelectorAll('[data-debt-pay]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const id = Number(button.dataset.debtPay);
+      const debt = await first('SELECT * FROM debts WHERE id=?', [id]);
+      if (!debt || Number(debt.remaining_paise) <= 0) return;
 
-  const debtListMarkup = () => {
-    let filtered = debts.filter(d => {
-      const typeMatch = debtFilter==='all' || d.debt_type===debtFilter;
-      const q=debtQuery.trim().toLocaleLowerCase();
-      const textMatch=!q || `${d.person_name||''} ${d.note||''} ${d.phone||''}`.toLocaleLowerCase().includes(q);
-      return typeMatch && textMatch;
+      const paymentInput = prompt(
+        `${debt.debt_type === 'given' ? 'কত টাকা ফেরত পেয়েছেন?' : 'কত টাকা পরিশোধ করেছেন?'}\nবাকি: ${(Number(debt.remaining_paise) / 100).toFixed(2)} টাকা`,
+        (Number(debt.remaining_paise) / 100).toFixed(2)
+      );
+      if (paymentInput === null) return;
+
+      const amount = toPaise(paymentInput);
+      const remaining = Number(debt.remaining_paise);
+      if (amount === null || amount <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন।');
+      if (amount > remaining) return alert('পরিশোধের পরিমাণ বাকি টাকার চেয়ে বেশি হতে পারবে না।');
+
+      const freshAccounts = await activeAccounts();
+      if (!freshAccounts.length) return alert('কোনো সক্রিয় অ্যাকাউন্ট পাওয়া যায়নি।');
+
+      const accountPrompt = freshAccounts
+        .map(a => `${a.id} = ${a.name} (${money(a.current_balance_paise)})`)
+        .join('\n');
+      const accountInput = prompt(
+        `${debt.debt_type === 'given' ? 'যে অ্যাকাউন্টে টাকা জমা হয়েছে' : 'যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে'} তার ID লিখুন:\n${accountPrompt}`,
+        String(freshAccounts[0].id)
+      );
+      if (accountInput === null) return;
+
+      const accountId = Number(accountInput);
+      const account = freshAccounts.find(a => Number(a.id) === accountId);
+      if (!account) return alert('সঠিক অ্যাকাউন্ট ID নির্বাচন করুন।');
+
+      const isGiven = debt.debt_type === 'given';
+      if (!isGiven && Number(account.current_balance_paise) < amount) {
+        return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
+      }
+
+      const transactionType = isGiven ? 'income' : 'expense';
+      const balanceChange = isGiven ? amount : -amount;
+      const newRemaining = remaining - amount;
+
+      button.disabled = true;
+      try {
+        await db.executeSet([
+          {
+            statement: `INSERT INTO transactions
+              (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date)
+              VALUES(?,?,?,NULL,NULL,?,?,?)`,
+            values: [
+              transactionType,
+              amount,
+              accountId,
+              isGiven ? `ধার ফেরত — ${debt.person_name}` : `ধার পরিশোধ — ${debt.person_name}`,
+              `ধার রেকর্ড ID: ${id}`,
+              today()
+            ]
+          },
+          {
+            statement: `UPDATE accounts
+              SET current_balance_paise=current_balance_paise+?
+              WHERE id=? AND is_active=1`,
+            values: [balanceChange, accountId]
+          },
+          {
+            statement: `UPDATE debts
+              SET remaining_paise=remaining_paise-?
+              WHERE id=? AND remaining_paise>=?`,
+            values: [amount, id, amount]
+          }
+        ], true);
+
+        alert('পরিশোধের হিসাব সংরক্ষণ হয়েছে।');
+        await debtsPage();
+      } catch (error) {
+        console.error('Debt repayment failed:', error);
+        alert('পরিশোধের হিসাব সংরক্ষণ করা যায়নি: ' + error.message);
+        button.disabled = false;
+      }
     });
-    filtered.sort((a,b)=>debtSort==='oldest'?Number(a.id)-Number(b.id):debtSort==='name'?String(a.person_name||'').localeCompare(String(b.person_name||''),'bn'):Number(b.id)-Number(a.id));
-    return filtered.map(d=>{
-      const given=d.debt_type==='given', remaining=Number(d.remaining_paise||0);
-      const legacyPhone=String(d.note||'').trim();
-      const phone=String(d.phone||(/^[+0-9()\-\s]{8,20}$/.test(legacyPhone)?legacyPhone:'')).trim();
-      return `<button type="button" class="debt-record-card ${given?'given':'taken'}" data-debt-open="${Number(d.id)}" aria-label="${esc(d.person_name)}-এর ধার-দেনার বিস্তারিত">
-        <span class="debt-record-line1"><strong>${esc(d.person_name)}</strong><b class="debt-record-amount ${given?'given':'taken'}">${money(remaining)}</b></span>
-        <span class="debt-record-line2"><small>${phone?`☎ ${esc(phone)}`:'ফোন নম্বর দেওয়া নেই'}</small><small>${d.due_date?`শেষ: ${dateText(d.due_date)}`:'তারিখ দেওয়া নেই'}</small></span>
-        <span class="debt-record-chevron">›</span>
-      </button>`;
-    }).join('') || `<div class="debt-empty"><span>▤</span><strong>এখনো কোনো হিসাব নেই!</strong><small>সার্চ বা ফিল্টার পরিবর্তন করুন, অথবা নতুন ধার যোগ করুন।</small></div>`;
-  };
-
-  render('ধার-দেনা', `
-    <style>
-      .debt-summary{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:4px 0 12px!important}
-      .debt-summary .summary-card{min-width:0;border:1px solid transparent!important;border-radius:17px!important;padding:10px 13px!important;box-shadow:0 3px 10px #183b6810!important}
-      .debt-summary .summary-card span{font-size:13px!important;font-weight:700!important;color:#64748b!important}
-      .debt-summary .summary-card h2{font-size:21px!important;line-height:1.2!important;margin:4px 0 0!important;font-weight:900!important}
-      .debt-summary .debt-receive{background:#e3f9e9!important;border-color:#c9f0d4!important}.debt-summary .debt-owe{background:#fdeaf0!important;border-color:#f8d5df!important}
-      .debt-add-main{width:100%;min-height:49px;border:0;border-radius:15px;padding:11px 14px;margin:0 0 13px;background:linear-gradient(110deg,#073879,#0871d2);color:#fff;font:inherit;font-size:16px;font-weight:850;box-shadow:0 5px 13px #0b4d9522}
-      .debt-tools{display:flex;gap:8px;align-items:center;margin:0 0 9px}.debt-search-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:43px;padding:0 12px;border:1px solid #cbd9eb;border-radius:13px;background:#fff;box-shadow:0 2px 7px #173b7409}
-      .debt-search-icon{font-size:20px;color:#526985;line-height:1}.debt-search-input{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;width:100%;min-width:0;padding:0!important;margin:0!important;height:100%;font-size:13px!important;color:#17345f!important}
-      .debt-sort{height:43px;max-width:116px;min-width:92px;border:1px solid #cbd9eb;border-radius:12px;background:#fff;color:#123568;font-size:12px;font-weight:750;padding:0 8px}
-      .debt-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 13px;padding:1px 0 4px;min-width:0}.debt-filter{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:43px;border:1px solid #cfdbeb;border-radius:16px;background:#fff;color:#19365f;padding:6px 3px;font-size:clamp(9px,2.7vw,11px);font-weight:850;line-height:1.18;box-shadow:0 2px 6px #173b7408}.debt-filter.active{background:#073b7c;color:#fff;border-color:#073b7c}
-      .debt-list-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}.debt-list-heading h3{margin:0!important;font-size:17px!important;font-weight:900!important;color:#102b5c!important}.debt-list-count{font-size:11px;color:#73839a;font-weight:700}
-      .debt-record-list{display:grid;gap:8px}.debt-record-card{position:relative;display:block;width:100%;text-align:left;border:1px solid #e1eaf5;border-radius:14px;background:#fff;padding:9px 30px 9px 12px;box-shadow:0 2px 8px #173b740c;min-width:0;color:inherit}
-      .debt-record-line1,.debt-record-line2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.debt-record-line1 strong{font-size:14px;line-height:1.25;color:#142d52;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-      .debt-record-amount{font-size:15px;white-space:nowrap;font-weight:900;flex:none}.debt-record-amount.given{color:#16834c}.debt-record-amount.taken{color:#c0445e}
-      .debt-record-line2{margin-top:5px}.debt-record-line2 small{font-size:11px;line-height:1.25;color:#748198;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.debt-record-line2 small:last-child{flex:none}
-      .debt-record-chevron{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:22px;color:#91a0b5}
-      .debt-empty{padding:38px 12px;text-align:center;color:#8794a7;display:grid;justify-items:center;gap:7px}.debt-empty span{font-size:34px;opacity:.35}.debt-empty strong{font-size:15px;color:#697b91}.debt-empty small{font-size:11px}
-      .debt-detail-card{background:#fff;border:1px solid #e1eaf5;border-radius:17px;padding:14px;box-shadow:0 3px 12px #173b7410;margin-bottom:12px}.debt-detail-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.debt-detail-title strong{font-size:17px;color:#142d52}.debt-detail-balance{font-size:22px;font-weight:950}.debt-detail-balance.given{color:#16834c}.debt-detail-balance.taken{color:#c0445e}.debt-detail-sub{font-size:12px;color:#718096;margin-top:4px}.debt-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}.debt-detail-stat{background:#f4f7fc;border-radius:11px;padding:9px 7px;min-width:0}.debt-detail-stat small{display:block;font-size:10px;color:#75849a}.debt-detail-stat b{display:block;margin-top:3px;font-size:12px;color:#19365f;overflow-wrap:anywhere}.debt-detail-actions{display:flex;gap:8px;margin-top:12px}.debt-detail-actions button{flex:1;border:0;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:850}.debt-detail-pay{background:#e7f0ff;color:#0753a0}.debt-detail-delete{background:#fff0f2;color:#bd4059}
-      .debt-history-title{font-size:16px;font-weight:900;color:#102b5c;margin:15px 0 8px}.debt-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #e8eef6;border-radius:12px;padding:10px 11px;margin-bottom:7px}.debt-history-row small{display:block;color:#718096;font-size:10px;margin-top:3px}.debt-history-row strong{font-size:13px;white-space:nowrap}.debt-history-row .in{color:#16834c}.debt-history-row .out{color:#c0445e}
-      @media(max-width:390px){.debt-record-card{padding:8px 27px 8px 10px}.debt-record-line1 strong{font-size:13px}.debt-record-amount{font-size:14px}.debt-record-line2 small{font-size:10px}.debt-detail-stat{padding:8px 5px}}
-    </style>
-    <section class="summary-grid debt-summary"><div class="summary-card debt-receive"><span>আমি পাবো</span><h2>${money(totalGiven)}</h2></div><div class="summary-card debt-owe"><span>আমার কাছে পাবে</span><h2>${money(totalTaken)}</h2></div></section>
-    <button type="button" class="debt-add-main" id="debtFormToggle">＋ নতুন ধার সংগ্রহ করুন</button>
-    <div class="debt-tools"><label class="debt-search-wrap"><span class="debt-search-icon">⌕</span><input id="debtSearch" class="debt-search-input" type="search" placeholder="নাম বা নোট দিয়ে খুঁজুন..." autocomplete="off"></label><select id="debtSort" class="debt-sort" aria-label="সাজান"><option value="newest">নতুন</option><option value="oldest">পুরাতন</option><option value="name">নাম</option></select></div>
-    <div class="debt-filter-row" role="group" aria-label="ধার-দেনা ফিল্টার"><button type="button" class="debt-filter active" data-debt-filter="all">সবগুলো (${debts.length})</button><button type="button" class="debt-filter" data-debt-filter="given">আমি পাবো (${debts.filter(d=>d.debt_type==='given').length})</button><button type="button" class="debt-filter" data-debt-filter="taken">আমার কাছে পাবে (${debts.filter(d=>d.debt_type==='taken').length})</button></div>
-    <section class="section"><div class="debt-list-heading"><h3>ধার-দেনার তালিকা</h3><span class="debt-list-count" id="debtResultCount">${debts.length}টি রেকর্ড</span></div><div class="debt-record-list" id="debtRecordList">${debtListMarkup()}</div></section>
-  `, true);
-
-  $('debtFormToggle')?.addEventListener('click',()=>openPage('debtAdd'));
-  const list=$('debtRecordList');
-  const updateDebtList=()=>{if(list)list.innerHTML=debtListMarkup();const count=$('debtResultCount');if(count)count.textContent=`${list?.querySelectorAll('.debt-record-card').length||0}টি রেকর্ড`;};
-  $('debtSearch')?.addEventListener('input',value=>{debtQuery=value;updateDebtList();});
-  $('debtSort')?.addEventListener('change',value=>{debtSort=value;updateDebtList();});
-  document.querySelectorAll('[data-debt-filter]').forEach(button=>button.addEventListener('click',()=>{debtFilter=button.dataset.debtFilter;document.querySelectorAll('[data-debt-filter]').forEach(b=>b.classList.toggle('active',b===button));updateDebtList();}));
-  list?.addEventListener('click',event=>{const card=event.target.closest('[data-debt-open]');if(card)openPage(`debtDetail:${Number(card.dataset.debtOpen)}`);});
-}
-
-async function debtDetailPage(id) {
-  await ensureDebtPhoneColumn();
-  const debt=await first('SELECT * FROM debts WHERE id=?',[id]);
-  if(!debt){
-    // A stale/deleted record must never strand the user on a broken detail route.
-    navigationStack = navigationStack.filter(route => !route.startsWith('debtDetail:'));
-    if (navigationStack[navigationStack.length-1] !== 'debts') navigationStack.push('debts');
-    activeRoute = 'debts';
-    restoringNavigation = true;
-    await debtsPage();
-    restoringNavigation = false;
-    return;
-  }
-  const given=debt.debt_type==='given', remaining=Number(debt.remaining_paise||0), principal=Number(debt.principal_paise||0), repaid=Math.max(0,principal-remaining);
-  const title=given?`ধার দেওয়া — ${debt.person_name}`:`ধার নেওয়া — ${debt.person_name}`;
-  const payments=await rows("SELECT t.*, a.name AS account_name FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id WHERE t.note LIKE ? ORDER BY t.transaction_date DESC, t.id DESC",[`%ধার রেকর্ড ID: ${id}%`]);
-  const history=payments.map(t=>`<div class="debt-history-row"><div><b>${given?'ফেরত পেয়েছি':'পরিশোধ করেছি'}</b><small>${dateText(t.transaction_date)}${t.account_name?` · ${esc(t.account_name)}`:''}</small></div><strong class="${given?'in':'out'}">${money(t.amount_paise)}</strong></div>`).join('');
-  render('ধার-দেনার বিস্তারিত',`
-    <style>
-      .debt-detail-card{background:#fff;border:1px solid #e1eaf5;border-radius:17px;padding:14px;box-shadow:0 3px 12px #173b7410;margin-bottom:12px}.debt-detail-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.debt-detail-title strong{font-size:17px;color:#142d52}.debt-detail-balance{font-size:22px;font-weight:950}.debt-detail-balance.given{color:#16834c}.debt-detail-balance.taken{color:#c0445e}.debt-detail-sub{font-size:12px;color:#718096;margin-top:4px}.debt-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}.debt-detail-stat{background:#f4f7fc;border-radius:11px;padding:9px 7px;min-width:0}.debt-detail-stat small{display:block;font-size:10px;color:#75849a}.debt-detail-stat b{display:block;margin-top:3px;font-size:12px;color:#19365f;overflow-wrap:anywhere}.debt-detail-actions{display:flex;gap:8px;margin-top:12px}.debt-detail-actions button{flex:1;border:0;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:850}.debt-detail-pay{background:#e7f0ff;color:#0753a0}.debt-detail-delete{background:#fff0f2;color:#bd4059}.debt-history-title{font-size:16px;font-weight:900;color:#102b5c;margin:15px 0 8px}.debt-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #e8eef6;border-radius:12px;padding:10px 11px;margin-bottom:7px}.debt-history-row small{display:block;color:#718096;font-size:10px;margin-top:3px}.debt-history-row strong{font-size:13px;white-space:nowrap}.debt-history-row .in{color:#16834c}.debt-history-row .out{color:#c0445e}
-    </style>
-    <section class="debt-detail-card"><div class="debt-detail-title"><strong>${esc(debt.person_name)}</strong><span class="debt-detail-balance ${given?'given':'taken'}">${money(remaining)}</span></div><div class="debt-detail-sub">${given?'আমি ধার দিয়েছি · টাকা পাবো':'আমি ধার নিয়েছি · টাকা দেব'} · বর্তমান বাকি</div><div class="debt-detail-stats"><div class="debt-detail-stat"><small>মূল ধার</small><b>${money(principal)}</b></div><div class="debt-detail-stat"><small>${given?'ফেরত পেয়েছি':'পরিশোধ করেছি'}</small><b>${money(repaid)}</b></div><div class="debt-detail-stat"><small>শেষ তারিখ</small><b>${debt.due_date?dateText(debt.due_date):'নির্ধারিত নয়'}</b></div></div><div class="debt-detail-sub" style="margin-top:10px">${debt.phone?`ফোন: ${esc(debt.phone)} · `:''}${debt.note?`নোট: ${esc(debt.note)}`:'নোট দেওয়া নেই'}</div><div class="debt-detail-actions">${remaining>0?'<button type="button" class="debt-detail-pay" id="debtDetailPay">✓ ফেরত / পরিশোধ</button>':''}<button type="button" class="debt-detail-delete" id="debtDetailDelete">রেকর্ড মুছুন</button></div></section>
-    <h3 class="debt-history-title">সম্পূর্ণ ধার-দেনার ইতিহাস</h3>
-    <div class="debt-history-row"><div><b>${given?'ধার দিয়েছি':'ধার নিয়েছি'}</b><small>মূল ধার · রেকর্ড তৈরি</small></div><strong class="${given?'out':'in'}">${money(principal)}</strong></div>
-    ${history||'<div class="debt-empty"><strong>এখনো কোনো ফেরত / পরিশোধের রেকর্ড নেই</strong><small>ফেরত বা পরিশোধ হলে এখানে ইতিহাস দেখা যাবে।</small></div>'}
-  `,true,true,`debtDetail:${id}`);
-
-  $('debtDetailPay')?.addEventListener('click',async()=>{
-    const paymentInput=prompt(`${given?'কত টাকা ফেরত পেয়েছেন?':'কত টাকা পরিশোধ করেছেন?'}\nবাকি: ${(remaining/100).toFixed(2)} টাকা`,(remaining/100).toFixed(2));
-    if(paymentInput===null)return;const amount=toPaise(paymentInput);if(amount===null||amount<=0)return alert('সঠিক টাকার পরিমাণ লিখুন।');if(amount>remaining)return alert('পরিশোধের পরিমাণ বাকি টাকার চেয়ে বেশি হতে পারবে না।');
-    const freshAccounts=await activeAccounts();if(!freshAccounts.length)return alert('কোনো সক্রিয় অ্যাকাউন্ট পাওয়া যায়নি।');const accountPrompt=freshAccounts.map(a=>`${a.id} = ${a.name} (${money(a.current_balance_paise)})`).join('\n');const accountInput=prompt(`${given?'যে অ্যাকাউন্টে টাকা জমা হয়েছে':'যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে'} তার ID লিখুন:\n${accountPrompt}`,String(freshAccounts[0].id));if(accountInput===null)return;const accountId=Number(accountInput),account=freshAccounts.find(a=>Number(a.id)===accountId);if(!account)return alert('সঠিক অ্যাকাউন্ট ID নির্বাচন করুন।');if(!given&&Number(account.current_balance_paise)<amount)return alert('এই অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।');
-    try{await db.executeSet([{statement:`INSERT INTO transactions (transaction_type,amount_paise,account_id,category_id,member_id,title,note,transaction_date) VALUES(?,?,?,NULL,NULL,?,?,?)`,values:[given?'income':'expense',amount,accountId,given?`ধার ফেরত — ${debt.person_name}`:`ধার পরিশোধ — ${debt.person_name}`,`ধার রেকর্ড ID: ${id}`,today()]},{statement:`UPDATE accounts SET current_balance_paise=current_balance_paise+? WHERE id=? AND is_active=1`,values:[given?amount:-amount,accountId]},{statement:`UPDATE debts SET remaining_paise=remaining_paise-? WHERE id=? AND remaining_paise>=?`,values:[amount,id,amount]}],true);alert('পরিশোধের হিসাব সংরক্ষণ হয়েছে।');await debtDetailPage(id);}catch(error){console.error('Debt repayment failed:',error);alert('পরিশোধের হিসাব সংরক্ষণ করা যায়নি: '+error.message);}
   });
-  $('debtDetailDelete')?.addEventListener('click',async()=>{if(!confirm('এই ধার-দেনার রেকর্ড মুছবেন? তৈরি হওয়া আয়/ব্যয়ের লেনদেন ও অ্যাকাউন্টের ব্যালেন্স মুছবে বা বদলাবে না।'))return;try{await run('DELETE FROM debts WHERE id=?',[id]);await debtsPage();}catch(error){console.error('Debt delete failed:',error);alert('রেকর্ড মুছতে সমস্যা হয়েছে: '+error.message);}});
+
+  document.querySelectorAll('[data-debt-delete]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const id = Number(button.dataset.debtDelete);
+      const debt = await first('SELECT * FROM debts WHERE id=?', [id]);
+      if (!debt) return;
+      if (!confirm('এই ধার-দেনার রেকর্ড মুছবেন? তৈরি হওয়া আয়/ব্যয়ের লেনদেন ও অ্যাকাউন্টের ব্যালেন্স মুছবে বা বদলাবে না।')) return;
+
+      try {
+        await run('DELETE FROM debts WHERE id=?', [id]);
+        await debtsPage();
+      } catch (error) {
+        console.error('Debt delete failed:', error);
+        alert('রেকর্ড মুছতে সমস্যা হয়েছে: ' + error.message);
+      }
+    });
+  });
 }
 
 /* ================= END DEBT MANAGER ================= */
