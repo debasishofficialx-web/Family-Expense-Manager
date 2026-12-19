@@ -1471,6 +1471,11 @@ function goBackInApp() {
   if (drawer) { drawer.remove(); return; }
   if (navigationStack.length > 1) {
     navigationStack.pop();
+    // Debt detail always returns to the debt list, never to a stale form route.
+    if (activeRoute.startsWith('debtDetail:')) {
+      while (navigationStack.length > 1 && navigationStack[navigationStack.length - 1] !== 'debts') navigationStack.pop();
+      if (navigationStack[navigationStack.length - 1] !== 'debts') navigationStack.push('debts');
+    }
     const previous = navigationStack[navigationStack.length - 1] || 'home';
     restoringNavigation = true;
     activeRoute = previous;
@@ -4760,7 +4765,20 @@ function openPage(page) {
 
 /* ================= DEBT MANAGER ================= */
 
+let debtPhoneColumnReady = false;
+async function ensureDebtPhoneColumn() {
+  if (debtPhoneColumnReady) return;
+  try {
+    await run('ALTER TABLE debts ADD COLUMN phone TEXT', []);
+  } catch (error) {
+    // Existing installations already have this column; keep all old data intact.
+    if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error;
+  }
+  debtPhoneColumnReady = true;
+}
+
 async function debtAddPage() {
+  await ensureDebtPhoneColumn();
   const accounts = await activeAccounts();
   const accountOptions = accounts.map(a =>
     `<option value="${Number(a.id)}">${esc(a.name)} — ${money(a.current_balance_paise)}</option>`
@@ -4779,6 +4797,10 @@ async function debtAddPage() {
         <div style="min-width:0">
           <label for="debtPerson">ব্যক্তির নাম</label>
           <input id="debtPerson" maxlength="80" required placeholder="নাম লিখুন" style="width:100%;min-width:0">
+        </div>
+        <div style="min-width:0">
+          <label for="debtPhone">ফোন নম্বর (ঐচ্ছিক)</label>
+          <input id="debtPhone" type="tel" inputmode="tel" maxlength="20" placeholder="মোবাইল নম্বর" style="width:100%;min-width:0">
         </div>
         <div style="min-width:0">
           <label for="debtAmount">টাকার পরিমাণ (₹)</label>
@@ -4809,6 +4831,7 @@ async function debtAddPage() {
 
   $('debtSaveButton')?.addEventListener('click', async buttonEvent => {
     const person = $('debtPerson')?.value.trim() || '';
+    const phone = $('debtPhone')?.value.trim() || '';
     const amount = toPaise($('debtAmount')?.value);
     const type = $('debtType')?.value;
     const accountId = Number($('debtAccount')?.value);
@@ -4851,9 +4874,9 @@ async function debtAddPage() {
         },
         {
           statement: `INSERT INTO debts
-            (person_name,debt_type,principal_paise,remaining_paise,due_date,note)
-            VALUES(?,?,?,?,?,?)`,
-          values: [person, type, amount, amount, dueDate, note]
+            (person_name,debt_type,principal_paise,remaining_paise,due_date,note,phone)
+            VALUES(?,?,?,?,?,?,?)`,
+          values: [person, type, amount, amount, dueDate, note, phone]
         }
       ], true);
 
@@ -4868,6 +4891,7 @@ async function debtAddPage() {
 }
 
 async function debtsPage() {
+  await ensureDebtPhoneColumn();
   const debts = await rows('SELECT * FROM debts ORDER BY id DESC');
   const totalGiven = debts.filter(d => d.debt_type === 'given').reduce((sum,d) => sum + Number(d.remaining_paise || 0),0);
   const totalTaken = debts.filter(d => d.debt_type === 'taken').reduce((sum,d) => sum + Number(d.remaining_paise || 0),0);
@@ -4877,16 +4901,17 @@ async function debtsPage() {
     let filtered = debts.filter(d => {
       const typeMatch = debtFilter==='all' || d.debt_type===debtFilter;
       const q=debtQuery.trim().toLocaleLowerCase();
-      const textMatch=!q || `${d.person_name||''} ${d.note||''}`.toLocaleLowerCase().includes(q);
+      const textMatch=!q || `${d.person_name||''} ${d.note||''} ${d.phone||''}`.toLocaleLowerCase().includes(q);
       return typeMatch && textMatch;
     });
     filtered.sort((a,b)=>debtSort==='oldest'?Number(a.id)-Number(b.id):debtSort==='name'?String(a.person_name||'').localeCompare(String(b.person_name||''),'bn'):Number(b.id)-Number(a.id));
     return filtered.map(d=>{
       const given=d.debt_type==='given', remaining=Number(d.remaining_paise||0);
-      const phoneOrNote=String(d.note||'').trim();
+      const legacyPhone=String(d.note||'').trim();
+      const phone=String(d.phone||(/^[+0-9()\-\s]{8,20}$/.test(legacyPhone)?legacyPhone:'')).trim();
       return `<button type="button" class="debt-record-card ${given?'given':'taken'}" data-debt-open="${Number(d.id)}" aria-label="${esc(d.person_name)}-এর ধার-দেনার বিস্তারিত">
         <span class="debt-record-line1"><strong>${esc(d.person_name)}</strong><b class="debt-record-amount ${given?'given':'taken'}">${money(remaining)}</b></span>
-        <span class="debt-record-line2"><small>${phoneOrNote?esc(phoneOrNote):'ফোন নম্বর দেওয়া নেই'}</small><small>${d.due_date?`শেষ: ${dateText(d.due_date)}`:'তারিখ দেওয়া নেই'}</small></span>
+        <span class="debt-record-line2"><small>${phone?`☎ ${esc(phone)}`:'ফোন নম্বর দেওয়া নেই'}</small><small>${d.due_date?`শেষ: ${dateText(d.due_date)}`:'তারিখ দেওয়া নেই'}</small></span>
         <span class="debt-record-chevron">›</span>
       </button>`;
     }).join('') || `<div class="debt-empty"><span>▤</span><strong>এখনো কোনো হিসাব নেই!</strong><small>সার্চ বা ফিল্টার পরিবর্তন করুন, অথবা নতুন ধার যোগ করুন।</small></div>`;
@@ -4903,8 +4928,7 @@ async function debtsPage() {
       .debt-tools{display:flex;gap:8px;align-items:center;margin:0 0 9px}.debt-search-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:43px;padding:0 12px;border:1px solid #cbd9eb;border-radius:13px;background:#fff;box-shadow:0 2px 7px #173b7409}
       .debt-search-icon{font-size:20px;color:#526985;line-height:1}.debt-search-input{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;width:100%;min-width:0;padding:0!important;margin:0!important;height:100%;font-size:13px!important;color:#17345f!important}
       .debt-sort{height:43px;max-width:116px;min-width:92px;border:1px solid #cbd9eb;border-radius:12px;background:#fff;color:#123568;font-size:12px;font-weight:750;padding:0 8px}
-      .debt-filter-row{display:flex;gap:7px;margin:0 0 13px;overflow-x:auto;padding:1px 0 4px;scrollbar-width:none}.debt-filter-row::-webkit-scrollbar{display:none}
-      .debt-filter{white-space:nowrap;flex:1;min-width:0;border:1px solid #cfdbeb;border-radius:22px;background:#fff;color:#19365f;padding:8px 10px;font-size:12px;font-weight:800;line-height:1.2;box-shadow:0 2px 6px #173b7408}.debt-filter.active{background:#073b7c;color:#fff;border-color:#073b7c}
+      .debt-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 13px;padding:1px 0 4px;min-width:0}.debt-filter{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:43px;border:1px solid #cfdbeb;border-radius:16px;background:#fff;color:#19365f;padding:6px 3px;font-size:clamp(9px,2.7vw,11px);font-weight:850;line-height:1.18;box-shadow:0 2px 6px #173b7408}.debt-filter.active{background:#073b7c;color:#fff;border-color:#073b7c}
       .debt-list-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}.debt-list-heading h3{margin:0!important;font-size:17px!important;font-weight:900!important;color:#102b5c!important}.debt-list-count{font-size:11px;color:#73839a;font-weight:700}
       .debt-record-list{display:grid;gap:8px}.debt-record-card{position:relative;display:block;width:100%;text-align:left;border:1px solid #e1eaf5;border-radius:14px;background:#fff;padding:9px 30px 9px 12px;box-shadow:0 2px 8px #173b740c;min-width:0;color:inherit}
       .debt-record-line1,.debt-record-line2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.debt-record-line1 strong{font-size:14px;line-height:1.25;color:#142d52;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -4918,7 +4942,7 @@ async function debtsPage() {
     </style>
     <section class="summary-grid debt-summary"><div class="summary-card debt-receive"><span>আমি পাবো</span><h2>${money(totalGiven)}</h2></div><div class="summary-card debt-owe"><span>আমার কাছে পাবে</span><h2>${money(totalTaken)}</h2></div></section>
     <button type="button" class="debt-add-main" id="debtFormToggle">＋ নতুন ধার সংগ্রহ করুন</button>
-    <div class="debt-tools"><label class="debt-search-wrap"><span class="debt-search-icon">⌕</span><input id="debtSearch" class="debt-search-input" type="search" placeholder="নাম বা নোট দিয়ে খুঁজুন..." autocomplete="off"></label><select id="debtSort" class="debt-sort" aria-label="সাজান"><option value="newest">নতুন আগে</option><option value="oldest">পুরোনো আগে</option><option value="name">নাম অনুযায়ী</option></select></div>
+    <div class="debt-tools"><label class="debt-search-wrap"><span class="debt-search-icon">⌕</span><input id="debtSearch" class="debt-search-input" type="search" placeholder="নাম বা নোট দিয়ে খুঁজুন..." autocomplete="off"></label><select id="debtSort" class="debt-sort" aria-label="সাজান"><option value="newest">নতুন</option><option value="oldest">পুরাতন</option><option value="name">নাম</option></select></div>
     <div class="debt-filter-row" role="group" aria-label="ধার-দেনা ফিল্টার"><button type="button" class="debt-filter active" data-debt-filter="all">সবগুলো (${debts.length})</button><button type="button" class="debt-filter" data-debt-filter="given">আমি পাবো (${debts.filter(d=>d.debt_type==='given').length})</button><button type="button" class="debt-filter" data-debt-filter="taken">আমার কাছে পাবে (${debts.filter(d=>d.debt_type==='taken').length})</button></div>
     <section class="section"><div class="debt-list-heading"><h3>ধার-দেনার তালিকা</h3><span class="debt-list-count" id="debtResultCount">${debts.length}টি রেকর্ড</span></div><div class="debt-record-list" id="debtRecordList">${debtListMarkup()}</div></section>
   `, true);
@@ -4933,8 +4957,18 @@ async function debtsPage() {
 }
 
 async function debtDetailPage(id) {
+  await ensureDebtPhoneColumn();
   const debt=await first('SELECT * FROM debts WHERE id=?',[id]);
-  if(!debt){alert('এই ধার-দেনার রেকর্ড পাওয়া যায়নি।');return debtsPage();}
+  if(!debt){
+    // A stale/deleted record must never strand the user on a broken detail route.
+    navigationStack = navigationStack.filter(route => !route.startsWith('debtDetail:'));
+    if (navigationStack[navigationStack.length-1] !== 'debts') navigationStack.push('debts');
+    activeRoute = 'debts';
+    restoringNavigation = true;
+    await debtsPage();
+    restoringNavigation = false;
+    return;
+  }
   const given=debt.debt_type==='given', remaining=Number(debt.remaining_paise||0), principal=Number(debt.principal_paise||0), repaid=Math.max(0,principal-remaining);
   const title=given?`ধার দেওয়া — ${debt.person_name}`:`ধার নেওয়া — ${debt.person_name}`;
   const payments=await rows("SELECT t.*, a.name AS account_name FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id WHERE t.note LIKE ? ORDER BY t.transaction_date DESC, t.id DESC",[`%ধার রেকর্ড ID: ${id}%`]);
@@ -4943,7 +4977,7 @@ async function debtDetailPage(id) {
     <style>
       .debt-detail-card{background:#fff;border:1px solid #e1eaf5;border-radius:17px;padding:14px;box-shadow:0 3px 12px #173b7410;margin-bottom:12px}.debt-detail-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.debt-detail-title strong{font-size:17px;color:#142d52}.debt-detail-balance{font-size:22px;font-weight:950}.debt-detail-balance.given{color:#16834c}.debt-detail-balance.taken{color:#c0445e}.debt-detail-sub{font-size:12px;color:#718096;margin-top:4px}.debt-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}.debt-detail-stat{background:#f4f7fc;border-radius:11px;padding:9px 7px;min-width:0}.debt-detail-stat small{display:block;font-size:10px;color:#75849a}.debt-detail-stat b{display:block;margin-top:3px;font-size:12px;color:#19365f;overflow-wrap:anywhere}.debt-detail-actions{display:flex;gap:8px;margin-top:12px}.debt-detail-actions button{flex:1;border:0;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:850}.debt-detail-pay{background:#e7f0ff;color:#0753a0}.debt-detail-delete{background:#fff0f2;color:#bd4059}.debt-history-title{font-size:16px;font-weight:900;color:#102b5c;margin:15px 0 8px}.debt-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #e8eef6;border-radius:12px;padding:10px 11px;margin-bottom:7px}.debt-history-row small{display:block;color:#718096;font-size:10px;margin-top:3px}.debt-history-row strong{font-size:13px;white-space:nowrap}.debt-history-row .in{color:#16834c}.debt-history-row .out{color:#c0445e}
     </style>
-    <section class="debt-detail-card"><div class="debt-detail-title"><strong>${esc(debt.person_name)}</strong><span class="debt-detail-balance ${given?'given':'taken'}">${money(remaining)}</span></div><div class="debt-detail-sub">${given?'আমি ধার দিয়েছি · টাকা পাবো':'আমি ধার নিয়েছি · টাকা দেব'} · বর্তমান বাকি</div><div class="debt-detail-stats"><div class="debt-detail-stat"><small>মূল ধার</small><b>${money(principal)}</b></div><div class="debt-detail-stat"><small>${given?'ফেরত পেয়েছি':'পরিশোধ করেছি'}</small><b>${money(repaid)}</b></div><div class="debt-detail-stat"><small>শেষ তারিখ</small><b>${debt.due_date?dateText(debt.due_date):'নির্ধারিত নয়'}</b></div></div><div class="debt-detail-sub" style="margin-top:10px">${debt.note?`নোট / ফোন: ${esc(debt.note)}`:'কোনো নোট বা ফোন নম্বর নেই'}</div><div class="debt-detail-actions">${remaining>0?'<button type="button" class="debt-detail-pay" id="debtDetailPay">✓ ফেরত / পরিশোধ</button>':''}<button type="button" class="debt-detail-delete" id="debtDetailDelete">রেকর্ড মুছুন</button></div></section>
+    <section class="debt-detail-card"><div class="debt-detail-title"><strong>${esc(debt.person_name)}</strong><span class="debt-detail-balance ${given?'given':'taken'}">${money(remaining)}</span></div><div class="debt-detail-sub">${given?'আমি ধার দিয়েছি · টাকা পাবো':'আমি ধার নিয়েছি · টাকা দেব'} · বর্তমান বাকি</div><div class="debt-detail-stats"><div class="debt-detail-stat"><small>মূল ধার</small><b>${money(principal)}</b></div><div class="debt-detail-stat"><small>${given?'ফেরত পেয়েছি':'পরিশোধ করেছি'}</small><b>${money(repaid)}</b></div><div class="debt-detail-stat"><small>শেষ তারিখ</small><b>${debt.due_date?dateText(debt.due_date):'নির্ধারিত নয়'}</b></div></div><div class="debt-detail-sub" style="margin-top:10px">${debt.phone?`ফোন: ${esc(debt.phone)} · `:''}${debt.note?`নোট: ${esc(debt.note)}`:'নোট দেওয়া নেই'}</div><div class="debt-detail-actions">${remaining>0?'<button type="button" class="debt-detail-pay" id="debtDetailPay">✓ ফেরত / পরিশোধ</button>':''}<button type="button" class="debt-detail-delete" id="debtDetailDelete">রেকর্ড মুছুন</button></div></section>
     <h3 class="debt-history-title">সম্পূর্ণ ধার-দেনার ইতিহাস</h3>
     <div class="debt-history-row"><div><b>${given?'ধার দিয়েছি':'ধার নিয়েছি'}</b><small>মূল ধার · রেকর্ড তৈরি</small></div><strong class="${given?'out':'in'}">${money(principal)}</strong></div>
     ${history||'<div class="debt-empty"><strong>এখনো কোনো ফেরত / পরিশোধের রেকর্ড নেই</strong><small>ফেরত বা পরিশোধ হলে এখানে ইতিহাস দেখা যাবে।</small></div>'}
